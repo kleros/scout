@@ -1,9 +1,11 @@
-import React, { useState } from 'react'
+import React from 'react'
 import styled from 'styled-components'
 import Skeleton from 'react-loading-skeleton'
 import AddressDisplay from 'components/AddressDisplay'
 import SafeLink from 'components/SafeLink'
 import { useAttachment } from 'hooks/useAttachment'
+import { toGatewayUrl } from 'utils/imageGuard'
+import CheckedImage from 'components/CheckedImage'
 import { hoverShortTransitionTiming } from 'styles/commonStyles';
 
 const ImageContainer = styled.div`
@@ -34,7 +36,6 @@ export const StyledWebsiteAnchor = styled(SafeLink)`
 `
 
 const ImageWithSkeleton = ({ src, alt }) => {
-  const [imgLoaded, setImgLoaded] = useState(false)
   const openAttachment = useAttachment();
 
   return (
@@ -44,12 +45,11 @@ const ImageWithSkeleton = ({ src, alt }) => {
           openAttachment(src);
         }}
       >
-        {!imgLoaded && <Skeleton height={100} width={100} />}
-        <img
-          src={src}
+        <CheckedImage
+          url={src}
           alt={alt}
-          style={{ display: imgLoaded ? '' : 'none' }}
-          onLoad={() => setImgLoaded(true)}
+          placeholder={<Skeleton height={100} width={100} />}
+          fallback="-"
         />
       </StyledButton>
     </ImageContainer>
@@ -58,9 +58,8 @@ const ImageWithSkeleton = ({ src, alt }) => {
 
 export const renderValue = (key, value) => {
   if (typeof value === 'string' && value.startsWith('/ipfs/')) {
-    return (
-      <ImageWithSkeleton src={`https://cdn.kleros.link${value}`} alt={key} />
-    )
+    const src = toGatewayUrl(value)
+    return src ? <ImageWithSkeleton src={src} alt={key} /> : '-'
   }
 
   if (['Address', 'Contract Address', 'Contract address'].includes(key)) {

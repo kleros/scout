@@ -2,6 +2,7 @@ import React from 'react';
 import styled from 'styled-components';
 import { Link } from 'react-router-dom';
 import { formatEther } from 'ethers';
+import CheckedImage from 'components/CheckedImage';
 import { GraphItem, registryMap, buildItemPath, getRegistryKey, getItemThumbnailUrl, getItemDisplayStatus, statusDescriptionMap, bountyDescriptionMap, getPropValue as getItemProp } from 'utils/items';
 import Tooltip from 'components/Tooltip';
 import AddressDisplay from 'components/AddressDisplay';
@@ -338,7 +339,7 @@ const ItemListView = React.memo(
       // const submitterAddress = item.requests[0]?.requester as `0x${string}` | undefined;
 
       if (item.registryAddress === registryMap['tokens']) {
-        const logoUrl = getItemThumbnailUrl(item) || '';
+        const logoUrl = getItemThumbnailUrl(item);
         const website = getPropValue('Website');
 
         return (
@@ -352,8 +353,14 @@ const ItemListView = React.memo(
               )}
             </StatusCell>
             <LogoCell>
-              {logoUrl ? (
-                <>
+              <CheckedImage
+                url={logoUrl}
+                alt="Token logo"
+                loading="lazy"
+                width={32}
+                height={32}
+                fallback="-"
+                placeholder={
                   <Skeleton
                     circle
                     width={32}
@@ -365,18 +372,8 @@ const ItemListView = React.memo(
                     }}
                     containerClassName="skeleton-logo"
                   />
-                  <img
-                    src={logoUrl}
-                    alt="Token logo"
-                    onLoad={(e) => {
-                      const skeleton = e.currentTarget.previousSibling as HTMLElement;
-                      if (skeleton) skeleton.style.display = 'none';
-                      e.currentTarget.style.display = 'block';
-                    }}
-                    style={{ display: 'none' }}
-                  />
-                </>
-              ) : '-'}
+                }
+              />
             </LogoCell>
             <Cell>
               <SymbolText>{getPropValue('Symbol') || '-'}</SymbolText>
@@ -491,7 +488,7 @@ const ItemListView = React.memo(
       if (item.registryAddress === registryMap['cdn']) {
         const domainName = getPropValue('Domain name');
         const website = domainName || '';
-        const proofUrl = getItemThumbnailUrl(item) || '';
+        const proofUrl = getItemThumbnailUrl(item);
 
         return (
           <>
@@ -504,8 +501,15 @@ const ItemListView = React.memo(
               )}
             </StatusCell>
             <LogoCell>
-              {proofUrl ? (
-                <>
+              <CheckedImage
+                url={proofUrl}
+                alt="Visual proof"
+                loading="lazy"
+                width={32}
+                height={32}
+                style={{ borderRadius: '4px' }}
+                fallback="-"
+                placeholder={
                   <Skeleton
                     width={32}
                     height={32}
@@ -517,18 +521,8 @@ const ItemListView = React.memo(
                     }}
                     containerClassName="skeleton-logo"
                   />
-                  <img
-                    src={proofUrl}
-                    alt="Visual proof"
-                    style={{ display: 'none', borderRadius: '4px' }}
-                    onLoad={(e) => {
-                      const skeleton = e.currentTarget.previousSibling as HTMLElement;
-                      if (skeleton) skeleton.style.display = 'none';
-                      e.currentTarget.style.display = 'block';
-                    }}
-                  />
-                </>
-              ) : '-'}
+                }
+              />
             </LogoCell>
             <Cell>
               <SymbolText>{domainName || '-'}</SymbolText>

@@ -18,6 +18,7 @@ import { getChainIcon } from 'utils/chainIcons';
 import { chains } from 'utils/chains';
 import { chainColorMap } from 'utils/colorMappings';
 import Tooltip from 'components/Tooltip';
+import CheckedImage from 'components/CheckedImage';
 import useHumanizedCountdown, { useChallengeRemainingTime } from 'hooks/countdown';
 import { hoverLongTransitionTiming } from 'styles/commonStyles';
 import { formatTimestamp } from 'utils/formatTimestamp';
@@ -145,7 +146,7 @@ const ChainIconWrapper = styled.div`
   }
 `;
 
-const TokenLogo = styled.img`
+const TokenLogo = styled(CheckedImage)`
   width: 18px;
   height: 18px;
   border-radius: 50%;
@@ -264,7 +265,7 @@ const ItemCompactView = React.memo(({ item, challengePeriodDuration }: ItemCompa
         <ItemName>{displayName}</ItemName>
       </TopRow>
       <BottomRow>
-        {thumbnailUrl && <TokenLogo src={thumbnailUrl} alt={isTokenLogo ? 'Token logo' : 'Visual proof'} style={isTokenLogo ? undefined : { borderRadius: '4px' }} />}
+        {thumbnailUrl && <TokenLogo url={thumbnailUrl} placeholder={<span style={{ width: 18, height: 18 }} />} loading="lazy" width={18} height={18} alt={isTokenLogo ? 'Token logo' : 'Visual proof'} style={isTokenLogo ? undefined : { borderRadius: '4px' }} />}
         {ChainIcon ? (
           <ChainIconWrapper><ChainIcon /></ChainIconWrapper>
         ) : chainLabel ? (

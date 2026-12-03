@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import styled from 'styled-components'
 import Skeleton from 'react-loading-skeleton'
 import { Link } from 'react-router-dom'
@@ -9,6 +9,8 @@ import { GraphItemDetails } from 'utils/itemDetails'
 import { StyledWebsiteAnchor } from 'utils/renderValue'
 import AddressDisplay from 'components/AddressDisplay'
 import { useAttachment } from 'hooks/useAttachment'
+import { isGatewayUrl, toImageUrl } from 'utils/imageGuard'
+import CheckedImage from 'components/CheckedImage'
 import { formatTimestamp } from 'utils/formatTimestamp'
 import useHumanizedCountdown, {
   useChallengeRemainingTime,
@@ -135,7 +137,7 @@ const TokenLogoWrapper = styled.div`
   }
 `
 
-const VisualProofWrapper = styled.img`
+const VisualProofWrapper = styled(CheckedImage)`
   ${hoverShortTransitionTiming}
   object-fit: cover;
   align-self: stretch;
@@ -182,6 +184,10 @@ const TransparentButton = styled.button`
   background: none;
   border: none;
   padding: 0;
+
+  &:disabled {
+    cursor: default;
+  }
 `
 
 const LabelAndValue = styled.div`
@@ -296,7 +302,6 @@ const Item = React.memo(
     hideBottomTimers = false,
     seamlessBottom = false,
   }: ItemProps) => {
-    const [imgLoaded, setImgLoaded] = useState(false)
     const openAttachment = useAttachment()
     const itemUrl = buildItemPath(item.id || item.itemID, item.registryAddress)
 
@@ -321,6 +326,8 @@ const Item = React.memo(
     const isPendingExecution = statusCode === STATUS_CODE.PENDING_SUBMISSION || statusCode === STATUS_CODE.PENDING_REMOVAL
 
     const getPropValue = (label: string) => getItemProp(item, label)
+    const logoUrl = toImageUrl(getPropValue('Logo'))
+    const visualProofUrl = toImageUrl(getPropValue('Visual proof'))
 
     return (
       <Card seamlessBottom={seamlessBottom}>
@@ -369,20 +376,13 @@ const Item = React.memo(
             {item.registryAddress === registryMap['tokens'] && (
               <>
                 <AddressDisplay address={getPropValue('Address')} />
-                {getPropValue('Logo') && (
-                  <TransparentButton
-                    onClick={() => {
-                      const tokenLogoURI = `https://cdn.kleros.link${getPropValue('Logo')}`
-                      openAttachment(tokenLogoURI)
-                    }}
-                  >
+                {logoUrl && (
+                  <TransparentButton disabled={!isGatewayUrl(logoUrl)} onClick={() => openAttachment(logoUrl)}>
                     <TokenLogoWrapper>
-                      {!imgLoaded && <Skeleton circle height={100} width={100} />}
-                      <img
-                        src={`https://cdn.kleros.link${getPropValue('Logo')}`}
+                      <CheckedImage
+                        url={logoUrl}
                         alt="Logo"
-                        onLoad={() => setImgLoaded(true)}
-                        style={{ display: imgLoaded ? 'block' : 'none' }}
+                        placeholder={<Skeleton circle height={100} width={100} />}
                       />
                     </TokenLogoWrapper>
                   </TransparentButton>
@@ -404,19 +404,12 @@ const Item = React.memo(
                     {getPropValue('Domain name')}
                   </StyledWebsiteAnchor>
                 </WrappedWebsiteContainer>
-                {getPropValue('Visual proof') && (
-                  <TransparentButton
-                    onClick={() => {
-                      const visualProofURI = `https://cdn.kleros.link${getPropValue('Visual proof')}`
-                      openAttachment(visualProofURI)
-                    }}
-                  >
-                    {!imgLoaded && <Skeleton height={140} width={240} />}
+                {visualProofUrl && (
+                  <TransparentButton disabled={!isGatewayUrl(visualProofUrl)} onClick={() => openAttachment(visualProofUrl)}>
                     <VisualProofWrapper
-                      src={`https://cdn.kleros.link${getPropValue('Visual proof')}`}
+                      url={visualProofUrl}
                       alt="Visual proof"
-                      onLoad={() => setImgLoaded(true)}
-                      style={{ display: imgLoaded ? '' : 'none' }}
+                      placeholder={<Skeleton height={140} width={240} />}
                     />
                   </TransparentButton>
                 )}

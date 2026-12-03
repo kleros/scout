@@ -8,6 +8,7 @@ import { hoverLongTransitionTiming } from 'styles/commonStyles'
 import AttachmentIcon from 'assets/svgs/icons/attachment.svg'
 import ScoutBigLogo from 'assets/svgs/backgrounds/scout-big-logo.svg'
 import { formatTimestamp } from 'utils/formatTimestamp'
+import { toGatewayUrl } from 'utils/imageGuard'
 import { IdenticonOrAvatar, AddressOrName } from 'components/ConnectWallet/AccountDisplay'
 import ArrowIcon from 'assets/svgs/icons/arrow.svg'
 import { useScrollTop } from 'hooks/useScrollTop'
@@ -323,12 +324,14 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
                   <EvidenceNumber>#{idx + 1}. </EvidenceNumber>
                   {evidence?.title}
                 </EvidenceTitle>
-                {evidence?.fileURI ? (
+                {toGatewayUrl(evidence?.fileURI) ? (
                   <AttachmentLink
                     onClick={() => {
+                      const attachmentUrl = toGatewayUrl(evidence.fileURI)
+                      if (!attachmentUrl) return
                       setSearchParams((prev) => {
                         const next = new URLSearchParams(prev)
-                        next.set('attachment', `https://cdn.kleros.link${evidence.fileURI}`)
+                        next.set('attachment', attachmentUrl)
                         return next
                       }, { replace: true })
                       scrollTop()

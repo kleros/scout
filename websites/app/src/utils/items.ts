@@ -1,5 +1,6 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
 import { normalizeIpfsPath } from 'utils/ipfs'
+import { toImageUrl } from 'utils/imageGuard'
 
 export type RegistryKey = 'single-tags' | 'tags-queries' | 'cdn' | 'tokens'
 
@@ -150,7 +151,7 @@ export const getItemThumbnailUrl = (item: { props?: Array<{ label: string; value
   const prop = registryKey === 'tokens' ? getPropValue(item, 'Logo')
     : registryKey === 'cdn' ? getPropValue(item, 'Visual proof')
     : ''
-  return prop ? `https://cdn.kleros.link${prop}` : null
+  return toImageUrl(prop)
 }
 
 /** Gets the contract/token address from an item based on its registry type */
