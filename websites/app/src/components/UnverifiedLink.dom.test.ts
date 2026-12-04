@@ -24,12 +24,12 @@ const stubDialog = (answer: boolean) => {
   return calls
 }
 
-const mount = async (value: string | null | undefined) => {
+const mount = async (value: string | null | undefined, label?: string) => {
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
   const show = root.render.bind(root)
-  await act(async () => show(createElement(UnverifiedLink, { value })))
+  await act(async () => show(createElement(UnverifiedLink, { value, label })))
   return {
     container,
     unmount: async () => {
@@ -75,6 +75,15 @@ it('shows any other value as plain text with no link', async () => {
     )
     await view.unmount()
   }
+})
+
+it('names the document when a label is given', async () => {
+  const view = await mount('/ipfs/not-a-cid', 'Policy')
+  assert.equal(
+    view.container.textContent,
+    'Policy (link could not be verified: /ipfs/not-a-cid)',
+  )
+  await view.unmount()
 })
 
 it('renders nothing for an empty value', async () => {

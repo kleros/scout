@@ -10,7 +10,10 @@ import ScoutBigLogo from 'assets/svgs/backgrounds/scout-big-logo.svg'
 import { formatTimestamp } from 'utils/formatTimestamp'
 import { toGatewayUrl } from 'utils/imageGuard'
 import UnverifiedLink from 'components/UnverifiedLink'
-import { IdenticonOrAvatar, AddressOrName } from 'components/ConnectWallet/AccountDisplay'
+import {
+  IdenticonOrAvatar,
+  AddressOrName,
+} from 'components/ConnectWallet/AccountDisplay'
 import ArrowIcon from 'assets/svgs/icons/arrow.svg'
 import { useScrollTop } from 'hooks/useScrollTop'
 import InlineEvidenceForm from './InlineEvidenceForm'
@@ -27,7 +30,8 @@ const EvidenceSection = styled.div<{ hasEvidence?: boolean }>`
   position: relative;
   min-height: 500px;
   align-items: ${({ hasEvidence }) => (hasEvidence ? 'stretch' : 'center')};
-  justify-content: ${({ hasEvidence }) => (hasEvidence ? 'flex-start' : 'center')};
+  justify-content: ${({ hasEvidence }) =>
+    hasEvidence ? 'flex-start' : 'center'};
   width: 100%;
 `
 
@@ -61,7 +65,7 @@ const Evidence = styled.div`
   position: relative;
   padding: 24px;
   border-radius: 12px;
-  font-family: "Manrope", sans-serif;
+  font-family: 'Manrope', sans-serif;
   margin-bottom: 20px;
   background: ${({ theme }) => theme.backgroundThree};
   transition: all 0.2s ease;
@@ -162,7 +166,10 @@ const NoEvidenceText = styled.div`
   z-index: 2;
 `
 
-const SubmitEvidenceButton = styled(StyledButton).attrs({ variant: 'primary', size: 'medium' })`
+const SubmitEvidenceButton = styled(StyledButton).attrs({
+  variant: 'primary',
+  size: 'medium',
+})`
   ${hoverLongTransitionTiming}
   margin: 0;
   max-width: 152px;
@@ -330,11 +337,14 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
                     onClick={() => {
                       const attachmentUrl = toGatewayUrl(evidence.fileURI)
                       if (!attachmentUrl) return
-                      setSearchParams((prev) => {
-                        const next = new URLSearchParams(prev)
-                        next.set('attachment', attachmentUrl)
-                        return next
-                      }, { replace: true })
+                      setSearchParams(
+                        (prev) => {
+                          const next = new URLSearchParams(prev)
+                          next.set('attachment', attachmentUrl)
+                          return next
+                        },
+                        { replace: true },
+                      )
                       scrollTop()
                     }}
                   >
@@ -342,7 +352,10 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
                     View attached file
                   </AttachmentLink>
                 ) : (
-                  <UnverifiedLink value={evidence?.fileURI} />
+                  <UnverifiedLink
+                    value={evidence?.fileURI}
+                    label="Attached file"
+                  />
                 )}
               </EvidenceHeader>
               <EvidenceDescription>
@@ -359,8 +372,14 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
                     to={`/profile/pending?address=${evidence.party}`}
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <IdenticonOrAvatar size="20" address={evidence.party as `0x${string}`} />
-                    <AddressOrName address={evidence.party as `0x${string}`} smallDisplay />
+                    <IdenticonOrAvatar
+                      size="20"
+                      address={evidence.party as `0x${string}`}
+                    />
+                    <AddressOrName
+                      address={evidence.party as `0x${string}`}
+                      smallDisplay
+                    />
                     <ArrowIcon />
                   </PartyLink>
                 </EvidenceMetadataItem>

@@ -43,7 +43,10 @@ const isOffGateway = (value: string) =>
  * For a link value that is not a valid IPFS reference: an https URL off the gateway opens through the
  * leave-Scout confirmation; any other value is shown as text and never put in an href.
  */
-const UnverifiedLink: React.FC<{ value?: string | null }> = ({ value }) => {
+const UnverifiedLink: React.FC<{ value?: string | null; label?: string }> = ({
+  value,
+  label,
+}) => {
   const trimmed = value?.trim()
   if (!trimmed) return null
   if (isOffGateway(trimmed))
@@ -54,7 +57,11 @@ const UnverifiedLink: React.FC<{ value?: string | null }> = ({ value }) => {
     )
   return (
     <span>
-      Link could not be verified: <RawValue>{trimmed}</RawValue>
+      {label
+        ? `${label} (link could not be verified: `
+        : 'Link could not be verified: '}
+      <RawValue>{trimmed}</RawValue>
+      {label ? ')' : null}
     </span>
   )
 }
