@@ -10,7 +10,7 @@ import { StyledWebsiteAnchor } from 'utils/renderValue'
 import AddressDisplay from 'components/AddressDisplay'
 import { useAttachment } from 'hooks/useAttachment'
 import { isGatewayUrl, toImageUrl } from 'utils/imageGuard'
-import CheckedImage from 'components/CheckedImage'
+import ItemImage from './ItemImage'
 import { formatTimestamp } from 'utils/formatTimestamp'
 import useHumanizedCountdown, {
   useChallengeRemainingTime,
@@ -137,7 +137,7 @@ const TokenLogoWrapper = styled.div`
   }
 `
 
-const VisualProofWrapper = styled(CheckedImage)`
+const VisualProofWrapper = styled(ItemImage)`
   ${hoverShortTransitionTiming}
   object-fit: cover;
   align-self: stretch;
@@ -177,17 +177,6 @@ const ActionButton = styled(StyledButton).attrs({ variant: 'primary', size: 'med
   ${hoverLongTransitionTiming}
   margin: 8px 0;
   line-height: 1.2;
-`
-
-const TransparentButton = styled.button`
-  cursor: pointer;
-  background: none;
-  border: none;
-  padding: 0;
-
-  &:disabled {
-    cursor: default;
-  }
 `
 
 const LabelAndValue = styled.div`
@@ -289,6 +278,7 @@ interface ItemProps {
   actionButtonCost?: string
   hideBottomTimers?: boolean
   seamlessBottom?: boolean
+  showFileLinks?: boolean
 }
 
 const Item = React.memo(
@@ -301,6 +291,7 @@ const Item = React.memo(
     actionButtonCost,
     hideBottomTimers = false,
     seamlessBottom = false,
+    showFileLinks = false,
   }: ItemProps) => {
     const openAttachment = useAttachment()
     const itemUrl = buildItemPath(item.id || item.itemID, item.registryAddress)
@@ -326,8 +317,12 @@ const Item = React.memo(
     const isPendingExecution = statusCode === STATUS_CODE.PENDING_SUBMISSION || statusCode === STATUS_CODE.PENDING_REMOVAL
 
     const getPropValue = (label: string) => getItemProp(item, label)
-    const logoUrl = toImageUrl(getPropValue('Logo'))
-    const visualProofUrl = toImageUrl(getPropValue('Visual proof'))
+    const logoValue = getPropValue('Logo').trim()
+    const logoUrl = toImageUrl(logoValue)
+    const visualProofValue = getPropValue('Visual proof').trim()
+    const visualProofUrl = toImageUrl(visualProofValue)
+    const opener = (url: string | null) =>
+      url && isGatewayUrl(url) ? () => openAttachment(url) : undefined
 
     return (
       <Card seamlessBottom={seamlessBottom}>
@@ -376,16 +371,18 @@ const Item = React.memo(
             {item.registryAddress === registryMap['tokens'] && (
               <>
                 <AddressDisplay address={getPropValue('Address')} />
-                {logoUrl && (
-                  <TransparentButton disabled={!isGatewayUrl(logoUrl)} onClick={() => openAttachment(logoUrl)}>
-                    <TokenLogoWrapper>
-                      <CheckedImage
-                        url={logoUrl}
-                        alt="Logo"
-                        placeholder={<Skeleton circle height={100} width={100} />}
-                      />
-                    </TokenLogoWrapper>
-                  </TransparentButton>
+                {logoValue && (
+                  <TokenLogoWrapper>
+                    <ItemImage
+                      url={logoUrl}
+                      alt="Logo"
+                      placeholder={<Skeleton circle height={100} width={100} />}
+                      fallbackWidth={100}
+                      fallbackHeight={100}
+                      onOpen={opener(logoUrl)}
+                      showFileLink={showFileLinks}
+                    />
+                  </TokenLogoWrapper>
                 )}
                 <SymbolLabel>{getPropValue('Symbol')}</SymbolLabel>
                 <NameLabel>{getPropValue('Name')}</NameLabel>
@@ -404,14 +401,16 @@ const Item = React.memo(
                     {getPropValue('Domain name')}
                   </StyledWebsiteAnchor>
                 </WrappedWebsiteContainer>
-                {visualProofUrl && (
-                  <TransparentButton disabled={!isGatewayUrl(visualProofUrl)} onClick={() => openAttachment(visualProofUrl)}>
-                    <VisualProofWrapper
-                      url={visualProofUrl}
-                      alt="Visual proof"
-                      placeholder={<Skeleton height={140} width={240} />}
-                    />
-                  </TransparentButton>
+                {visualProofValue && (
+                  <VisualProofWrapper
+                    url={visualProofUrl}
+                    alt="Visual proof"
+                    placeholder={<Skeleton height={140} width={240} />}
+                    fallbackWidth={240}
+                    fallbackHeight={140}
+                    onOpen={opener(visualProofUrl)}
+                    showFileLink={showFileLinks}
+                  />
                 )}
               </>
             )}

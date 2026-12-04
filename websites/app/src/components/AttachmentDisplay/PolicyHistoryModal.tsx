@@ -21,6 +21,8 @@ import {
   FooterButtons,
 } from 'components/ModalComponents';
 import NewTabIcon from 'svgs/icons/new-tab.svg';
+import UnverifiedLink from 'components/UnverifiedLink';
+import { toGatewayUrl } from 'utils/imageGuard';
 
 const StyledModalWrapper = styled(ModalWrapper)`
   max-width: 700px;
@@ -272,7 +274,7 @@ const PolicyHistoryModal: React.FC<PolicyHistoryModalProps> = ({ onClose }) => {
                     <ViewButton onClick={() => handleViewPolicy(entry)}>
                       View Policy
                     </ViewButton>
-                    {policyHref && (
+                    {policyHref ? (
                       <>
                         <Separator>|</Separator>
                         <PolicyLink
@@ -284,7 +286,12 @@ const PolicyHistoryModal: React.FC<PolicyHistoryModalProps> = ({ onClose }) => {
                           <NewTabIcon />
                         </PolicyLink>
                       </>
-                    )}
+                    ) : entry.policyURI?.trim() && !toGatewayUrl(entry.policyURI) ? (
+                      <>
+                        <Separator>|</Separator>
+                        <UnverifiedLink value={entry.policyURI} />
+                      </>
+                    ) : null}
                     <Separator>|</Separator>
                     <TxLink to={`/tx/${entry.txHash}`}>
                       tx: {truncateHash(entry.txHash)}

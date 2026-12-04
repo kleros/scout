@@ -3,7 +3,7 @@
 // (scripts/test-dom.mjs), for tests that mount React hooks.
 // esbuild (already a Vite dependency) bundles each test so the app's path
 // aliases and `import.meta.env` resolve outside Vite; packages stay external
-// and load from node_modules, except react-use (see below).
+// and load from node_modules, except the ones listed in esmBuilds below.
 import { build } from 'esbuild'
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, rmSync } from 'node:fs'
@@ -15,15 +15,25 @@ const require = createRequire(import.meta.url)
 const root = fileURLToPath(new URL('..', import.meta.url))
 const outdir = join(root, 'node_modules/.cache/scout-tests')
 
-// react-use's CommonJS build doesn't expose its hooks as named exports that
-// Node 20 and 22 can import from an ES module, so tests bundle its ES build,
-// the one Vite uses.
-const reactUseEsm = {
-  name: 'react-use-esm',
+// The CommonJS builds of react-use, styled-components and the two emotion
+// packages styled-components imports don't give Node 20 and 22 the named and
+// default exports an ES module imports, so tests bundle their ES builds, the
+// ones Vite uses.
+const esmBuilds = {
+  name: 'esm-builds',
   setup(build) {
-    const manifest = require.resolve('react-use/package.json')
-    const entry = join(dirname(manifest), require(manifest).module)
-    build.onResolve({ filter: /^react-use$/ }, () => ({ path: entry }))
+    for (const name of [
+      'react-use',
+      'styled-components',
+      '@emotion/stylis',
+      '@emotion/unitless',
+    ]) {
+      const manifest = require.resolve(`${name}/package.json`)
+      const entry = join(dirname(manifest), require(manifest).module)
+      build.onResolve({ filter: new RegExp(`^${name}$`) }, () => ({
+        path: entry,
+      }))
+    }
   },
 }
 
@@ -45,7 +55,7 @@ if (entryPoints.length === 0) {
 
 rmSync(outdir, { recursive: true, force: true })
 await build({
-  plugins: [reactUseEsm],
+  plugins: [esmBuilds],
   entryPoints,
   outdir,
   outbase: root,
