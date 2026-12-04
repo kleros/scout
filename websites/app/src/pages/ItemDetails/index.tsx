@@ -550,6 +550,7 @@ const ItemDetails: React.FC = () => {
                   item={detailsData}
                   challengePeriodDuration={challengePeriodDuration}
                   showActionButtons={true}
+                  showFileLinks
                   onActionButtonClick={(actionType) => {
                     // Check if deposits are loaded before opening modal
                     if (!deposits || !arbitrationCostData) {

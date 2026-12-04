@@ -1,4 +1,5 @@
 import { KLEROS_CDN_BASE } from 'consts/index'
+import { isIpfsCid } from 'utils/imageGuard'
 
 const parseUrl = (url?: string | null): URL | null => {
   if (!url || typeof url !== 'string') return null
@@ -25,7 +26,7 @@ export function toNavigationUrl(url?: string | null): string {
 
 const gatewayOrigin = parseUrl(KLEROS_CDN_BASE)?.origin ?? null
 
-// Must be https URLs on the Kleros IPFS gateway under an /ipfs/ path.
+// Must be https URLs on the Kleros IPFS gateway under /ipfs/<valid CID>.
 export function getAllowedAttachmentUrl(
   url?: string | null,
 ): string | undefined {
@@ -34,7 +35,8 @@ export function getAllowedAttachmentUrl(
   if (
     parsed.protocol !== 'https:' ||
     parsed.origin !== gatewayOrigin ||
-    !parsed.pathname.startsWith('/ipfs/')
+    !parsed.pathname.startsWith('/ipfs/') ||
+    !isIpfsCid(parsed.pathname.split('/')[2])
   )
     return undefined
   return parsed.href
