@@ -43,43 +43,48 @@ const mount = async (url: string | null, showFileLink?: boolean) => {
   }
 }
 
-it('shows "-" in a box of the image size when the image fails', async () => {
+it('shows "Image not previewed" in a box of the image size when the image fails', async () => {
   const view = await mount(URL_ON_GATEWAY)
   assert.equal(view.container.querySelector('img'), null)
-  assert.equal(view.container.textContent, '-')
+  assert.equal(view.container.textContent, 'Image not previewed')
   const box = window.getComputedStyle(
     view.container.firstElementChild as Element,
   )
   assert.equal(box.minWidth, '240px')
   assert.equal(box.height, '140px')
-  assert.equal(view.container.querySelector('button'), null)
+  assert.equal(view.container.querySelector('a, button'), null)
   await view.unmount()
 })
 
 it('shows "-" when the value is not a usable URL', async () => {
   const view = await mount(null, true)
   assert.equal(view.container.textContent, '-')
-  assert.equal(view.container.querySelector('button'), null)
+  assert.equal(view.container.querySelector('a, button'), null)
   await view.unmount()
 })
 
-it('opens the failed file only through the confirmation when showFileLink is set', async () => {
-  const view = await mount(URL_ON_GATEWAY, true)
-  assert.equal(view.container.querySelector('a'), null)
-  const link = view.container.querySelector('button')
-  assert.equal(link?.textContent, 'Open file')
-
-  const opened: unknown[][] = []
+it('shows the details card with a plain gateway link when showFileLink is set', async () => {
+  const calls: unknown[][] = []
+  window.confirm = (message?: string) => {
+    calls.push(['confirm', message])
+    return true
+  }
   window.open = (...args: unknown[]) => {
-    opened.push(args)
+    calls.push(['open', ...args])
     return null
   }
-  window.confirm = () => false
+  const view = await mount(URL_ON_GATEWAY, true)
+  view.container.addEventListener('click', (event) => event.preventDefault())
+  assert.equal(
+    view.container.textContent,
+    'Image not previewed hereOpen in a new tab',
+  )
+  assert.equal(view.container.querySelector('button'), null)
+  const link = view.container.querySelector('a')
+  assert.equal(link?.getAttribute('href'), URL_ON_GATEWAY)
+  assert.equal(link?.getAttribute('target'), '_blank')
+  assert.equal(link?.getAttribute('rel'), 'noopener noreferrer')
   await act(async () => link?.click())
-  assert.deepEqual(opened, [])
-
-  window.confirm = () => true
-  await act(async () => link?.click())
-  assert.deepEqual(opened, [[URL_ON_GATEWAY, '_blank', 'noopener,noreferrer']])
+  assert.deepEqual(calls, [])
   await view.unmount()
 })

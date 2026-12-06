@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import { Link } from 'react-router-dom';
 import { formatEther } from 'ethers';
 import CheckedImage from 'components/CheckedImage';
+import { ImageNotPreviewed } from 'components/ImageNotPreviewed';
 import { GraphItem, registryMap, buildItemPath, getRegistryKey, getItemThumbnailUrl, getItemDisplayStatus, statusDescriptionMap, bountyDescriptionMap, getPropValue as getItemProp } from 'utils/items';
 import Tooltip from 'components/Tooltip';
 import AddressDisplay from 'components/AddressDisplay';
@@ -359,7 +360,7 @@ const ItemListView = React.memo(
                 loading="lazy"
                 width={32}
                 height={32}
-                fallback="-"
+                fallback={logoUrl ? <ImageNotPreviewed width={32} height={32} /> : '-'}
                 placeholder={
                   <Skeleton
                     circle
@@ -508,7 +509,7 @@ const ItemListView = React.memo(
                 width={32}
                 height={32}
                 style={{ borderRadius: '4px' }}
-                fallback="-"
+                fallback={proofUrl ? <ImageNotPreviewed width={32} height={32} /> : '-'}
                 placeholder={
                   <Skeleton
                     width={32}

@@ -6,6 +6,7 @@ import SafeLink from 'components/SafeLink'
 import { useAttachment } from 'hooks/useAttachment'
 import { toGatewayUrl } from 'utils/imageGuard'
 import CheckedImage from 'components/CheckedImage'
+import { ImageNotPreviewed } from 'components/ImageNotPreviewed'
 import { hoverShortTransitionTiming } from 'styles/commonStyles';
 
 const ImageContainer = styled.div`
@@ -49,7 +50,7 @@ const ImageWithSkeleton = ({ src, alt }) => {
           url={src}
           alt={alt}
           placeholder={<Skeleton height={100} width={100} />}
-          fallback="-"
+          fallback={<ImageNotPreviewed width={100} height={100} />}
         />
       </StyledButton>
     </ImageContainer>

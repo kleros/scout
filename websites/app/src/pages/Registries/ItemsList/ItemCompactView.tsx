@@ -19,6 +19,7 @@ import { chains } from 'utils/chains';
 import { chainColorMap } from 'utils/colorMappings';
 import Tooltip from 'components/Tooltip';
 import CheckedImage from 'components/CheckedImage';
+import { ImageNotPreviewed } from 'components/ImageNotPreviewed';
 import useHumanizedCountdown, { useChallengeRemainingTime } from 'hooks/countdown';
 import { hoverLongTransitionTiming } from 'styles/commonStyles';
 import { formatTimestamp } from 'utils/formatTimestamp';
@@ -154,15 +155,6 @@ const TokenLogo = styled(CheckedImage)`
   flex-shrink: 0;
 `;
 
-const TokenLogoFallback = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-`;
-
 const ChainPill = styled.span<{ bgColor: string }>`
   padding: 2px 6px;
   color: ${({ theme }) => theme.primaryText};
@@ -274,7 +266,7 @@ const ItemCompactView = React.memo(({ item, challengePeriodDuration }: ItemCompa
         <ItemName>{displayName}</ItemName>
       </TopRow>
       <BottomRow>
-        {thumbnailUrl && <TokenLogo url={thumbnailUrl} placeholder={<span style={{ width: 18, height: 18 }} />} fallback={<TokenLogoFallback>-</TokenLogoFallback>} loading="lazy" width={18} height={18} alt={isTokenLogo ? 'Token logo' : 'Visual proof'} style={isTokenLogo ? undefined : { borderRadius: '4px' }} />}
+        {thumbnailUrl && <TokenLogo url={thumbnailUrl} placeholder={<span style={{ width: 18, height: 18 }} />} fallback={<ImageNotPreviewed width={18} height={18} />} loading="lazy" width={18} height={18} alt={isTokenLogo ? 'Token logo' : 'Visual proof'} style={isTokenLogo ? undefined : { borderRadius: '4px' }} />}
         {ChainIcon ? (
           <ChainIconWrapper><ChainIcon /></ChainIconWrapper>
         ) : chainLabel ? (

@@ -1,13 +1,15 @@
 import React from 'react'
 import styled from 'styled-components'
 import CheckedImage from 'components/CheckedImage'
-import { ExternalFileLink } from 'components/UnverifiedLink'
+import {
+  ImageNotPreviewed,
+  ImageNotPreviewedCard,
+} from 'components/ImageNotPreviewed'
 
 const Fallback = styled.span<{ $width: number; $height: number }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   flex-shrink: 0;
   min-width: ${({ $width }) => $width}px;
   height: ${({ $height }) => $height}px;
@@ -24,7 +26,10 @@ type Props = {
   showFileLink?: boolean
 }
 
-/** An item image that shows "-" in a box of the given size when it fails, with an "Open file" link if `showFileLink` is set. */
+/**
+ * An item image that, when it fails, shows "Image not previewed" in a box of the given size, or a card
+ * with an "Open in a new tab" link if `showFileLink` is set. A null `url` shows "-".
+ */
 const ItemImage: React.FC<Props> = ({
   url,
   alt,
@@ -41,12 +46,19 @@ const ItemImage: React.FC<Props> = ({
     className={className}
     placeholder={placeholder}
     fallback={
-      <Fallback $width={fallbackWidth} $height={fallbackHeight}>
-        -
-        {showFileLink && url && (
-          <ExternalFileLink url={url}>Open file</ExternalFileLink>
-        )}
-      </Fallback>
+      !url ? (
+        <Fallback $width={fallbackWidth} $height={fallbackHeight}>
+          -
+        </Fallback>
+      ) : showFileLink ? (
+        <ImageNotPreviewedCard
+          url={url}
+          width={fallbackWidth}
+          height={fallbackHeight}
+        />
+      ) : (
+        <ImageNotPreviewed width={fallbackWidth} height={fallbackHeight} />
+      )
     }
     {...(onOpen && {
       role: 'button',

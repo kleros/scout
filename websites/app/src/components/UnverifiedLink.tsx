@@ -13,7 +13,7 @@ const LinkButton = styled.button`
   cursor: pointer;
 `
 
-const RawValue = styled.span`
+export const RawValue = styled.span`
   color: ${({ theme }) => theme.secondaryText};
   word-break: break-all;
   user-select: text;
@@ -35,7 +35,7 @@ export const ExternalFileLink: React.FC<{
   </LinkButton>
 )
 
-const isOffGateway = (value: string) =>
+export const isOffGateway = (value: string) =>
   isSafeNavigationUrl(value) &&
   new URL(value.trim()).origin !== new URL(KLEROS_CDN_BASE).origin
 
