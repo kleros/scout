@@ -16,6 +16,7 @@ import { KLEROS_CDN_BASE } from "consts/index";
 import { getAllowedAttachmentUrl } from "utils/url-validation";
 import { usePolicyHistory } from "hooks/usePolicyHistory";
 
+import AttachmentPreview from "./AttachmentPreview";
 import Header from "./Header";
 
 const FileViewer = lazy(() =>
@@ -218,17 +219,27 @@ const EvidenceAttachmentDisplay: React.FC = () => {
             Open in new tab
             <StyledNewTabIcon />
           </NewTabInfo>
-          <Suspense
-            fallback={
+          <AttachmentPreview
+            url={safeUrl}
+            loading={
               <LoaderContainer>
                 <LoadingImage src={LoadingGif} />
               </LoaderContainer>
             }
-          >
-            <FileViewerSurface>
-              <FileViewer url={safeUrl} />
-            </FileViewerSurface>
-          </Suspense>
+            viewer={
+              <Suspense
+                fallback={
+                  <LoaderContainer>
+                    <LoadingImage src={LoadingGif} />
+                  </LoaderContainer>
+                }
+              >
+                <FileViewerSurface>
+                  <FileViewer url={safeUrl} />
+                </FileViewerSurface>
+              </Suspense>
+            }
+          />
         </>
       ) : null}
       {url && !safeUrl ? (
