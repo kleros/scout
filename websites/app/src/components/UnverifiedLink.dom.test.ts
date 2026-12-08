@@ -58,6 +58,17 @@ it('opens an https link on another host only after the user confirms', async () 
   await view.unmount()
 })
 
+it('opens the host the confirmation names, even for a URL written without slashes', async () => {
+  const view = await mount('https:evil.example/x')
+  const accepted = stubDialog(true)
+  await act(async () => view.container.querySelector('button')?.click())
+  assert.match(accepted.confirm[0], /on evil\.example,/)
+  assert.deepEqual(accepted.open, [
+    ['https://evil.example/x', '_blank', 'noopener,noreferrer'],
+  ])
+  await view.unmount()
+})
+
 it('shows any other value as plain text with no link', async () => {
   const values = [
     'javascript:alert(1)',
