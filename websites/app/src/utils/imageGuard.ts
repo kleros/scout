@@ -57,24 +57,6 @@ export function toGatewayUrl(value: unknown): string | null {
 
 export const isGatewayUrl = (url: string): boolean => toGatewayUrl(url) === url
 
-/**
- * Where to fetch an image that a user wrote into item data: the Kleros gateway
- * for IPFS references, arweave.net for `ar://<id>`, or the https URL itself.
- */
-export function toImageUrl(value: unknown): string | null {
-  const gateway = toGatewayUrl(value)
-  if (gateway || typeof value !== 'string') return gateway
-  const trimmed = value.trim()
-  const arweave = /^ar:\/\/([A-Za-z0-9_-]{43}(?:\/[^?#]*)?)$/.exec(trimmed)
-  if (arweave) return `https://arweave.net/${arweave[1]}`
-  if (!/^https:\/\//i.test(trimmed)) return null
-  try {
-    return new URL(trimmed).href
-  } catch {
-    return null
-  }
-}
-
 const u32 = (b: Uint8Array, i: number) =>
   ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0
 const u16le = (b: Uint8Array, i: number) => b[i] | (b[i + 1] << 8)

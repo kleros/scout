@@ -9,7 +9,7 @@ import { GraphItemDetails } from 'utils/itemDetails'
 import { StyledWebsiteAnchor } from 'utils/renderValue'
 import AddressDisplay from 'components/AddressDisplay'
 import { useAttachment } from 'hooks/useAttachment'
-import { isGatewayUrl, toImageUrl } from 'utils/imageGuard'
+import { toGatewayUrl } from 'utils/imageGuard'
 import ItemImage from './ItemImage'
 import { formatTimestamp } from 'utils/formatTimestamp'
 import useHumanizedCountdown, {
@@ -318,11 +318,11 @@ const Item = React.memo(
 
     const getPropValue = (label: string) => getItemProp(item, label)
     const logoValue = getPropValue('Logo').trim()
-    const logoUrl = toImageUrl(logoValue)
+    const logoUrl = toGatewayUrl(logoValue)
     const visualProofValue = getPropValue('Visual proof').trim()
-    const visualProofUrl = toImageUrl(visualProofValue)
+    const visualProofUrl = toGatewayUrl(visualProofValue)
     const opener = (url: string | null) =>
-      url && isGatewayUrl(url) ? () => openAttachment(url) : undefined
+      url ? () => openAttachment(url) : undefined
 
     return (
       <Card seamlessBottom={seamlessBottom}>
@@ -375,6 +375,7 @@ const Item = React.memo(
                   <TokenLogoWrapper>
                     <ItemImage
                       url={logoUrl}
+                      value={logoValue}
                       alt="Logo"
                       placeholder={<Skeleton circle height={100} width={100} />}
                       fallbackWidth={100}
@@ -404,6 +405,7 @@ const Item = React.memo(
                 {visualProofValue && (
                   <VisualProofWrapper
                     url={visualProofUrl}
+                    value={visualProofValue}
                     alt="Visual proof"
                     placeholder={<Skeleton height={140} width={240} />}
                     fallbackWidth={240}

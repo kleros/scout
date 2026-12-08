@@ -16,14 +16,24 @@ afterEach(() => {
   window.open = realOpen
 })
 
-const mount = async (url: string | null, showFileLink?: boolean) => {
-  globalThis.fetch = async () => new Response(null, { status: 404 })
+const fetched: string[] = []
+const mount = async (
+  url: string | null,
+  showFileLink?: boolean,
+  value = url ?? '',
+) => {
+  fetched.length = 0
+  globalThis.fetch = async (input) => {
+    fetched.push(String(input))
+    return new Response(null, { status: 404 })
+  }
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
   const show = root.render.bind(root)
   const image = createElement(ItemImage, {
     url,
+    value,
     alt: 'Visual proof',
     placeholder: 'loading',
     fallbackWidth: 240,
@@ -56,11 +66,41 @@ it('shows "Image not previewed" in a box of the image size when the image fails'
   await view.unmount()
 })
 
-it('shows "-" when the value is not a usable URL', async () => {
+it('shows "-" when there is no stored value', async () => {
   const view = await mount(null, true)
   assert.equal(view.container.textContent, '-')
   assert.equal(view.container.querySelector('a, button'), null)
   await view.unmount()
+})
+
+it('does not load a value on another host, and links it behind the confirmation', async () => {
+  const calls: unknown[][] = []
+  window.confirm = (message?: string) => {
+    calls.push(['confirm', message])
+    return true
+  }
+  window.open = (...args: unknown[]) => {
+    calls.push(['open', ...args])
+    return null
+  }
+  const view = await mount(null, true, 'https://other.example/logo.png')
+  assert.deepEqual(fetched, [])
+  assert.equal(view.container.querySelector('img'), null)
+  assert.equal(
+    view.container.textContent,
+    'Image not previewed hereOpen in a new tab',
+  )
+  await act(async () => view.container.querySelector('button')?.click())
+  assert.deepEqual(calls, [
+    ['confirm', 'This opens a file on other.example, outside Scout. Continue?'],
+    ['open', 'https://other.example/logo.png', '_blank', 'noopener,noreferrer'],
+  ])
+  await view.unmount()
+
+  const row = await mount(null, false, 'ar://not-on-the-gateway')
+  assert.deepEqual(fetched, [])
+  assert.equal(row.container.textContent, 'Image not previewed')
+  await row.unmount()
 })
 
 it('shows the details card with a plain gateway link when showFileLink is set', async () => {

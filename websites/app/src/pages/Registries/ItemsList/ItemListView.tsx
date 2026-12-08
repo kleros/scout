@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { formatEther } from 'ethers';
 import CheckedImage from 'components/CheckedImage';
 import { ImageNotPreviewed } from 'components/ImageNotPreviewed';
-import { GraphItem, registryMap, buildItemPath, getRegistryKey, getItemThumbnailUrl, getItemDisplayStatus, statusDescriptionMap, bountyDescriptionMap, getPropValue as getItemProp } from 'utils/items';
+import { GraphItem, registryMap, buildItemPath, getRegistryKey, getItemThumbnailUrl, getItemThumbnailValue, getItemDisplayStatus, statusDescriptionMap, bountyDescriptionMap, getPropValue as getItemProp } from 'utils/items';
 import Tooltip from 'components/Tooltip';
 import AddressDisplay from 'components/AddressDisplay';
 import SafeLink from 'components/SafeLink';
@@ -341,6 +341,7 @@ const ItemListView = React.memo(
 
       if (item.registryAddress === registryMap['tokens']) {
         const logoUrl = getItemThumbnailUrl(item);
+        const hasLogo = !!getItemThumbnailValue(item);
         const website = getPropValue('Website');
 
         return (
@@ -360,7 +361,7 @@ const ItemListView = React.memo(
                 loading="lazy"
                 width={32}
                 height={32}
-                fallback={logoUrl ? <ImageNotPreviewed width={32} height={32} /> : '-'}
+                fallback={hasLogo ? <ImageNotPreviewed width={32} height={32} /> : '-'}
                 placeholder={
                   <Skeleton
                     circle
@@ -490,6 +491,7 @@ const ItemListView = React.memo(
         const domainName = getPropValue('Domain name');
         const website = domainName || '';
         const proofUrl = getItemThumbnailUrl(item);
+        const hasProof = !!getItemThumbnailValue(item);
 
         return (
           <>
@@ -509,7 +511,7 @@ const ItemListView = React.memo(
                 width={32}
                 height={32}
                 style={{ borderRadius: '4px' }}
-                fallback={proofUrl ? <ImageNotPreviewed width={32} height={32} /> : '-'}
+                fallback={hasProof ? <ImageNotPreviewed width={32} height={32} /> : '-'}
                 placeholder={
                   <Skeleton
                     width={32}

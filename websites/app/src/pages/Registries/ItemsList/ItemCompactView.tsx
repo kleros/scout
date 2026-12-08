@@ -9,6 +9,7 @@ import {
   getItemDisplayName,
   getChainId,
   getItemThumbnailUrl,
+  getItemThumbnailValue,
   registryMap,
   revRegistryMap,
   statusDescriptionMap,
@@ -226,6 +227,7 @@ const ItemCompactView = React.memo(({ item, challengePeriodDuration }: ItemCompa
   const chainColor = chainData ? chainColorMap[`${chainData.namespace}:${chainId}`] || theme.chainColorDefault : theme.chainColorDefault;
 
   const thumbnailUrl = getItemThumbnailUrl(item);
+  const hasThumbnail = !!getItemThumbnailValue(item);
   const isTokenLogo = item.registryAddress === registryMap['tokens'];
 
   const readableBounty =
@@ -266,7 +268,7 @@ const ItemCompactView = React.memo(({ item, challengePeriodDuration }: ItemCompa
         <ItemName>{displayName}</ItemName>
       </TopRow>
       <BottomRow>
-        {thumbnailUrl && <TokenLogo url={thumbnailUrl} placeholder={<span style={{ width: 18, height: 18 }} />} fallback={<ImageNotPreviewed width={18} height={18} />} loading="lazy" width={18} height={18} alt={isTokenLogo ? 'Token logo' : 'Visual proof'} style={isTokenLogo ? undefined : { borderRadius: '4px' }} />}
+        {hasThumbnail && <TokenLogo url={thumbnailUrl} placeholder={<span style={{ width: 18, height: 18 }} />} fallback={<ImageNotPreviewed width={18} height={18} />} loading="lazy" width={18} height={18} alt={isTokenLogo ? 'Token logo' : 'Visual proof'} style={isTokenLogo ? undefined : { borderRadius: '4px' }} />}
         {ChainIcon ? (
           <ChainIconWrapper><ChainIcon /></ChainIconWrapper>
         ) : chainLabel ? (

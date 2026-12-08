@@ -16,7 +16,10 @@ const Fallback = styled.span<{ $width: number; $height: number }>`
 `
 
 type Props = {
+  /** The gateway URL to check and show, or null when the stored value is not an IPFS reference. */
   url: string | null
+  /** The stored value, linked or shown as text when the image is not previewed. */
+  value: string
   alt: string
   placeholder: React.ReactNode
   fallbackWidth: number
@@ -27,11 +30,12 @@ type Props = {
 }
 
 /**
- * An item image that, when it fails, shows "Image not previewed" in a box of the given size, or a card
- * with an "Open in a new tab" link if `showFileLink` is set. A null `url` shows "-".
+ * An item image that, when it is refused, fails or is not on the gateway, shows "Image not previewed" in a box of the
+ * given size, or a card with a way to open the stored value if `showFileLink` is set. An empty value shows "-".
  */
 const ItemImage: React.FC<Props> = ({
   url,
+  value,
   alt,
   placeholder,
   fallbackWidth,
@@ -46,13 +50,13 @@ const ItemImage: React.FC<Props> = ({
     className={className}
     placeholder={placeholder}
     fallback={
-      !url ? (
+      !url && !value.trim() ? (
         <Fallback $width={fallbackWidth} $height={fallbackHeight}>
           -
         </Fallback>
       ) : showFileLink ? (
         <ImageNotPreviewedCard
-          url={url}
+          url={url ?? value.trim()}
           width={fallbackWidth}
           height={fallbackHeight}
         />

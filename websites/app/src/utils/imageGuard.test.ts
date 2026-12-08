@@ -9,14 +9,12 @@ import {
   loadCheckedImage,
   readImageSize,
   toGatewayUrl,
-  toImageUrl,
 } from './imageGuard'
 import { getAllowedAttachmentUrl } from './url-validation'
 
 const GATEWAY = 'https://cdn.kleros.link'
 const CIDV0 = 'QmT78zSuBmuS4z925WZfrqQ1qHaJ56DQaTfyMUF7F8ff5o'
 const CIDV1 = 'bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi'
-const ARWEAVE_ID = 'aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789-_abcde'
 
 const concatParts = (parts: Uint8Array[]) => {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
@@ -198,43 +196,6 @@ describe('toGatewayUrl', () => {
       'https://evil.example/not-ipfs/x',
     ])
       assert.equal(toGatewayUrl(input), null, String(input))
-  })
-})
-
-describe('toImageUrl', () => {
-  it('prefers the gateway, maps ar:// to arweave.net and keeps https URLs', () => {
-    assert.equal(
-      toImageUrl(`/ipfs/${CIDV0}/logo.png`),
-      `${GATEWAY}/ipfs/${CIDV0}/logo.png`,
-    )
-    assert.equal(
-      toImageUrl(`ar://${ARWEAVE_ID}`),
-      `https://arweave.net/${ARWEAVE_ID}`,
-    )
-    assert.equal(
-      toImageUrl(`ar://${ARWEAVE_ID}/a.png`),
-      `https://arweave.net/${ARWEAVE_ID}/a.png`,
-    )
-    assert.equal(
-      toImageUrl('https://other.example/a.png'),
-      'https://other.example/a.png',
-    )
-  })
-
-  it('returns null for other schemes and malformed values', () => {
-    for (const input of [
-      'http://other.example/a.png',
-      'javascript:alert(1)',
-      'data:image/png;base64,AAAA',
-      '//other.example/a.png',
-      'ar://short',
-      `ar://${ARWEAVE_ID}?x=1`,
-      '/not-ipfs/a.png',
-      '',
-      undefined,
-      42,
-    ])
-      assert.equal(toImageUrl(input), null, String(input))
   })
 })
 
