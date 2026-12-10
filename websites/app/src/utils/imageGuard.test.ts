@@ -212,7 +212,10 @@ describe('toGatewayUrl on stored values of any size', () => {
       const started = performance.now()
       const result = toGatewayUrl(prefix + '?'.repeat(50_000) + '\nx')
       assert.ok(performance.now() - started < 1000, prefix)
-      assert.equal(result, prefix === 'ipfs://' ? null : `${GATEWAY}/ipfs/${CIDV0}`)
+      assert.equal(
+        result,
+        prefix === 'ipfs://' ? null : `${GATEWAY}/ipfs/${CIDV0}`,
+      )
     }
   })
 
@@ -594,7 +597,10 @@ describe('JPEG images stored after the first', () => {
   const TIFF = 10
 
   it('refuses a 16x16 JPEG followed by a 30000x30000 JPEG', () => {
-    assert.equal(dataJpeg(concatParts([image(16, 16), image(30000, 30000)])), null)
+    assert.equal(
+      dataJpeg(concatParts([image(16, 16), image(30000, 30000)])),
+      null,
+    )
   })
 
   it('accepts a 4000x3000 photo with a 1000x750 gain map, appended or listed in an MPF index', () => {
@@ -605,7 +611,10 @@ describe('JPEG images stored after the first', () => {
   })
 
   it('refuses when the images together exceed the pixel budget', () => {
-    assert.equal(dataJpeg(concatParts([image(7000, 6000), image(3000, 3000)])), null)
+    assert.equal(
+      dataJpeg(concatParts([image(7000, 6000), image(3000, 3000)])),
+      null,
+    )
     assert.equal(dataJpeg(mpf(image(7000, 6000), [image(3000, 3000)])), null)
   })
 
@@ -613,7 +622,10 @@ describe('JPEG images stored after the first', () => {
     const small = image(16, 16)
     assert.equal(dataJpeg(mpf(small, [small, small, small, small])), null)
     assert.notEqual(dataJpeg(mpf(small, [small, small, small])), null)
-    assert.equal(dataJpeg(concatParts([small, small, small, small, small])), null)
+    assert.equal(
+      dataJpeg(concatParts([small, small, small, small, small])),
+      null,
+    )
     assert.notEqual(dataJpeg(concatParts([small, small, small, small])), null)
   })
 
@@ -647,10 +659,16 @@ describe('JPEG images stored after the first', () => {
   it('applies the plain-JPEG and side checks to extra images', () => {
     const twoFrames = jpegFile([sof(8, 8), sos, sof(60000, 60000), sos])
     assert.equal(dataJpeg(concatParts([image(16, 16), twoFrames])), null)
-    assert.equal(dataJpeg(concatParts([image(16, 16), image(16, 16, 33)])), null)
+    assert.equal(
+      dataJpeg(concatParts([image(16, 16), image(16, 16, 33)])),
+      null,
+    )
     assert.equal(dataJpeg(concatParts([image(16, 16), image(9000, 10)])), null)
     assert.equal(dataJpeg(concatParts([image(16, 16), image(0, 10)])), null)
-    assert.notEqual(dataJpeg(concatParts([image(16, 16), image(1000, 750, 10)])), null)
+    assert.notEqual(
+      dataJpeg(concatParts([image(16, 16), image(1000, 750, 10)])),
+      null,
+    )
   })
 
   for (const little of [false, true])
@@ -792,7 +810,11 @@ describe('JPEG images stored after the first', () => {
       (_, i) => segment[i % segment.length],
     )
     const started = performance.now()
-    const file = concatParts([image(64, 64), Uint8Array.from([0xff, 0xd8]), chain])
+    const file = concatParts([
+      image(64, 64),
+      Uint8Array.from([0xff, 0xd8]),
+      chain,
+    ])
     assert.equal(dataJpeg(file), null)
     assert.ok(performance.now() - started < 2_000)
   })
@@ -1027,7 +1049,9 @@ describe('loadCheckedImage', () => {
     const hang = hangingFetch(started)
     await withFetch(
       (url, init) =>
-        String(url).startsWith(OTHER) ? hang(url, init) : localFetch(url, init),
+        new URL(String(url)).origin === OTHER
+          ? hang(url, init)
+          : localFetch(url, init),
       async () => {
         const callers = Array.from({ length: 4 }, () => new AbortController())
         const stalled = callers.map((c, n) =>
