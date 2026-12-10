@@ -50,13 +50,13 @@ const ItemImage: React.FC<Props> = ({
     className={className}
     placeholder={placeholder}
     fallback={
-      !url && !value.trim() ? (
+      !url && (typeof value !== 'string' || !value.trim()) ? (
         <Fallback $width={fallbackWidth} $height={fallbackHeight}>
           -
         </Fallback>
       ) : showFileLink ? (
         <ImageNotPreviewedCard
-          url={url ?? value.trim()}
+          url={url ?? value}
           width={fallbackWidth}
           height={fallbackHeight}
         />

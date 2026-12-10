@@ -12,14 +12,17 @@ const parseUrl = (url?: string | null): URL | null => {
 
 // Only https is allowed, rejects javascript:, data:, vbscript:, file:, etc.
 export function isSafeNavigationUrl(url?: string | null): boolean {
-  return parseUrl(url)?.protocol === 'https:'
+  const parsed = parseUrl(url)
+  return (
+    parsed?.protocol === 'https:' && !parsed.username && !parsed.password
+  )
 }
 
 // Prepend https:// to scheme-less values (e.g. "example.com") so bare domains
 // are treated as web links. Values that already declare a scheme are left
 // untouched and rejected later by isSafeNavigationUrl if it isn't https.
 export function toNavigationUrl(url?: string | null): string {
-  if (!url) return ''
+  if (typeof url !== 'string' || !url) return ''
   const trimmed = url.trim()
   return /:\/\//.test(trimmed) ? trimmed : `https://${trimmed}`
 }
@@ -34,6 +37,8 @@ export function getAllowedAttachmentUrl(
   if (!parsed || !gatewayOrigin) return undefined
   if (
     parsed.protocol !== 'https:' ||
+    parsed.username ||
+    parsed.password ||
     parsed.origin !== gatewayOrigin ||
     !parsed.pathname.startsWith('/ipfs/') ||
     !isIpfsCid(parsed.pathname.split('/')[2])

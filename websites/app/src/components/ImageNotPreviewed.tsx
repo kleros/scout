@@ -1,10 +1,9 @@
 import React from 'react'
 import styled from 'styled-components'
 import { isGatewayUrl } from 'utils/imageGuard'
-import { ExternalFileLink, RawValue, isOffGateway } from 'components/UnverifiedLink'
+import UnverifiedLink from 'components/UnverifiedLink'
 
 const ICON_ONLY_MAX_PX = 32
-const MAX_SHOWN_CHARS = 120
 const ICON_LABEL = 'Image not previewed, open the item to view it'
 
 const Anchor = styled.a`
@@ -84,10 +83,7 @@ const OpenLink: React.FC<{ url: string }> = ({ url }) => {
         Open in a new tab
       </Anchor>
     )
-  if (isOffGateway(url))
-    return <ExternalFileLink url={url}>Open in a new tab</ExternalFileLink>
-  const cut = url.length > MAX_SHOWN_CHARS
-  return <RawValue>{cut ? `${url.slice(0, MAX_SHOWN_CHARS)}…` : url}</RawValue>
+  return <UnverifiedLink value={url}>Open in a new tab</UnverifiedLink>
 }
 
 /** Stands in for a refused or failed image on the item details page, with a way to open the file. */

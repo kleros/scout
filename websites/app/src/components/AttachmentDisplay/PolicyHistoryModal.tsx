@@ -310,7 +310,8 @@ const PolicyHistoryModal: React.FC<PolicyHistoryModalProps> = ({ onClose }) => {
                           <NewTabIcon />
                         </PolicyLink>
                       </>
-                    ) : entry.policyURI?.trim() &&
+                    ) : typeof entry.policyURI === 'string' &&
+                      entry.policyURI.trim() &&
                       !toGatewayUrl(entry.policyURI) ? (
                       <>
                         <Separator>|</Separator>

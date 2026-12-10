@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import styled from 'styled-components'
 import { KLEROS_CDN_BASE } from 'consts/index'
 import { isSafeNavigationUrl } from 'utils/url-validation'
@@ -46,29 +46,53 @@ export const isOffGateway = (value: string) =>
   isSafeNavigationUrl(value) &&
   new URL(value.trim()).origin !== new URL(KLEROS_CDN_BASE).origin
 
+const PREVIEW_CHARS = 120
+const EXPANDED_CHARS = 10_000
+
+const clip = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max)}…` : text
+
 /**
  * For a link value that is not a valid IPFS reference: an https URL off the gateway opens through the
- * leave-Scout confirmation; any other value is shown as text and never put in an href.
+ * leave-Scout confirmation, with `children` as the button text; any other value is shown as text, clipped, and never
+ * put in an href or other attribute.
  */
-const UnverifiedLink: React.FC<{ value?: string | null; label?: string }> = ({
-  value,
-  label,
-}) => {
-  const trimmed = value?.trim()
-  if (!trimmed) return null
+const UnverifiedLink: React.FC<{
+  value?: unknown
+  label?: string
+  children?: React.ReactNode
+}> = ({ value, label, children }) => {
+  const [expandedValue, setExpandedValue] = useState<unknown>(null)
+  if (typeof value !== 'string' || !/\S/.test(value)) return null
+  const trimmed = value.trim()
   if (isOffGateway(trimmed))
     return (
       <ExternalFileLink url={trimmed}>
-        Open link on {new URL(trimmed).host}
+        {children ?? `Open link on ${new URL(trimmed).host}`}
       </ExternalFileLink>
     )
+  const isExpanded = expandedValue === value
+  const shown = clip(value, isExpanded ? EXPANDED_CHARS : PREVIEW_CHARS)
   return (
     <span>
-      {label
-        ? `${label} (link could not be verified: `
-        : 'Link could not be verified: '}
-      <RawValue>{trimmed}</RawValue>
-      {label ? ')' : null}
+      <span>
+        {label
+          ? `${label} (link could not be verified: `
+          : 'Link could not be verified: '}
+        <RawValue>{shown}</RawValue>
+        {label ? ')' : null}
+      </span>
+      {!isExpanded && value.length > PREVIEW_CHARS ? (
+        <LinkButton type="button" onClick={() => setExpandedValue(value)}>
+          Show full link
+        </LinkButton>
+      ) : null}
+      <LinkButton
+        type="button"
+        onClick={() => navigator.clipboard?.writeText(value).catch(() => {})}
+      >
+        Copy link
+      </LinkButton>
     </span>
   )
 }

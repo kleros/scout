@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import Skeleton from 'react-loading-skeleton'
 import { Link } from 'react-router-dom'
 import { formatEther } from 'ethers'
-import { GraphItem, registryMap, buildItemPath, statusDescriptionMap, bountyDescriptionMap, getPropValue as getItemProp, getItemDisplayStatus } from 'utils/items'
+import { GraphItem, registryMap, buildItemPath, statusDescriptionMap, bountyDescriptionMap, getPropValue as getItemProp, getPropString, getItemDisplayStatus } from 'utils/items'
 import Tooltip from 'components/Tooltip'
 import { GraphItemDetails } from 'utils/itemDetails'
 import { StyledWebsiteAnchor } from 'utils/renderValue'
@@ -317,9 +317,9 @@ const Item = React.memo(
     const isPendingExecution = statusCode === STATUS_CODE.PENDING_SUBMISSION || statusCode === STATUS_CODE.PENDING_REMOVAL
 
     const getPropValue = (label: string) => getItemProp(item, label)
-    const logoValue = getPropValue('Logo').trim()
+    const logoValue = getPropString(item, 'Logo')
     const logoUrl = toGatewayUrl(logoValue)
-    const visualProofValue = getPropValue('Visual proof').trim()
+    const visualProofValue = getPropString(item, 'Visual proof')
     const visualProofUrl = toGatewayUrl(visualProofValue)
     const opener = (url: string | null) =>
       url ? () => openAttachment(url) : undefined
@@ -371,7 +371,7 @@ const Item = React.memo(
             {item.registryAddress === registryMap['tokens'] && (
               <>
                 <AddressDisplay address={getPropValue('Address')} />
-                {logoValue && (
+                {logoValue.trim() && (
                   <TokenLogoWrapper>
                     <ItemImage
                       url={logoUrl}
@@ -402,7 +402,7 @@ const Item = React.memo(
                     {getPropValue('Domain name')}
                   </StyledWebsiteAnchor>
                 </WrappedWebsiteContainer>
-                {visualProofValue && (
+                {visualProofValue.trim() && (
                   <VisualProofWrapper
                     url={visualProofUrl}
                     value={visualProofValue}

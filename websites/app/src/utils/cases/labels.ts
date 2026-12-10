@@ -13,8 +13,10 @@ const REGISTRY_NOUN: Record<string, string> = {
   'tags-queries': 'tags query module',
 }
 
-const prop = (item: ItemLike, label: string) =>
-  item.props?.find((p) => p.label === label)?.value?.trim() ?? ''
+const prop = (item: ItemLike, label: string) => {
+  const value: unknown = item.props?.find((p) => p.label === label)?.value
+  return typeof value === 'string' ? value.trim() : ''
+}
 
 const chainNameOf = (caip: string) => {
   const [namespace, reference] = caip.split(':')
