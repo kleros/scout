@@ -699,6 +699,35 @@ describe('JPEG images stored after the first', () => {
     assert.equal(dataJpeg(mpf(small, [small], { offsets: [20] })), null)
   })
 
+  it('refuses an image with two MPF segments', () => {
+    const segment = mpfSegment([])
+    const file = Uint8Array.from([
+      ...[0xff, 0xd8],
+      ...segment,
+      ...segment,
+      ...oneComponentFrame(16, 16),
+      ...sos,
+      ...[0xff, 0xd9],
+    ])
+    assert.equal(dataJpeg(file), null)
+  })
+
+  it('refuses many repeated MPF segments quickly', () => {
+    const tiny = [0xff, 0xe2, 0, 6, 0x4d, 0x50, 0x46, 0]
+    const segments = Uint8Array.from(
+      { length: 8 * 2_000_000 },
+      (_, i) => tiny[i % tiny.length],
+    )
+    const file = concatParts([
+      Uint8Array.from([0xff, 0xd8]),
+      segments,
+      Uint8Array.from([...oneComponentFrame(16, 16), ...sos, 0xff, 0xd9]),
+    ])
+    const started = performance.now()
+    assert.equal(dataJpeg(file), null)
+    assert.ok(performance.now() - started < 1000)
+  })
+
   it('refuses a second MPF entry tag', () => {
     const small = image(16, 16)
     assert.equal(dataJpeg(mpf(small, [small], { tags: 2 })), null)
