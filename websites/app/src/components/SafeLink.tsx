@@ -47,7 +47,7 @@ const SafeLink: React.FC<SafeLinkProps> = ({
     <span
       className={className}
       style={DISABLED_STYLE}
-      title={`This link was flagged as unsafe and has been disabled: "${url}"`}
+      title="This link was flagged as unsafe and has been disabled"
       onClick={onClick}
     >
       {children}

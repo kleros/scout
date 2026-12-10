@@ -345,6 +345,7 @@ const readJpegAt = (b: Uint8Array, start: number): JpegImage | null => {
   const image: JpegImage = { width: 0, height: 0, end: 0, mpf: [] }
   let frames = 0
   let scans = 0
+  let repeatedMpf = false
   image.end = walkJpeg(
     b,
     (m, i) => {
@@ -354,6 +355,8 @@ const readJpegAt = (b: Uint8Array, start: number): JpegImage | null => {
       }
       if (m === 0xda) scans++
       if (m === 0xe2 && isTag(b, i + 4, 'MPF\0')) {
+        repeatedMpf = image.mpf.length > 0
+        if (repeatedMpf) return false
         image.mpf.push({
           at: i + 4,
           end: Math.min(i + 2 + ((b[i + 2] << 8) | b[i + 3]), b.length),
@@ -363,7 +366,10 @@ const readJpegAt = (b: Uint8Array, start: number): JpegImage | null => {
     },
     start + 2,
   )
-  return image.end !== MALFORMED && frames === 1 && scans <= MAX_JPEG_SCANS
+  return image.end !== MALFORMED &&
+    frames === 1 &&
+    scans <= MAX_JPEG_SCANS &&
+    !repeatedMpf
     ? image
     : null
 }
