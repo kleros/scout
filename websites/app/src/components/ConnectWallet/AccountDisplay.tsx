@@ -3,11 +3,11 @@ import styled, { css } from "styled-components";
 
 import Identicon from "react-identicons";
 import { isAddress } from "viem";
-import { normalize } from "viem/ens";
-import { useAccount, useChainId, useEnsAvatar, useEnsName } from "wagmi";
+import { useAccount, useChainId, useEnsName } from "wagmi";
 
 import { getChain } from "consts/chains";
 import { shortenAddress } from "utils/shortenAddress";
+import CheckedImage from "components/CheckedImage";
 
 import { landscapeStyle } from "styles/landscapeStyle";
 
@@ -103,7 +103,7 @@ const StyledIdenticon = styled(Identicon)<{ size: `${number}` }>`
   height: ${({ size }) => size + "px"} !important;
 `;
 
-const StyledAvatar = styled.img<{ size: `${number}` }>`
+const StyledAvatar = styled(CheckedImage)<{ size: `${number}` }>`
   align-items: center;
   object-fit: cover;
   border-radius: 50%;
@@ -130,15 +130,16 @@ export const IdenticonOrAvatar: React.FC<IIdenticonOrAvatar> = ({ size = "20", a
     address,
     chainId: 1,
   });
-  const { data: avatar } = useEnsAvatar({
-    name: normalize(name ?? ""),
-    chainId: 1,
-  });
+  const identicon = <StyledIdenticon size={size} string={address} />;
 
-  return avatar ? (
-    <StyledAvatar src={avatar} alt="avatar" size={size} />
-  ) : (
-    <StyledIdenticon size={size} string={address} />
+  return (
+    <StyledAvatar
+      url={name ? `https://metadata.ens.domains/mainnet/avatar/${encodeURIComponent(name)}` : null}
+      alt="avatar"
+      size={size}
+      placeholder={identicon}
+      fallback={identicon}
+    />
   );
 };
 

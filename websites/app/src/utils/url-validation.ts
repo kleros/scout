@@ -1,4 +1,5 @@
 import { KLEROS_CDN_BASE } from 'consts/index'
+import { isIpfsCid } from 'utils/imageGuard'
 
 const parseUrl = (url?: string | null): URL | null => {
   if (!url || typeof url !== 'string') return null
@@ -11,21 +12,24 @@ const parseUrl = (url?: string | null): URL | null => {
 
 // Only https is allowed, rejects javascript:, data:, vbscript:, file:, etc.
 export function isSafeNavigationUrl(url?: string | null): boolean {
-  return parseUrl(url)?.protocol === 'https:'
+  const parsed = parseUrl(url)
+  return (
+    parsed?.protocol === 'https:' && !parsed.username && !parsed.password
+  )
 }
 
 // Prepend https:// to scheme-less values (e.g. "example.com") so bare domains
 // are treated as web links. Values that already declare a scheme are left
 // untouched and rejected later by isSafeNavigationUrl if it isn't https.
 export function toNavigationUrl(url?: string | null): string {
-  if (!url) return ''
+  if (typeof url !== 'string' || !url) return ''
   const trimmed = url.trim()
   return /:\/\//.test(trimmed) ? trimmed : `https://${trimmed}`
 }
 
 const gatewayOrigin = parseUrl(KLEROS_CDN_BASE)?.origin ?? null
 
-// Must be https URLs on the Kleros IPFS gateway under an /ipfs/ path.
+// Must be https URLs on the Kleros IPFS gateway under /ipfs/<valid CID>.
 export function getAllowedAttachmentUrl(
   url?: string | null,
 ): string | undefined {
@@ -33,8 +37,11 @@ export function getAllowedAttachmentUrl(
   if (!parsed || !gatewayOrigin) return undefined
   if (
     parsed.protocol !== 'https:' ||
+    parsed.username ||
+    parsed.password ||
     parsed.origin !== gatewayOrigin ||
-    !parsed.pathname.startsWith('/ipfs/')
+    !parsed.pathname.startsWith('/ipfs/') ||
+    !isIpfsCid(parsed.pathname.split('/')[2])
   )
     return undefined
   return parsed.href
