@@ -66,6 +66,14 @@ it('shows "Image not previewed" in a box of the image size when the image fails'
   await view.unmount()
 })
 
+it('shows "-" for a stored value that is not a string', async () => {
+  for (const value of [5, {}, null]) {
+    const view = await mount(null, true, value as unknown as string)
+    assert.equal(view.container.textContent, '-')
+    await view.unmount()
+  }
+})
+
 it('shows "-" when there is no stored value', async () => {
   const view = await mount(null, true)
   assert.equal(view.container.textContent, '-')

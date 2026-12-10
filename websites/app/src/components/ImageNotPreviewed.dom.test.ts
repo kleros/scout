@@ -80,18 +80,19 @@ it('opens a file on another https host only after the user confirms', async () =
   await view.unmount()
 })
 
-it('shows any other value as text with no link', async () => {
+it('shows any other value as text with no link, through the shared unverified-link text', async () => {
   for (const url of [
     'http://files.example/logo.png',
     'https://cdn.kleros.link/ipfs/not-a-cid/logo.png',
+    'https://user:secret@files.example/logo.png',
   ]) {
     const view = await mount(
       createElement(ImageNotPreviewedCard, { url, width: 100, height: 100 }),
     )
-    assert.equal(view.container.querySelector('a, button'), null)
+    assert.equal(view.container.querySelector('a, [href]'), null)
     assert.equal(
       view.container.textContent,
-      `Image not previewed here${url}`,
+      `Image not previewed hereLink could not be verified: ${url}Copy link`,
     )
     await view.unmount()
   }
@@ -102,10 +103,10 @@ it('shows at most the first 120 characters of a long value, in no attribute', as
   const view = await mount(
     createElement(ImageNotPreviewedCard, { url, width: 100, height: 100 }),
   )
-  assert.equal(view.container.querySelector('a, button'), null)
+  assert.equal(view.container.querySelector('a, [href]'), null)
   assert.equal(
     view.container.textContent,
-    `Image not previewed here${url.slice(0, 120)}…`,
+    `Image not previewed hereLink could not be verified: ${url.slice(0, 120)}…Show full linkCopy link`,
   )
   assert.ok(view.container.innerHTML.length < 2000)
   await view.unmount()

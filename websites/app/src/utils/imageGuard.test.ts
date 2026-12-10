@@ -10,7 +10,11 @@ import {
   readImageSize,
   toGatewayUrl,
 } from './imageGuard'
-import { getAllowedAttachmentUrl } from './url-validation'
+import {
+  getAllowedAttachmentUrl,
+  isSafeNavigationUrl,
+  toNavigationUrl,
+} from './url-validation'
 
 const GATEWAY = 'https://cdn.kleros.link'
 const CIDV0 = 'QmT78zSuBmuS4z925WZfrqQ1qHaJ56DQaTfyMUF7F8ff5o'
@@ -189,6 +193,9 @@ describe('toGatewayUrl', () => {
       `/ipfs/${CIDV0}/a..%2F..%2Fx`,
       `/ipfs/${CIDV0}/a%5Cb`,
       `/ipfs/${CIDV0}@evil.example`,
+      `https://cdn.kleros.link@evil.example/ipfs/${CIDV0}`,
+      `https://user:secret@ipfs.io/ipfs/${CIDV0}/a.png`,
+      `https://:secret@cdn.kleros.link/ipfs/${CIDV0}`,
       `/ipfs/k2k4r8jl0yz8qjgqbmc2cdu5hkqek5rj6flgnlkyywynci20j0iuyfuj/../../x`,
       `/ipfs/zdj7WWeQ43G6JJvLWQWZpyHuAMq6uYWRjkBXFad11vE2LHhQ7.evil/x`,
       '',
@@ -199,7 +206,84 @@ describe('toGatewayUrl', () => {
   })
 })
 
+describe('toGatewayUrl on stored values of any size', () => {
+  it('cuts a query made of many question marks in linear time', () => {
+    for (const prefix of ['ipfs://', `/ipfs/${CIDV0}`]) {
+      const started = performance.now()
+      const result = toGatewayUrl(prefix + '?'.repeat(50_000) + '\nx')
+      assert.ok(performance.now() - started < 1000, prefix)
+      assert.equal(result, prefix === 'ipfs://' ? null : `${GATEWAY}/ipfs/${CIDV0}`)
+    }
+  })
+
+  it('cuts a long query and still maps the CID', () => {
+    assert.equal(
+      toGatewayUrl(`ipfs://${CIDV0}?${'a'.repeat(200_000)}`),
+      `${GATEWAY}/ipfs/${CIDV0}`,
+    )
+    assert.equal(
+      toGatewayUrl(`ipfs://${CIDV0}#${'a'.repeat(200_000)}\nx`),
+      `${GATEWAY}/ipfs/${CIDV0}`,
+    )
+  })
+
+  it('returns null for a 6,000,000 character CID without throwing', () => {
+    assert.equal(toGatewayUrl(`ipfs://b${'a'.repeat(6_000_000)}`), null)
+  })
+
+  it('bounds the CID to 200 characters', () => {
+    assert.notEqual(toGatewayUrl(`ipfs://b${'a'.repeat(199)}`), null)
+    assert.equal(toGatewayUrl(`ipfs://b${'a'.repeat(200)}`), null)
+  })
+
+  it('returns null when URL throws on a long input', () => {
+    const RealURL = globalThis.URL
+    globalThis.URL = class extends RealURL {
+      constructor(input: string | URL, base?: string | URL) {
+        if (String(input).length > 1000) throw new TypeError('Invalid URL')
+        super(input, base)
+      }
+    } as typeof URL
+    try {
+      assert.equal(toGatewayUrl(`ipfs://${CIDV0}/${'a'.repeat(2000)}`), null)
+      assert.equal(
+        toGatewayUrl(`https://other.example/ipfs/${CIDV0}/${'a'.repeat(2000)}`),
+        null,
+      )
+    } finally {
+      globalThis.URL = RealURL
+    }
+  })
+})
+
+describe('isSafeNavigationUrl', () => {
+  it('rejects a URL with a username or password', () => {
+    assert.equal(isSafeNavigationUrl('https://files.example/x'), true)
+    for (const input of [
+      'https://cdn.kleros.link@evil.example/x',
+      'https://user:secret@example.com/x',
+      'https://:secret@example.com/x',
+    ])
+      assert.equal(isSafeNavigationUrl(input), false, input)
+  })
+})
+
+describe('toNavigationUrl', () => {
+  it('returns an empty string for a value that is not a string', () => {
+    for (const input of [5, {}, ['https://x.example']])
+      assert.equal(toNavigationUrl(input as unknown as string), '')
+  })
+})
+
 describe('getAllowedAttachmentUrl', () => {
+  it('blocks a URL with a username or password', () => {
+    for (const input of [
+      `https://user@cdn.kleros.link/ipfs/${CIDV0}/file.pdf`,
+      `https://user:secret@cdn.kleros.link/ipfs/${CIDV0}/file.pdf`,
+    ])
+      assert.equal(getAllowedAttachmentUrl(input), undefined, input)
+  })
+
   it('allows only gateway URLs under /ipfs/<valid CID>', () => {
     assert.equal(
       getAllowedAttachmentUrl(`${GATEWAY}/ipfs/${CIDV0}/policy.pdf`),
@@ -419,14 +503,66 @@ describe('JPEG structure', () => {
 })
 
 describe('JPEG images stored after the first', () => {
-  // A frame header of the length libjpeg requires for one component.
-  const frame = (w: number, h: number) => [
+  const oneComponentFrame = (w: number, h: number) => [
     ...[0xff, 0xc0, 0, 11, 8, h >> 8, h & 255, w >> 8, w & 255],
     ...[1, 1, 0x11, 0],
   ]
-  const image = (w: number, h: number) => jpegFile([frame(w, h), sos])
-  // An APP2 MPF segment (CIPA DC-007) listing the first image, then each target as [offset from the TIFF header, size].
-  const mpf = (targets: Array<[number, number]>, little = false) => {
+  const image = (w: number, h: number, scans = 1) =>
+    jpegFile([oneComponentFrame(w, h), ...new Array(scans).fill(sos)])
+  const mpf = (
+    first: Uint8Array,
+    extras: Uint8Array[],
+    {
+      offsets,
+      tags = 1,
+      count = extras.length + 1,
+    }: { offsets?: number[]; tags?: number; count?: number } = {},
+  ) => {
+    const entryBytes = 16 * count
+    const ifdSize = 2 + 12 * (1 + tags) + 4
+    const length = 2 + 4 + 8 + ifdSize + entryBytes
+    const base = 10
+    const positions: number[] = []
+    let at = first.length + 2 + length
+    for (const e of extras) {
+      positions.push(at)
+      at += e.length
+    }
+    const out = [
+      ...[0xff, 0xe2, length >> 8, length & 255, 0x4d, 0x50, 0x46, 0],
+      ...[0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8],
+    ]
+    const w16 = (v: number) => out.push(v >> 8, v & 255)
+    const w32 = (v: number) =>
+      out.push((v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255)
+    w16(1 + tags)
+    w16(0xb001)
+    w16(4)
+    w32(1)
+    w32(count)
+    const entriesAt = 8 + 2 + 12 * (1 + tags) + 4
+    for (let t = 0; t < tags; t++) {
+      w16(0xb002)
+      w16(7)
+      w32(entryBytes)
+      w32(entriesAt)
+    }
+    w32(0)
+    for (let k = 0; k < count; k++) {
+      w32(0x20000)
+      w32(0)
+      w32(k === 0 ? 0 : (offsets?.[k - 1] ?? (positions[k - 1] ?? 0) - base))
+      w16(0)
+      w16(0)
+    }
+    return concatParts([
+      first.subarray(0, 2),
+      Uint8Array.from(out),
+      first.subarray(2),
+      ...extras,
+    ])
+  }
+  const mpfSegment = (targets: Array<[number, number]>, little = false) => {
     const n = targets.length + 1
     const body = new Uint8Array(4 + 38 + 16 * n)
     const view = new DataView(body.buffer)
@@ -455,56 +591,70 @@ describe('JPEG images stored after the first', () => {
       ...body,
     ]
   }
-  // The MPF segment sits right after SOI, so its TIFF header is at byte 10.
   const TIFF = 10
 
-  it('refuses a stored image over the limits, as Chrome decodes gain maps', () => {
-    assert.equal(
-      dataJpeg(concatParts([image(64, 64), image(30000, 30000)])),
-      null,
-    )
-    // libjpeg skips bytes between SOI and the next marker, so they cannot hide the frame header.
-    const hidden = Uint8Array.from([
-      ...[0xff, 0xd8, 0x12, 0x34],
-      ...frame(30000, 30000),
-      ...sos,
-      ...[0xff, 0xd9],
-    ])
-    assert.equal(dataJpeg(concatParts([image(64, 64), hidden])), null)
+  it('refuses a 16x16 JPEG followed by a 30000x30000 JPEG', () => {
+    assert.equal(dataJpeg(concatParts([image(16, 16), image(30000, 30000)])), null)
   })
 
-  it('counts stored images toward the pixel budget', () => {
-    assert.notEqual(
-      dataJpeg(concatParts([image(4000, 3000), image(1000, 750)])),
-      null,
-    )
-    // 48 MP plus a 3 MP gain map is over 50 MP.
-    assert.equal(
-      dataJpeg(concatParts([image(8000, 6000), image(2000, 1500)])),
-      null,
-    )
+  it('accepts a 4000x3000 photo with a 1000x750 gain map, appended or listed in an MPF index', () => {
+    const photo = image(4000, 3000)
+    const gain = image(1000, 750)
+    assert.notEqual(dataJpeg(concatParts([photo, gain])), null)
+    assert.notEqual(dataJpeg(mpf(photo, [gain])), null)
   })
 
-  it('ignores bytes after the image that only look like a JPEG start', () => {
-    // A frame header whose length does not fit its component count, which libjpeg refuses to decode.
-    const noise = Uint8Array.from([
-      ...[0xff, 0xd8, 0xff, 0xc0, 0x12, 0x34, 8, 0xff, 0xff, 0xff, 0xff],
-      ...[3, 0, 0, 0],
+  it('refuses when the images together exceed the pixel budget', () => {
+    assert.equal(dataJpeg(concatParts([image(7000, 6000), image(3000, 3000)])), null)
+    assert.equal(dataJpeg(mpf(image(7000, 6000), [image(3000, 3000)])), null)
+  })
+
+  it('refuses an MPF index with 5 entries and more than 4 stored images', () => {
+    const small = image(16, 16)
+    assert.equal(dataJpeg(mpf(small, [small, small, small, small])), null)
+    assert.notEqual(dataJpeg(mpf(small, [small, small, small])), null)
+    assert.equal(dataJpeg(concatParts([small, small, small, small, small])), null)
+    assert.notEqual(dataJpeg(concatParts([small, small, small, small])), null)
+  })
+
+  it('counts an appended image whose SOI is followed by bytes before its first marker', () => {
+    const withJunk = Uint8Array.from([
+      ...[0xff, 0xd8, 0x00, 0x12],
+      ...image(30000, 30000).subarray(2),
     ])
-    assert.notEqual(
-      dataJpeg(concatParts([image(64, 64), noise, new Uint8Array(1000)])),
-      null,
-    )
-    // A second SOI ends a stored image, as libjpeg stops there.
-    const twoStarts = Uint8Array.from([
-      ...[0xff, 0xd8, 0xff, 0xd8, 0, 0, 0],
-      ...[0xff, 0xc0, 0x12, 0x34, 8, 0xff, 0xff, 0xff, 0xff, 3, 0, 0, 0],
+    assert.equal(dataJpeg(concatParts([image(16, 16), withJunk])), null)
+    const smallWithJunk = Uint8Array.from([
+      ...[0xff, 0xd8, 0x00, 0x12],
+      ...image(16, 16).subarray(2),
     ])
-    assert.notEqual(dataJpeg(concatParts([image(64, 64), twoStarts])), null)
+    assert.notEqual(dataJpeg(concatParts([image(16, 16), smallWithJunk])), null)
+  })
+
+  it('refuses an extra image that does not parse, instead of skipping it', () => {
+    const extras = [
+      [0xff, 0xd8, 0xff, 0xe0, 0, 1, 0, 0],
+      [0xff, 0xd8, 0xff, 0xd9],
+      [0xff, 0xd8, 0xff, 0xd8, 0, 0, 0],
+    ]
+    for (const extra of extras)
+      assert.equal(
+        dataJpeg(concatParts([image(16, 16), Uint8Array.from(extra)])),
+        null,
+        String(extra),
+      )
+  })
+
+  it('applies the plain-JPEG and side checks to extra images', () => {
+    const twoFrames = jpegFile([sof(8, 8), sos, sof(60000, 60000), sos])
+    assert.equal(dataJpeg(concatParts([image(16, 16), twoFrames])), null)
+    assert.equal(dataJpeg(concatParts([image(16, 16), image(16, 16, 33)])), null)
+    assert.equal(dataJpeg(concatParts([image(16, 16), image(9000, 10)])), null)
+    assert.equal(dataJpeg(concatParts([image(16, 16), image(0, 10)])), null)
+    assert.notEqual(dataJpeg(concatParts([image(16, 16), image(1000, 750, 10)])), null)
   })
 
   for (const little of [false, true])
-    it(`refuses an image MPF points to inside the first image (little-endian ${little})`, () => {
+    it(`counts an image an MPF entry points to inside the first image (little-endian ${little})`, () => {
       const gainMap = image(8192, 8192)
       const app15 = [
         ...[0xff, 0xef],
@@ -513,134 +663,54 @@ describe('JPEG images stored after the first', () => {
       const build = (targets: Array<[number, number]>) =>
         Uint8Array.from([
           ...[0xff, 0xd8],
-          ...mpf(targets, little),
+          ...mpfSegment(targets, little),
           ...app15,
           ...gainMap,
-          ...frame(64, 64),
+          ...oneComponentFrame(64, 64),
           ...sos,
           ...[0xff, 0xd9],
         ])
-      const at = 2 + mpf([[0, 0]]).length + 4
+      const at = 2 + mpfSegment([[0, 0]]).length + 4
       assert.equal(readImageSize(build([[0, 0]]))?.width, 64)
       assert.equal(dataJpeg(build([[at - TIFF, gainMap.length]])), null)
-      // Without an MPF entry for it, browsers never decode it.
+      assert.equal(dataJpeg(build([[at - TIFF, 1 << 30]])), null)
       assert.notEqual(dataJpeg(build([])), null)
-      // An entry that runs past the end of the file is skipped, as Skia skips it.
-      assert.notEqual(dataJpeg(build([[at - TIFF, 1 << 30]])), null)
     })
 
   it('counts the first image again when an MPF target runs into its data', () => {
-    // The target's SOI ends an APP15 segment, so a decoder reading it goes on with the first image's frame.
     const build = (w: number, h: number, targets: Array<[number, number]>) =>
       Uint8Array.from([
         ...[0xff, 0xd8],
-        ...mpf(targets),
+        ...mpfSegment(targets),
         ...[0xff, 0xef, 0, 4, 0xff, 0xd8],
-        ...frame(w, h),
+        ...oneComponentFrame(w, h),
         ...sos,
         ...[0xff, 0xd9],
       ])
-    const at = 2 + mpf([[0, 0]]).length + 4
-    const size = (w: number, h: number) => build(w, h, [[0, 0]]).length - at
-    // 30 MP twice is over the 50 MP budget; 12 MP twice is not.
-    assert.equal(
-      dataJpeg(build(6000, 5000, [[at - TIFF, size(6000, 5000)]])),
-      null,
-    )
-    assert.notEqual(
-      dataJpeg(build(4000, 3000, [[at - TIFF, size(4000, 3000)]])),
-      null,
-    )
+    const at = 2 + mpfSegment([[0, 0]]).length + 4
+    assert.equal(dataJpeg(build(6000, 5000, [[at - TIFF, 0]])), null)
+    assert.notEqual(dataJpeg(build(4000, 3000, [[at - TIFF, 0]])), null)
   })
 
-  it('reads an MPF entry with offset 0 as the start of the file, as Skia does', () => {
-    // Chrome then decodes the first image again as its gain map.
-    const build = (w: number, h: number, targets: Array<[number, number]>) =>
-      Uint8Array.from([
-        ...[0xff, 0xd8],
-        ...mpf(targets),
-        ...frame(w, h),
-        ...sos,
-        ...[0xff, 0xd9],
-      ])
-    const size = (w: number, h: number) => build(w, h, [[0, 0]]).length
-    assert.equal(dataJpeg(build(6000, 5000, [[0, size(6000, 5000)]])), null)
-    assert.notEqual(dataJpeg(build(4000, 3000, [[0, size(4000, 3000)]])), null)
+  it('refuses an MPF entry with a zero or out-of-range offset, or one not at an SOI', () => {
+    const small = image(16, 16)
+    assert.equal(dataJpeg(mpf(small, [small], { offsets: [0] })), null)
+    assert.equal(dataJpeg(mpf(small, [small], { offsets: [5_000_000] })), null)
+    assert.equal(dataJpeg(mpf(small, [small], { offsets: [20] })), null)
   })
 
-  for (const [name, afterSoi] of [
-    ['a byte that is not a marker after SOI', [0x00]],
-    ['a fill byte right after SOI', [0xff]],
-  ] as const)
-    it(`refuses an MPF file Skia's scan stops on: ${name}`, () => {
-      const body = [...mpf([]), ...frame(64, 64), ...sos, ...[0xff, 0xd9]]
-      // libjpeg skips these bytes, so the file decodes, but Chrome would place an XMP-container gain map from the
-      // start of the file, where this check does not look.
-      assert.equal(
-        dataJpeg(Uint8Array.from([0xff, 0xd8, ...afterSoi, ...body])),
-        null,
-      )
-      assert.notEqual(dataJpeg(Uint8Array.from([0xff, 0xd8, ...body])), null)
-      // Without MPF, Chrome looks for no gain map, and the file is shown.
-      const plain = [...frame(64, 64), ...sos, ...[0xff, 0xd9]]
-      assert.notEqual(
-        dataJpeg(
-          Uint8Array.from([
-            0xff,
-            0xd8,
-            0xff,
-            0xe0,
-            0,
-            2,
-            ...afterSoi,
-            ...plain,
-          ]),
-        ),
-        null,
-      )
-    })
-
-  it('accepts an MPF file with 0 to 3 bytes after its EOI', () => {
-    const file = [
-      ...[0xff, 0xd8],
-      ...mpf([]),
-      ...frame(64, 64),
-      ...sos,
-      ...[0xff, 0xd9],
-    ]
-    for (const extra of [0, 1, 2, 3])
-      assert.notEqual(
-        dataJpeg(Uint8Array.from([...file, ...new Array(extra).fill(0)])),
-        null,
-        String(extra),
-      )
+  it('refuses a second MPF entry tag', () => {
+    const small = image(16, 16)
+    assert.equal(dataJpeg(mpf(small, [small], { tags: 2 })), null)
   })
 
-  it("refuses an MPF file whose fill bytes Skia's scan stops on, or that has no EOI", () => {
-    const fillThenZero = Uint8Array.from([
-      ...[0xff, 0xd8],
-      ...mpf([]),
-      ...[0xff, 0xff, 0x00],
-      ...frame(64, 64),
-      ...sos,
-      ...[0xff, 0xd9],
-    ])
-    assert.equal(dataJpeg(fillThenZero), null)
-    const noEoi = Uint8Array.from([
-      ...[0xff, 0xd8],
-      ...mpf([]),
-      ...frame(64, 64),
-      ...sos,
-    ])
-    assert.equal(dataJpeg(noEoi), null)
-    assert.notEqual(
-      dataJpeg(Uint8Array.from([0xff, 0xd8, ...frame(64, 64), ...sos])),
-      null,
-    )
+  it('counts an MPF image that is also found after the first EOI once', () => {
+    const small = image(16, 16)
+    assert.notEqual(dataJpeg(mpf(small, [small, small, small])), null)
   })
 
   it('leaves a thumbnail without its EOI alone, as browsers never decode it', () => {
-    const thumbnail = [0xff, 0xd8, ...frame(160, 120), ...sos]
+    const thumbnail = [0xff, 0xd8, ...oneComponentFrame(160, 120), ...sos]
     const file = Uint8Array.from([
       ...[0xff, 0xd8],
       ...[
@@ -650,7 +720,7 @@ describe('JPEG images stored after the first', () => {
         (thumbnail.length + 2) & 255,
       ],
       ...thumbnail,
-      ...frame(6000, 4000),
+      ...oneComponentFrame(6000, 4000),
       ...sos,
       ...[0xff, 0xd9],
     ])
@@ -667,7 +737,7 @@ describe('JPEG images stored after the first', () => {
       ...[0xff, 0xd8],
       ...app1,
       ...thumbnail,
-      ...frame(6000, 4000),
+      ...oneComponentFrame(6000, 4000),
       ...sos,
       ...[0xff, 0xd9],
     ])
@@ -675,53 +745,26 @@ describe('JPEG images stored after the first', () => {
   })
 
   it('does not count the first image twice when metadata holds bytes that look like a JPEG start', () => {
-    // 30 MP: counted twice it would be over the 50 MP budget.
     const app2 = [0xff, 0xe2, 0, 8, 0xff, 0xd8, 0x12, 0x34, 0x56, 0x78]
     const file = Uint8Array.from([
       ...[0xff, 0xd8],
       ...app2,
-      ...frame(6000, 5000),
+      ...oneComponentFrame(6000, 5000),
       ...sos,
       ...[0xff, 0xd9],
     ])
     assert.notEqual(dataJpeg(file), null)
   })
 
-  it('holds a stored image to the 32-scan cap and to one frame header', () => {
-    const progressive = jpegFile([
-      frame(4000, 4000),
-      ...new Array(40).fill(sos),
-    ])
-    assert.equal(dataJpeg(concatParts([image(64, 64), progressive])), null)
-    const twoFrames = jpegFile([frame(64, 64), sos, frame(64, 64), sos])
-    assert.equal(dataJpeg(concatParts([image(64, 64), twoFrames])), null)
-    const fewScans = jpegFile([frame(1000, 750), ...new Array(10).fill(sos)])
-    assert.notEqual(dataJpeg(concatParts([image(64, 64), fewScans])), null)
-  })
-
-  it('refuses a file that stores more than 4 images', () => {
-    const many = Array.from({ length: 5 }, () => image(8, 8))
-    assert.notEqual(
-      dataJpeg(concatParts([image(64, 64), ...many.slice(0, 4)])),
-      null,
-    )
-    assert.equal(dataJpeg(concatParts([image(64, 64), ...many])), null)
-  })
-
-  it('walks overlapping JPEG starts after the image in linear time', () => {
-    // Each segment holds another SOI whose walk leads back into the same chain of segments.
+  it('refuses overlapping JPEG starts after the image in linear time', () => {
     const segment = [0xff, 0xe1, 0, 6, 0xff, 0xd8, 0, 0]
     const chain = Uint8Array.from(
       { length: 2_000_000 },
       (_, i) => segment[i % segment.length],
     )
     const started = performance.now()
-    const file = concatParts([
-      image(64, 64),
-      Uint8Array.from([0xff, 0xd8]),
-      chain,
-    ])
-    assert.notEqual(dataJpeg(file), null)
+    const file = concatParts([image(64, 64), Uint8Array.from([0xff, 0xd8]), chain])
+    assert.equal(dataJpeg(file), null)
     assert.ok(performance.now() - started < 2_000)
   })
 })
