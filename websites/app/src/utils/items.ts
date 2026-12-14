@@ -1,5 +1,6 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
 import { normalizeIpfsPath } from 'utils/ipfs'
+import { toGatewayUrl } from 'utils/imageGuard'
 
 export type RegistryKey = 'single-tags' | 'tags-queries' | 'cdn' | 'tokens'
 
@@ -144,14 +145,30 @@ export const getRegistryKey = (registryAddress: string): string | undefined =>
 export const getPropValue = (item: { props?: Array<{ label: string; value: string }> }, label: string): string =>
   item.props?.find((p) => p.label === label)?.value ?? ''
 
-/** Gets the thumbnail URL for an item (token logo or CDN visual proof) */
-export const getItemThumbnailUrl = (item: { props?: Array<{ label: string; value: string }>; registryAddress: string }): string | null => {
-  const registryKey = revRegistryMap[item.registryAddress] || ''
-  const prop = registryKey === 'tokens' ? getPropValue(item, 'Logo')
-    : registryKey === 'cdn' ? getPropValue(item, 'Visual proof')
-    : ''
-  return prop ? `https://cdn.kleros.link${prop}` : null
+/** Gets a prop value from an item by label, or '' when it is not a string */
+export const getPropString = (item: { props?: Array<{ label: string; value: unknown }> }, label: string): string => {
+  const value = item.props?.find((p) => p.label === label)?.value
+  return typeof value === 'string' ? value : ''
 }
+
+/** Gets a prop value from an item by label, trimmed, or '' when it is not a string */
+export const getPropText = (item: { props?: Array<{ label: string; value: unknown }> }, label: string): string =>
+  getPropString(item, label).trim()
+
+/** Gets the stored thumbnail value for an item (token logo or CDN visual proof), trimmed */
+export const getItemThumbnailValue = (item: { props?: Array<{ label: string; value: string }>; registryAddress: string }): string => {
+  const registryKey = revRegistryMap[item.registryAddress] || ''
+  return registryKey === 'tokens' ? getPropText(item, 'Logo')
+    : registryKey === 'cdn' ? getPropText(item, 'Visual proof')
+    : ''
+}
+
+/**
+ * Gets the thumbnail URL for an item: its stored IPFS reference on the Kleros gateway, or null. A value on any other
+ * host is not loaded, since that host could log who views the item and change the image after it is accepted.
+ */
+export const getItemThumbnailUrl = (item: { props?: Array<{ label: string; value: string }>; registryAddress: string }): string | null =>
+  toGatewayUrl(getItemThumbnailValue(item))
 
 /** Gets the contract/token address from an item based on its registry type */
 export const getItemAddress = (item: { props?: Array<{ label: string; value: string }> }, registryKey: string): string | undefined => {

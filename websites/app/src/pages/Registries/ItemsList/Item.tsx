@@ -1,14 +1,16 @@
-import React, { useState } from 'react'
+import React from 'react'
 import styled from 'styled-components'
 import Skeleton from 'react-loading-skeleton'
 import { Link } from 'react-router-dom'
 import { formatEther } from 'ethers'
-import { GraphItem, registryMap, buildItemPath, statusDescriptionMap, bountyDescriptionMap, getPropValue as getItemProp, getItemDisplayStatus } from 'utils/items'
+import { GraphItem, registryMap, buildItemPath, statusDescriptionMap, bountyDescriptionMap, getPropValue as getItemProp, getPropString, getItemDisplayStatus } from 'utils/items'
 import Tooltip from 'components/Tooltip'
 import { GraphItemDetails } from 'utils/itemDetails'
 import { StyledWebsiteAnchor } from 'utils/renderValue'
 import AddressDisplay from 'components/AddressDisplay'
 import { useAttachment } from 'hooks/useAttachment'
+import { toGatewayUrl } from 'utils/imageGuard'
+import ItemImage from './ItemImage'
 import { formatTimestamp } from 'utils/formatTimestamp'
 import useHumanizedCountdown, {
   useChallengeRemainingTime,
@@ -135,7 +137,7 @@ const TokenLogoWrapper = styled.div`
   }
 `
 
-const VisualProofWrapper = styled.img`
+const VisualProofWrapper = styled(ItemImage)`
   ${hoverShortTransitionTiming}
   object-fit: cover;
   align-self: stretch;
@@ -175,13 +177,6 @@ const ActionButton = styled(StyledButton).attrs({ variant: 'primary', size: 'med
   ${hoverLongTransitionTiming}
   margin: 8px 0;
   line-height: 1.2;
-`
-
-const TransparentButton = styled.button`
-  cursor: pointer;
-  background: none;
-  border: none;
-  padding: 0;
 `
 
 const LabelAndValue = styled.div`
@@ -283,6 +278,7 @@ interface ItemProps {
   actionButtonCost?: string
   hideBottomTimers?: boolean
   seamlessBottom?: boolean
+  showFileLinks?: boolean
 }
 
 const Item = React.memo(
@@ -295,8 +291,8 @@ const Item = React.memo(
     actionButtonCost,
     hideBottomTimers = false,
     seamlessBottom = false,
+    showFileLinks = false,
   }: ItemProps) => {
-    const [imgLoaded, setImgLoaded] = useState(false)
     const openAttachment = useAttachment()
     const itemUrl = buildItemPath(item.id || item.itemID, item.registryAddress)
 
@@ -321,6 +317,12 @@ const Item = React.memo(
     const isPendingExecution = statusCode === STATUS_CODE.PENDING_SUBMISSION || statusCode === STATUS_CODE.PENDING_REMOVAL
 
     const getPropValue = (label: string) => getItemProp(item, label)
+    const logoValue = getPropString(item, 'Logo')
+    const logoUrl = toGatewayUrl(logoValue)
+    const visualProofValue = getPropString(item, 'Visual proof')
+    const visualProofUrl = toGatewayUrl(visualProofValue)
+    const opener = (url: string | null) =>
+      url ? () => openAttachment(url) : undefined
 
     return (
       <Card seamlessBottom={seamlessBottom}>
@@ -369,23 +371,19 @@ const Item = React.memo(
             {item.registryAddress === registryMap['tokens'] && (
               <>
                 <AddressDisplay address={getPropValue('Address')} />
-                {getPropValue('Logo') && (
-                  <TransparentButton
-                    onClick={() => {
-                      const tokenLogoURI = `https://cdn.kleros.link${getPropValue('Logo')}`
-                      openAttachment(tokenLogoURI)
-                    }}
-                  >
-                    <TokenLogoWrapper>
-                      {!imgLoaded && <Skeleton circle height={100} width={100} />}
-                      <img
-                        src={`https://cdn.kleros.link${getPropValue('Logo')}`}
-                        alt="Logo"
-                        onLoad={() => setImgLoaded(true)}
-                        style={{ display: imgLoaded ? 'block' : 'none' }}
-                      />
-                    </TokenLogoWrapper>
-                  </TransparentButton>
+                {logoValue.trim() && (
+                  <TokenLogoWrapper>
+                    <ItemImage
+                      url={logoUrl}
+                      value={logoValue}
+                      alt="Logo"
+                      placeholder={<Skeleton circle height={100} width={100} />}
+                      fallbackWidth={100}
+                      fallbackHeight={100}
+                      onOpen={opener(logoUrl)}
+                      showFileLink={showFileLinks}
+                    />
+                  </TokenLogoWrapper>
                 )}
                 <SymbolLabel>{getPropValue('Symbol')}</SymbolLabel>
                 <NameLabel>{getPropValue('Name')}</NameLabel>
@@ -404,21 +402,17 @@ const Item = React.memo(
                     {getPropValue('Domain name')}
                   </StyledWebsiteAnchor>
                 </WrappedWebsiteContainer>
-                {getPropValue('Visual proof') && (
-                  <TransparentButton
-                    onClick={() => {
-                      const visualProofURI = `https://cdn.kleros.link${getPropValue('Visual proof')}`
-                      openAttachment(visualProofURI)
-                    }}
-                  >
-                    {!imgLoaded && <Skeleton height={140} width={240} />}
-                    <VisualProofWrapper
-                      src={`https://cdn.kleros.link${getPropValue('Visual proof')}`}
-                      alt="Visual proof"
-                      onLoad={() => setImgLoaded(true)}
-                      style={{ display: imgLoaded ? '' : 'none' }}
-                    />
-                  </TransparentButton>
+                {visualProofValue.trim() && (
+                  <VisualProofWrapper
+                    url={visualProofUrl}
+                    value={visualProofValue}
+                    alt="Visual proof"
+                    placeholder={<Skeleton height={140} width={240} />}
+                    fallbackWidth={240}
+                    fallbackHeight={140}
+                    onOpen={opener(visualProofUrl)}
+                    showFileLink={showFileLinks}
+                  />
                 )}
               </>
             )}
