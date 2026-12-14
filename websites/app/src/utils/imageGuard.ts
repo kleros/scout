@@ -90,6 +90,7 @@ const png = (b: Uint8Array): ImageInfo | null => {
       frames = u32(b, i + 8)
     }
     if (isTag(b, i + 4, 'IDAT')) break
+    if (isTag(b, i + 4, 'IEND')) return null
     i += 12 + u32(b, i)
   }
   frames = Math.max(1, frames)
@@ -177,7 +178,8 @@ const gif = (b: Uint8Array): ImageInfo | null => {
       if (
         b[i + 1] === 0xff &&
         (b[i + 2] !== 11 ||
-          (i + 14 < b.length && b[i + 14] !== 3 && b[i + 14] !== 0))
+          (i + 14 < b.length && b[i + 14] !== 3 && b[i + 14] !== 0) ||
+          (b[i + 14] === 3 && i + 18 < b.length && b[i + 18] !== 0))
       )
         return null
       i = skipSubBlocks(i + 2)
@@ -443,7 +445,8 @@ const isAllowedJpeg = (b: Uint8Array, info: ImageInfo, limits: Limits) => {
     if (b[i] === 0xff && b[i + 1] === 0xd8) {
       const image = add(i)
       if (!image) return false
-      i = image.end
+      // Step past the SOI only: an image can carry another JPEG inside one of its segments.
+      i += 2
     } else i++
   }
   let pixels = info.width * info.height
