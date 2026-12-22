@@ -7,6 +7,8 @@ import type { RegistryKey } from 'utils/items'
  * - `fail`: the rule was evaluated and the value breaks it.
  * - `inconclusive`: the rule could not be evaluated (network failure, rate
  *   limit, providers disagreeing). Never treated as a pass or a fail.
+ * - `note`: nothing wrong was found, but that proves nothing (the registry index
+ *   can miss listed entries). Neutral: neither blocks nor counts as passed.
  * - `pending`: waiting for input or for a network answer.
  * - `skipped`: the rule does not apply to this draft (e.g. non-EVM chain for a
  *   bytecode rule). Not shown to the user.
@@ -15,6 +17,7 @@ export type CheckOutcome =
   | 'pass'
   | 'fail'
   | 'inconclusive'
+  | 'note'
   | 'pending'
   | 'skipped'
 

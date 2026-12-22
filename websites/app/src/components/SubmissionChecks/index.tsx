@@ -235,6 +235,8 @@ const CheckRow: React.FC<{
           ) : (
             <Spinner />
           )
+        ) : result.outcome === 'note' ? (
+          'i'
         ) : (
           ICONS[tone]
         )}
@@ -257,8 +259,9 @@ const CheckRow: React.FC<{
 const rank = (result: CheckResult) => {
   if (result.outcome === 'fail') return result.severity === 'violation' ? 0 : 1
   if (result.outcome === 'inconclusive') return 2
-  if (result.outcome === 'pending') return 3
-  return 4
+  if (result.outcome === 'note') return 3
+  if (result.outcome === 'pending') return 4
+  return 5
 }
 
 interface ChecksPanelProps {
@@ -305,11 +308,6 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
         you can’t submit until the red ones are fixed. Passing them doesn’t
         guarantee acceptance: jurors still review the item against the full
         policy.
-      </Explainer>
-      <Explainer>
-        <strong>We can’t detect every duplicate.</strong> Some listed entries
-        may be missing from this check and from search, so no warning doesn’t
-        mean your item is new. You’re responsible for what you submit.
       </Explainer>
       {open.length > 0 ? (
         <List>

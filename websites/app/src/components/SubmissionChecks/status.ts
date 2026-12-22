@@ -15,6 +15,7 @@ export const statusLabel = (result: CheckResult): string => {
   if (result.outcome === 'fail')
     return result.severity === 'violation' ? 'Failed: ' : 'Warning: '
   if (result.outcome === 'inconclusive') return 'Not verified: '
+  if (result.outcome === 'note') return 'Note: '
   return 'Pending: '
 }
 
@@ -51,6 +52,11 @@ export const summarize = (
     }
   if (results.some((r) => r.outcome === 'pending'))
     return { tone: 'muted', text: 'Waiting for input' }
+  if (count('note') > 0)
+    return {
+      tone: 'muted',
+      text: 'No problems found, but duplicates can be missed',
+    }
   return {
     tone: 'success',
     text: `All ${count('pass')} checks passed`,

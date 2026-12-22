@@ -864,9 +864,8 @@ export const checkAddressOnChain = async (
 /**
  * Registry occupancy, using the same indexer queries as before.
  *
- * Only a duplicate that was found is reported. The index can miss the details
- * of listed entries (kleros/gtcr-indexer#17), so finding none is not a pass:
- * it returns nothing, and the checks panel says duplicates can be missed.
+ * The index can miss the details of listed entries (kleros/gtcr-indexer#17), so
+ * finding no duplicate is a `note`, never a pass.
  */
 export const checkDuplicates = async (
   draft: SubmissionDraft,
@@ -936,7 +935,17 @@ export const checkDuplicates = async (
       },
     ]
   }
-  if (duplicates === 0) return []
+  if (duplicates === 0)
+    return [
+      {
+        id: 'duplicate',
+        severity: 'violation',
+        outcome: 'note',
+        title: 'No duplicate found, but we can’t detect every one',
+        message:
+          'Some listed entries may be missing from this check and from search, so your item may already be listed. You’re responsible for what you submit.',
+      },
+    ]
   return [
     {
       id: 'duplicate',

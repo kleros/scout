@@ -897,8 +897,14 @@ describe('duplicate check', () => {
 
   it('never reports a pass when the index has no match', (t) =>
     withIndexer(t, [], async (asked) => {
-      for (const draft of drafts)
-        assert.deepEqual(await checkDuplicates(draft), [], draft.registry)
+      for (const draft of drafts) {
+        const results = await checkDuplicates(draft)
+        assert.deepEqual(
+          results.map((r) => [r.id, r.outcome, isBlocking(r)]),
+          [['duplicate', 'note', false]],
+          draft.registry,
+        )
+      }
       assert.equal(asked.length, drafts.length, 'every registry was looked up')
     }))
 
