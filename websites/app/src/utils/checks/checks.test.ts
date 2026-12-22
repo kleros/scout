@@ -921,7 +921,7 @@ describe('duplicate check', () => {
           [result.outcome, result.severity, isBlocking(result)],
           ['fail', 'warning', false],
         )
-        assert.match(result.message ?? '', /already listed without a website/)
+        assert.equal(result.title, 'Already listed without a website')
       },
     ))
 
@@ -944,7 +944,7 @@ describe('duplicate check', () => {
         runLocalChecks({
           registry: 'cdn',
           values: { 'Contract address': `eip155:8453:${address}` },
-        }).some((r) => r.field === 'Contract address' && isBlocking(r)),
+        }).some((r) => isBlocking(r) && /ends with a colon/.test(r.message!)),
         address,
       )
   })
@@ -969,6 +969,7 @@ describe('duplicate check', () => {
         const results = await checkDuplicates(draft)
         assert.equal(results.length, 1, draft.registry)
         assert.ok(isBlocking(results[0]), draft.registry)
+        assert.equal(results[0].title, 'Already in the registry')
         assert.match(results[0].message ?? '', /registered or pending/)
       }
     }))

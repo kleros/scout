@@ -31,6 +31,7 @@ export const parseCaip10 = (value: unknown): Caip10 | null => {
 export const explainCaip10Failure = (value: string): string => {
   const account = value.slice(value.lastIndexOf(':') + 1)
   if (/\s/.test(value)) return 'The address contains spaces. Remove them.'
+  if (value.endsWith(':')) return 'The address ends with a colon. Remove it.'
   if (value.startsWith('eip155:')) {
     if (!account.startsWith('0x')) return 'EVM addresses must start with 0x.'
     if (account.length !== 42)

@@ -241,7 +241,7 @@ const CheckRow: React.FC<{
       <div>
         <VisuallyHidden>{statusLabel(result)}</VisuallyHidden>
         {result.title}
-        {result.outcome !== 'pass' && result.message ? (
+        {result.message ? (
           <Detail $tone={tone}>
             {result.outcome === 'inconclusive' ? "Couldn't verify: " : null}
             {result.message}
@@ -257,8 +257,7 @@ const rank = (result: CheckResult) => {
   if (result.outcome === 'fail') return result.severity === 'violation' ? 0 : 1
   if (result.outcome === 'inconclusive') return 2
   if (result.outcome === 'note') return 3
-  if (result.outcome === 'pending') return 4
-  return 5
+  return 4
 }
 
 interface ChecksPanelProps {
@@ -280,8 +279,9 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
   onRetry,
   onApplyFix,
 }) => {
-  const sorted = [...results].sort((a, b) => rank(a) - rank(b))
-  const open = sorted.filter((r) => r.outcome !== 'pass')
+  const open = results
+    .filter((r) => r.outcome !== 'pass')
+    .sort((a, b) => rank(a) - rank(b))
   const summary = summarize(results, checking)
 
   return (

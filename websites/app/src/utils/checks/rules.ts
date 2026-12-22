@@ -876,7 +876,6 @@ export const checkDuplicates = async (
   draft: SubmissionDraft,
 ): Promise<CheckResult[]> => {
   const { registry, values } = draft
-  const title = 'Not already in the registry'
   const local = runLocalChecks(draft)
   let duplicates = 0
   let message =
@@ -910,9 +909,9 @@ export const checkDuplicates = async (
             field,
             severity: 'warning',
             outcome: 'fail',
-            title,
+            title: 'Already listed without a website',
             message:
-              'This token is already listed without a website. Submit it again only to add its website, and first make sure nobody else has.',
+              'Submit this token again only to add its website, and first make sure nobody else has.',
           },
         ]
       duplicates = found.duplicates
@@ -945,7 +944,7 @@ export const checkDuplicates = async (
         field,
         severity: 'violation',
         outcome: 'inconclusive',
-        title,
+        title: 'Duplicate check',
         message: `Couldn't query the registry: ${describeFailure(error)}`,
       },
     ]
@@ -967,7 +966,7 @@ export const checkDuplicates = async (
       field,
       severity: 'violation',
       outcome: 'fail',
-      title,
+      title: 'Already in the registry',
       message,
     },
   ]
