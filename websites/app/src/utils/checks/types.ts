@@ -36,7 +36,7 @@ export interface CheckResult {
   field?: string
   outcome: CheckOutcome
   severity: CheckSeverity
-  /** What the rule checks, phrased as the passing condition. */
+  /** What the rule checks, phrased as the passing condition (a `note` says what was found instead). */
   title: string
   /** Explanation shown when the outcome is not `pass`. */
   message?: string

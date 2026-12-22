@@ -7,7 +7,7 @@ import { explainCaip10Failure, parseCaip10 } from './caip10'
 import {
   getDupesInRegistry,
   getTagsQueriesDupes,
-  getTokenDupesWithWebsiteCheck,
+  getTokenDupes,
 } from './duplicates'
 import {
   hasPublicRpc,
@@ -100,7 +100,12 @@ const checkMandatoryFields = ({
       continue
     }
     const value = values[field] ?? ''
-    if (value === '') {
+    // The forms put the chain before the address, so an empty address still
+    // arrives as `eip155:1:`.
+    if (
+      value === '' ||
+      (field === ADDRESS_FIELD[registry] && value.trim().endsWith(':'))
+    ) {
       missing.push(field)
       continue
     }
@@ -897,10 +902,20 @@ export const checkDuplicates = async (
     } else if (registry === 'tokens') {
       field = 'Address'
       if (!passes(local, 'address.format')) return []
-      duplicates = await getTokenDupesWithWebsiteCheck(
-        values.Address,
-        registryMap.tokens,
-      )
+      const found = await getTokenDupes(values.Address, registryMap.tokens)
+      if (found.withWebsite === 0 && found.withoutWebsite > 0)
+        return [
+          {
+            id: 'duplicate',
+            field,
+            severity: 'warning',
+            outcome: 'fail',
+            title,
+            message:
+              'This token is already listed or pending without a website. Submit it again only to add its website, and check the existing entry and the policy first.',
+          },
+        ]
+      duplicates = found.withWebsite
       message = 'This token is already registered or pending (with a website).'
     } else {
       field = 'Commit hash'

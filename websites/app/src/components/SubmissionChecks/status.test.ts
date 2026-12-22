@@ -43,6 +43,14 @@ describe('checks panel wording', () => {
       text: 'No problems found, but duplicates can be missed',
     })
     // Problems and open questions still come first.
+    assert.equal(
+      summarize([...results, result('fail', 'warning')], false).text,
+      '1 warning to review',
+    )
+    assert.equal(
+      summarize([...results, result('pending')], false).text,
+      'Waiting for input',
+    )
     assert.equal(summarize([...results, result('fail')], false).tone, 'error')
     assert.equal(
       summarize([...results, result('inconclusive')], false).text,

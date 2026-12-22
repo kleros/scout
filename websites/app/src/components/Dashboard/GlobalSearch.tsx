@@ -275,7 +275,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ className }) => {
     [searchTerm]
   );
 
-  const { data: searchResult, isLoading } = useItemsQuery({
+  const { data: searchResult, isLoading, isError } = useItemsQuery({
     registryNames: ['tokens', 'cdn', 'single-tags', 'tags-queries'],
     status: ['Registered', 'RegistrationRequested', 'ClearingRequested'],
     disputed: ['true', 'false'],
@@ -401,9 +401,16 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ className }) => {
             items.slice(0, 20).map((item) => (
               <SearchResultItem key={item.id} item={item} />
             ))
+          ) : isError ? (
+            <EmptyMessage>
+              <div>Search isn’t working right now. Please try again.</div>
+            </EmptyMessage>
           ) : (
             <EmptyMessage>
               <div>No results found for "{debouncedSearchTerm}"</div>
+              <div>
+                It may still be listed: some entries can be missing from search.
+              </div>
               <SubmitButton onClick={handleSubmitClick}>Submit it Now</SubmitButton>
             </EmptyMessage>
           )}

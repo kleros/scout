@@ -908,6 +908,33 @@ describe('duplicate check', () => {
       assert.equal(asked.length, drafts.length, 'every registry was looked up')
     }))
 
+  it('warns that a token is listed without a website, without blocking it', (t) =>
+    withIndexer(t, [{ id: '0x1', key3: null }], async () => {
+      const [result] = await checkDuplicates({
+        registry: 'tokens',
+        values: { Address: ADDRESS },
+      })
+      assert.deepEqual(
+        [result.outcome, result.severity, isBlocking(result)],
+        ['fail', 'warning', false],
+      )
+      assert.match(result.message ?? '', /pending without a website/)
+    }))
+
+  it('counts an address with only its chain chosen as missing', () => {
+    for (const [registry, field] of [
+      ['cdn', 'Contract address'],
+      ['single-tags', 'Contract Address'],
+      ['tokens', 'Address'],
+    ] as const) {
+      const mandatory = runLocalChecks({
+        registry,
+        values: { [field]: 'eip155:1:' },
+      }).find((r) => r.outcome === 'pending')
+      assert.match(mandatory?.message ?? '', new RegExp(field), registry)
+    }
+  })
+
   it('still blocks a duplicate it finds', (t) =>
     withIndexer(t, [{ id: '0x1', key3: 'https://example.com' }], async () => {
       for (const draft of drafts) {

@@ -61,10 +61,14 @@ export const getDupesInRegistry = async (
   return items.length
 }
 
-export const getTokenDupesWithWebsiteCheck = async (
+/**
+ * Current entries for a token, split by whether they have a website (key3):
+ * one without it can be submitted again with it.
+ */
+export const getTokenDupes = async (
   richAddress: string,
   registryAddress: string,
-): Promise<number> => {
+): Promise<{ withWebsite: number; withoutWebsite: number }> => {
   const query = gql`
     query ($registry: String!, $richAddress: String!) {
       litems: LItem(
@@ -91,12 +95,11 @@ export const getTokenDupesWithWebsiteCheck = async (
     },
   })) as any
 
-  // Only count duplicates if existing items have a website (key3)
-  const duplicatesWithWebsite = result.litems.filter(
+  const withWebsite = result.litems.filter(
     (item: any) => item?.key3 && item.key3.trim() !== '',
-  )
+  ).length
 
-  return duplicatesWithWebsite.length
+  return { withWebsite, withoutWebsite: result.litems.length - withWebsite }
 }
 
 // For the Address Tags Query (tags-queries) registry, an entry is uniquely
