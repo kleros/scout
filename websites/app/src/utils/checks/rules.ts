@@ -861,7 +861,13 @@ export const checkAddressOnChain = async (
   return [...results, ...compareDecimals(decimals, draft.values.Decimals ?? '')]
 }
 
-/** Registry occupancy, using the same indexer queries as before. */
+/**
+ * Registry occupancy, using the same indexer queries as before.
+ *
+ * Only a duplicate that was found is reported. The index can miss the details
+ * of listed entries (kleros/gtcr-indexer#17), so finding none is not a pass:
+ * it returns nothing, and the checks panel says duplicates can be missed.
+ */
 export const checkDuplicates = async (
   draft: SubmissionDraft,
 ): Promise<CheckResult[]> => {
@@ -930,14 +936,15 @@ export const checkDuplicates = async (
       },
     ]
   }
+  if (duplicates === 0) return []
   return [
     {
       id: 'duplicate',
       field,
       severity: 'violation',
-      outcome: duplicates > 0 ? 'fail' : 'pass',
+      outcome: 'fail',
       title,
-      message: duplicates > 0 ? message : undefined,
+      message,
     },
   ]
 }

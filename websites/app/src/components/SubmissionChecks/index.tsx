@@ -306,6 +306,11 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
         guarantee acceptance: jurors still review the item against the full
         policy.
       </Explainer>
+      <Explainer>
+        <strong>We can’t detect every duplicate.</strong> Some listed entries
+        may be missing from this check and from search, so no warning doesn’t
+        mean your item is new. You’re responsible for what you submit.
+      </Explainer>
       {open.length > 0 ? (
         <List>
           {open.map((result) => (
