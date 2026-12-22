@@ -922,6 +922,8 @@ describe('duplicate check', () => {
           ['fail', 'warning', false],
         )
         assert.equal(result.title, 'Already listed without a website')
+        // Under the field only the message shows, so it must say so too.
+        assert.match(result.message ?? '', /already listed/)
       },
     ))
 

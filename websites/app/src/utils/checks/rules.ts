@@ -911,7 +911,7 @@ export const checkDuplicates = async (
             outcome: 'fail',
             title: 'Already listed without a website',
             message:
-              'Submit this token again only to add its website, and first make sure nobody else has.',
+              'This token is already listed. Submit it again only to add its website, and first make sure nobody else has.',
           },
         ]
       duplicates = found.duplicates
