@@ -6,7 +6,7 @@ import { ThemeProvider } from 'styled-components'
 import type { CheckResult } from 'utils/checks'
 import { ChecksPanel } from '.'
 
-it('shows a duplicate note above what is pending, outside the passed checks', async () => {
+it('shows a duplicate note above what is pending, and no passed checks', async () => {
   const check = (id: string, outcome: CheckResult['outcome']): CheckResult => ({
     id,
     outcome,
@@ -37,6 +37,7 @@ it('shows a duplicate note above what is pending, outside the passed checks', as
     ['Note: duplicate', 'Pending: fields'],
   )
   assert.equal(rows[0].querySelector('[aria-hidden]')?.textContent, 'i')
-  assert.match(container.textContent ?? '', /Show 1 passed check/)
+  assert.doesNotMatch(container.textContent ?? '', /address|passed|✓/i)
+  assert.match(container.textContent ?? '', /a helper, not a guarantee/)
   await act(async () => root.unmount())
 })

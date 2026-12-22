@@ -33,10 +33,10 @@ describe('checks panel wording', () => {
       '1 check could not run',
     )
     assert.equal(summarize([result('pass')], true).text, 'Checking…')
-    assert.equal(summarize([result('pass')], false).text, 'All 1 checks passed')
+    assert.equal(summarize([result('pass')], false).text, 'No problems found')
   })
 
-  it('never shows the all-passed headline when duplicates can be missed', () => {
+  it('says duplicates can be missed when no problem was found', () => {
     const results = [result('pass'), result('note')]
     assert.deepEqual(summarize(results, false), {
       tone: 'muted',
@@ -61,7 +61,6 @@ describe('checks panel wording', () => {
   it('spells out what each icon means for screen readers', () => {
     assert.equal(statusLabel(result('fail')), 'Failed: ')
     assert.equal(statusLabel(result('fail', 'warning')), 'Warning: ')
-    assert.equal(statusLabel(result('pass')), 'Passed: ')
     assert.equal(statusLabel(result('inconclusive')), 'Not verified: ')
     assert.equal(statusLabel(result('note')), 'Note: ')
     assert.equal(statusLabel(result('pending')), 'Pending: ')

@@ -958,7 +958,7 @@ export const checkDuplicates = async (
         outcome: 'note',
         title: 'No duplicate found, but we can’t detect every one',
         message:
-          'Some listed entries may be missing from this check and from search, so your item may already be listed. You’re responsible for what you submit.',
+          'Some listed entries may be missing from this check and from search, so your item may already be listed.',
       },
     ]
   return [
