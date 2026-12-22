@@ -275,7 +275,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ className }) => {
     [searchTerm]
   );
 
-  const { data: searchResult, isLoading, isError } = useItemsQuery({
+  const { data: searchResult, isPending, isPaused, isError } = useItemsQuery({
     registryNames: ['tokens', 'cdn', 'single-tags', 'tags-queries'],
     status: ['Registered', 'RegistrationRequested', 'ClearingRequested'],
     disputed: ['true', 'false'],
@@ -395,13 +395,13 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ className }) => {
           />
         </Container>
         <ResultsDropdown $isVisible={showDropdown && !isSubmissionModalOpen}>
-          {isLoading ? (
+          {isPending && !isPaused ? (
             <LoadingMessage>Searching...</LoadingMessage>
           ) : hasResults ? (
             items.slice(0, 20).map((item) => (
               <SearchResultItem key={item.id} item={item} />
             ))
-          ) : isError ? (
+          ) : isError || isPending ? (
             <EmptyMessage>
               <div>Search isn’t working right now. Please try again.</div>
             </EmptyMessage>

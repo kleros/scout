@@ -909,17 +909,45 @@ describe('duplicate check', () => {
     }))
 
   it('warns that a token is listed without a website, without blocking it', (t) =>
-    withIndexer(t, [{ id: '0x1', key3: null }], async () => {
-      const [result] = await checkDuplicates({
-        registry: 'tokens',
-        values: { Address: ADDRESS },
-      })
-      assert.deepEqual(
-        [result.outcome, result.severity, isBlocking(result)],
-        ['fail', 'warning', false],
+    withIndexer(
+      t,
+      [{ id: '0x1', status: 'Registered', key3: null }],
+      async () => {
+        const [result] = await checkDuplicates({
+          registry: 'tokens',
+          values: { Address: ADDRESS },
+        })
+        assert.deepEqual(
+          [result.outcome, result.severity, isBlocking(result)],
+          ['fail', 'warning', false],
+        )
+        assert.match(result.message ?? '', /already listed without a website/)
+      },
+    ))
+
+  it('blocks a token that is still pending, even without a website', (t) =>
+    withIndexer(
+      t,
+      [{ id: '0x1', status: 'RegistrationRequested', key3: null }],
+      async () => {
+        const [result] = await checkDuplicates({
+          registry: 'tokens',
+          values: { Address: ADDRESS },
+        })
+        assert.ok(isBlocking(result))
+      },
+    ))
+
+  it('blocks an address that ends in a colon', () => {
+    for (const address of ['foo:', `${ADDRESS.slice(12)}:`])
+      assert.ok(
+        runLocalChecks({
+          registry: 'cdn',
+          values: { 'Contract address': `eip155:8453:${address}` },
+        }).some((r) => r.field === 'Contract address' && isBlocking(r)),
+        address,
       )
-      assert.match(result.message ?? '', /pending without a website/)
-    }))
+  })
 
   it('counts an address with only its chain chosen as missing', () => {
     for (const [registry, field] of [

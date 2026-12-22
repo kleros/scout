@@ -70,6 +70,8 @@ const LOGO_POLICY_BYTES = 1_000_000 // "1MB" read as decimal megabytes
 
 const WEBSITE_REGEX = /^https?:\/\/([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(\/\S*)?$/
 const WHITESPACE_REGEX = /\s/
+/** The forms put the chain before the address: an empty one is `eip155:1:`. */
+const ONLY_CHAIN_REGEX = /^[^:]*:[^:]*:$/
 
 const chainName = (networkId: string) =>
   chains.find((chain) => `${chain.namespace}:${chain.id}` === networkId)
@@ -100,11 +102,9 @@ const checkMandatoryFields = ({
       continue
     }
     const value = values[field] ?? ''
-    // The forms put the chain before the address, so an empty address still
-    // arrives as `eip155:1:`.
     if (
       value === '' ||
-      (field === ADDRESS_FIELD[registry] && value.trim().endsWith(':'))
+      (field === ADDRESS_FIELD[registry] && ONLY_CHAIN_REGEX.test(value))
     ) {
       missing.push(field)
       continue
@@ -257,7 +257,7 @@ const checkAddressFormat = ({
   const separator = caipValue.lastIndexOf(':')
   const networkId = caipValue.slice(0, separator)
   const account = caipValue.slice(separator + 1)
-  if (!account) return []
+  if (caipValue === '' || ONLY_CHAIN_REGEX.test(caipValue)) return []
 
   const caip = parseCaip10(caipValue)
   if (!caip) {
@@ -903,7 +903,7 @@ export const checkDuplicates = async (
       field = 'Address'
       if (!passes(local, 'address.format')) return []
       const found = await getTokenDupes(values.Address, registryMap.tokens)
-      if (found.withWebsite === 0 && found.withoutWebsite > 0)
+      if (found.duplicates === 0 && found.lackingWebsite > 0)
         return [
           {
             id: 'duplicate',
@@ -912,11 +912,11 @@ export const checkDuplicates = async (
             outcome: 'fail',
             title,
             message:
-              'This token is already listed or pending without a website. Submit it again only to add its website, and check the existing entry and the policy first.',
+              'This token is already listed without a website. Submit it again only to add its website, and first make sure nobody else has.',
           },
         ]
-      duplicates = found.withWebsite
-      message = 'This token is already registered or pending (with a website).'
+      duplicates = found.duplicates
+      message = 'This token is already registered or pending.'
     } else {
       field = 'Commit hash'
       const url = values['Github Repository URL']

@@ -418,7 +418,10 @@ const Home: React.FC = () => {
                 {searchLoading || isFilterChanging || !searchData ? (
                   <LoadingItems />
                 ) : searchData.length === 0 ? (
-                  <EmptyState>No items found</EmptyState>
+                  <EmptyState>
+                    No items found
+                    {filters.text ? '. Some listed entries can be missing from search.' : ''}
+                  </EmptyState>
                 ) : (
                   <ItemsList searchData={searchData} viewMode={viewMode} />
                 )}
