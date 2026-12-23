@@ -959,7 +959,10 @@ describe('duplicate check', () => {
         })
         await checkDuplicates({
           registry: 'cdn',
-          values: { 'Contract address': address, 'Domain name': 'a.example.com' },
+          values: {
+            'Contract address': address,
+            'Domain name': 'a.example.com',
+          },
         })
         assert.deepEqual(
           asked.map((body) => JSON.parse(body).variables.richAddress),
