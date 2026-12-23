@@ -21,6 +21,13 @@ export const cdnDomainPatterns = (domain: string) => ({
   domainPath: `${escapeLike(domain)}/%`,
 })
 
+/**
+ * `_ilike` pattern for an address. Entries listed under Solana's old chain ID
+ * are the same contracts, so any Solana chain ID matches.
+ */
+const addressPattern = (richAddress: string) =>
+  richAddress.replace(/^solana:[^:]*:/, 'solana:%:')
+
 export const getDupesInRegistry = async (
   richAddress: string,
   registryAddress: string,
@@ -48,7 +55,7 @@ export const getDupesInRegistry = async (
 
   const variables: Record<string, any> = {
     registry: registryAddress,
-    richAddress: `%${richAddress}%`, // contains
+    richAddress: `%${addressPattern(richAddress)}%`, // contains
   }
   if (domain) Object.assign(variables, cdnDomainPatterns(domain))
 
@@ -93,7 +100,7 @@ export const getTokenDupes = async (
     document: query,
     variables: {
       registry: registryAddress,
-      richAddress,
+      richAddress: addressPattern(richAddress),
     },
   })) as any
 

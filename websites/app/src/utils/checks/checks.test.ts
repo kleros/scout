@@ -940,6 +940,34 @@ describe('duplicate check', () => {
       },
     ))
 
+  it('looks for a Solana address under the old chain ID too, and an EVM one only on its chain', (t) =>
+    withIndexer(t, [], async (asked) => {
+      const account = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+      const solana = `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:${account}`
+      for (const [address, pattern] of [
+        [solana, `solana:%:${account}`],
+        [ADDRESS, ADDRESS],
+      ]) {
+        asked.length = 0
+        await checkDuplicates({
+          registry: 'tokens',
+          values: { Address: address },
+        })
+        await checkDuplicates({
+          registry: 'single-tags',
+          values: { 'Contract Address': address },
+        })
+        await checkDuplicates({
+          registry: 'cdn',
+          values: { 'Contract address': address, 'Domain name': 'a.example.com' },
+        })
+        assert.deepEqual(
+          asked.map((body) => JSON.parse(body).variables.richAddress),
+          [pattern, `%${pattern}%`, `%${pattern}%`],
+        )
+      }
+    }))
+
   it('blocks an address that ends in a colon', () => {
     for (const address of ['foo:', `${ADDRESS.slice(12)}:`])
       assert.ok(
