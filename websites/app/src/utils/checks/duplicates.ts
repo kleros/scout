@@ -61,10 +61,15 @@ export const getDupesInRegistry = async (
   return items.length
 }
 
-export const getTokenDupesWithWebsiteCheck = async (
+/**
+ * Current entries for a token. An accepted one without a website (key3) can be
+ * submitted again with it; any other one makes a new submission a duplicate,
+ * including a pending one without a website (Kleros Tokens policy, rules 4-5).
+ */
+export const getTokenDupes = async (
   richAddress: string,
   registryAddress: string,
-): Promise<number> => {
+): Promise<{ duplicates: number; lackingWebsite: number }> => {
   const query = gql`
     query ($registry: String!, $richAddress: String!) {
       litems: LItem(
@@ -77,6 +82,7 @@ export const getTokenDupesWithWebsiteCheck = async (
         }
       ) {
         id
+        status
         key3
       }
     }
@@ -91,12 +97,12 @@ export const getTokenDupesWithWebsiteCheck = async (
     },
   })) as any
 
-  // Only count duplicates if existing items have a website (key3)
-  const duplicatesWithWebsite = result.litems.filter(
-    (item: any) => item?.key3 && item.key3.trim() !== '',
-  )
+  const lackingWebsite = result.litems.filter(
+    (item: any) =>
+      item.status !== 'RegistrationRequested' && !item.key3?.trim(),
+  ).length
 
-  return duplicatesWithWebsite.length
+  return { duplicates: result.litems.length - lackingWebsite, lackingWebsite }
 }
 
 // For the Address Tags Query (tags-queries) registry, an entry is uniquely

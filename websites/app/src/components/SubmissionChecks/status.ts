@@ -1,9 +1,8 @@
 import type { CheckResult } from 'utils/checks'
 
-export type Tone = 'error' | 'warning' | 'muted' | 'success'
+export type Tone = 'error' | 'warning' | 'muted'
 
 export const toneOf = (result: CheckResult): Tone => {
-  if (result.outcome === 'pass') return 'success'
   if (result.outcome === 'fail')
     return result.severity === 'violation' ? 'error' : 'warning'
   return 'muted'
@@ -11,10 +10,10 @@ export const toneOf = (result: CheckResult): Tone => {
 
 /** What a result's icon or colour says, spelled out for screen readers. */
 export const statusLabel = (result: CheckResult): string => {
-  if (result.outcome === 'pass') return 'Passed: '
   if (result.outcome === 'fail')
     return result.severity === 'violation' ? 'Failed: ' : 'Warning: '
   if (result.outcome === 'inconclusive') return 'Not verified: '
+  if (result.outcome === 'note') return 'Note: '
   return 'Pending: '
 }
 
@@ -51,8 +50,10 @@ export const summarize = (
     }
   if (results.some((r) => r.outcome === 'pending'))
     return { tone: 'muted', text: 'Waiting for input' }
-  return {
-    tone: 'success',
-    text: `All ${count('pass')} checks passed`,
-  }
+  if (count('note') > 0)
+    return {
+      tone: 'muted',
+      text: 'No problems found, but duplicates can be missed',
+    }
+  return { tone: 'muted', text: 'No problems found' }
 }

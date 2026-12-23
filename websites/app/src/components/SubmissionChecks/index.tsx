@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import type { CheckResult } from 'utils/checks'
 import { statusLabel, summarize, toneOf, type Tone } from './status'
@@ -22,9 +22,7 @@ const toneColor = css<{ $tone: Tone }>`
       ? theme.error
       : $tone === 'warning'
         ? theme.warning
-        : $tone === 'success'
-          ? theme.success
-          : theme.secondaryText};
+        : theme.secondaryText};
 `
 
 const spin = keyframes`
@@ -218,7 +216,6 @@ const ICONS: Record<Tone, string> = {
   error: '✕',
   warning: '!',
   muted: '?',
-  success: '✓',
 }
 
 const CheckRow: React.FC<{
@@ -235,6 +232,8 @@ const CheckRow: React.FC<{
           ) : (
             <Spinner />
           )
+        ) : result.outcome === 'note' ? (
+          'i'
         ) : (
           ICONS[tone]
         )}
@@ -242,7 +241,7 @@ const CheckRow: React.FC<{
       <div>
         <VisuallyHidden>{statusLabel(result)}</VisuallyHidden>
         {result.title}
-        {result.outcome !== 'pass' && result.message ? (
+        {result.message ? (
           <Detail $tone={tone}>
             {result.outcome === 'inconclusive' ? "Couldn't verify: " : null}
             {result.message}
@@ -257,7 +256,7 @@ const CheckRow: React.FC<{
 const rank = (result: CheckResult) => {
   if (result.outcome === 'fail') return result.severity === 'violation' ? 0 : 1
   if (result.outcome === 'inconclusive') return 2
-  if (result.outcome === 'pending') return 3
+  if (result.outcome === 'note') return 3
   return 4
 }
 
@@ -270,7 +269,8 @@ interface ChecksPanelProps {
 }
 
 /**
- * Summary of every pre-submission check. Failing `violation` rules break the
+ * What the pre-submission checks found. Passed checks are not listed: a green
+ * tick reads as a promise the checks can't make. Failing `violation` rules break the
  * registry policy's mechanical rules, so they block submission.
  */
 export const ChecksPanel: React.FC<ChecksPanelProps> = ({
@@ -279,10 +279,9 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
   onRetry,
   onApplyFix,
 }) => {
-  const [showPassed, setShowPassed] = useState(false)
-  const sorted = [...results].sort((a, b) => rank(a) - rank(b))
-  const open = sorted.filter((r) => r.outcome !== 'pass')
-  const passed = sorted.filter((r) => r.outcome === 'pass')
+  const open = results
+    .filter((r) => r.outcome !== 'pass')
+    .sort((a, b) => rank(a) - rank(b))
   const summary = summarize(results, checking)
 
   return (
@@ -300,11 +299,12 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
         </Summary>
       </PanelHeader>
       <Explainer>
-        These checks apply the registry policy’s mechanical rules. Items that
-        break them are very likely to be challenged and lose their deposit, so
-        you can’t submit until the red ones are fixed. Passing them doesn’t
-        guarantee acceptance: jurors still review the item against the full
-        policy.
+        <strong>These checks are a helper, not a guarantee.</strong> They only
+        catch problems that can be detected automatically. Items with a problem
+        in red are very likely to be challenged and lose their deposit, so you
+        can’t submit until it’s fixed. If nothing is flagged, your item can
+        still be rejected: read the full policy and look for duplicates
+        yourself. You’re responsible for what you submit.
       </Explainer>
       {open.length > 0 ? (
         <List>
@@ -317,25 +317,6 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
         <TextButton type="button" onClick={onRetry}>
           Check again
         </TextButton>
-      ) : null}
-      {passed.length > 0 ? (
-        <>
-          <TextButton
-            type="button"
-            onClick={() => setShowPassed((v) => !v)}
-            aria-expanded={showPassed}
-          >
-            {showPassed ? 'Hide' : 'Show'} {passed.length} passed check
-            {passed.length === 1 ? '' : 's'}
-          </TextButton>
-          {showPassed ? (
-            <List>
-              {passed.map((result) => (
-                <CheckRow key={result.id} result={result} />
-              ))}
-            </List>
-          ) : null}
-        </>
       ) : null}
     </Panel>
   )

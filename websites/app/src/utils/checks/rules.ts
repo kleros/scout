@@ -7,7 +7,7 @@ import { explainCaip10Failure, parseCaip10 } from './caip10'
 import {
   getDupesInRegistry,
   getTagsQueriesDupes,
-  getTokenDupesWithWebsiteCheck,
+  getTokenDupes,
 } from './duplicates'
 import {
   hasPublicRpc,
@@ -70,6 +70,8 @@ const LOGO_POLICY_BYTES = 1_000_000 // "1MB" read as decimal megabytes
 
 const WEBSITE_REGEX = /^https?:\/\/([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(\/\S*)?$/
 const WHITESPACE_REGEX = /\s/
+/** The forms put the chain before the address: an empty one is `eip155:1:`. */
+const ONLY_CHAIN_REGEX = /^[^:]*:[^:]*:$/
 
 const chainName = (networkId: string) =>
   chains.find((chain) => `${chain.namespace}:${chain.id}` === networkId)
@@ -100,7 +102,10 @@ const checkMandatoryFields = ({
       continue
     }
     const value = values[field] ?? ''
-    if (value === '') {
+    if (
+      value === '' ||
+      (field === ADDRESS_FIELD[registry] && ONLY_CHAIN_REGEX.test(value))
+    ) {
       missing.push(field)
       continue
     }
@@ -252,7 +257,7 @@ const checkAddressFormat = ({
   const separator = caipValue.lastIndexOf(':')
   const networkId = caipValue.slice(0, separator)
   const account = caipValue.slice(separator + 1)
-  if (!account) return []
+  if (caipValue === '' || ONLY_CHAIN_REGEX.test(caipValue)) return []
 
   const caip = parseCaip10(caipValue)
   if (!caip) {
@@ -861,12 +866,16 @@ export const checkAddressOnChain = async (
   return [...results, ...compareDecimals(decimals, draft.values.Decimals ?? '')]
 }
 
-/** Registry occupancy, using the same indexer queries as before. */
+/**
+ * Registry occupancy, using the same indexer queries as before.
+ *
+ * The index can miss the details of listed entries (kleros/gtcr-indexer#17), so
+ * finding no duplicate is a `note`, never a pass.
+ */
 export const checkDuplicates = async (
   draft: SubmissionDraft,
 ): Promise<CheckResult[]> => {
   const { registry, values } = draft
-  const title = 'Not already in the registry'
   const local = runLocalChecks(draft)
   let duplicates = 0
   let message =
@@ -892,11 +901,21 @@ export const checkDuplicates = async (
     } else if (registry === 'tokens') {
       field = 'Address'
       if (!passes(local, 'address.format')) return []
-      duplicates = await getTokenDupesWithWebsiteCheck(
-        values.Address,
-        registryMap.tokens,
-      )
-      message = 'This token is already registered or pending (with a website).'
+      const found = await getTokenDupes(values.Address, registryMap.tokens)
+      if (found.duplicates === 0 && found.lackingWebsite > 0)
+        return [
+          {
+            id: 'duplicate',
+            field,
+            severity: 'warning',
+            outcome: 'fail',
+            title: 'Already listed without a website',
+            message:
+              'This token is already listed. Submit it again only to add its website, and first make sure nobody else has.',
+          },
+        ]
+      duplicates = found.duplicates
+      message = 'This token is already registered or pending.'
     } else {
       field = 'Commit hash'
       const url = values['Github Repository URL']
@@ -925,19 +944,30 @@ export const checkDuplicates = async (
         field,
         severity: 'violation',
         outcome: 'inconclusive',
-        title,
+        title: 'Duplicate check',
         message: `Couldn't query the registry: ${describeFailure(error)}`,
       },
     ]
   }
+  if (duplicates === 0)
+    return [
+      {
+        id: 'duplicate',
+        severity: 'violation',
+        outcome: 'note',
+        title: 'No duplicate found, but we can’t detect every one',
+        message:
+          'Some listed entries may be missing from this check and from search, so your item may already be listed.',
+      },
+    ]
   return [
     {
       id: 'duplicate',
       field,
       severity: 'violation',
-      outcome: duplicates > 0 ? 'fail' : 'pass',
-      title,
-      message: duplicates > 0 ? message : undefined,
+      outcome: 'fail',
+      title: 'Already in the registry',
+      message,
     },
   ]
 }

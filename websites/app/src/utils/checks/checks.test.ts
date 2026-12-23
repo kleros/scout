@@ -1,5 +1,7 @@
-import { afterEach, describe, it } from 'node:test'
+import { afterEach, describe, it, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
+import http from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { crc32 } from 'node:zlib'
 import * as ts from 'typescript-5'
 import {
@@ -25,6 +27,7 @@ import {
   cdnDomainHasForbiddenPattern,
   checkAddressOnChain,
   checkAtqSource,
+  checkDuplicates,
   checkTokenLogo,
   compareDecimals,
   readAddressOnChain,
@@ -839,6 +842,140 @@ const mockRpc = (
   }) as typeof fetch
 }
 const uint = (n: number) => `0x${n.toString(16).padStart(64, '0')}`
+
+describe('duplicate check', () => {
+  const ADDRESS = 'eip155:8453:0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24'
+  const drafts: SubmissionDraft[] = [
+    {
+      registry: 'cdn',
+      values: { 'Contract address': ADDRESS, 'Domain name': 'app.example.com' },
+    },
+    { registry: 'single-tags', values: { 'Contract Address': ADDRESS } },
+    { registry: 'tokens', values: { Address: ADDRESS } },
+    {
+      registry: 'tags-queries',
+      values: {
+        'Github Repository URL': 'https://github.com/a/b',
+        'Commit hash': 'a'.repeat(40),
+        'EVM Chain ID': '1',
+      },
+    },
+  ]
+  // In Node, graphql-request sends through `http`, not `globalThis.fetch`.
+  const withIndexer = async (
+    t: TestContext,
+    litems: unknown[],
+    run: (asked: string[]) => Promise<void>,
+  ) => {
+    const asked: string[] = []
+    const server = http.createServer(async (req, res) => {
+      let body = ''
+      for await (const chunk of req) body += chunk
+      asked.push(body)
+      res.setHeader('content-type', 'application/json')
+      res.end(JSON.stringify({ data: { litems } }))
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const { port } = server.address() as AddressInfo
+    const send = http.request
+    const mocked = t.mock.method(http, 'request', ((
+      options: http.RequestOptions,
+    ) =>
+      send({
+        ...options,
+        host: '127.0.0.1',
+        hostname: '127.0.0.1',
+        port,
+      })) as typeof http.request)
+    try {
+      await run(asked)
+    } finally {
+      mocked.mock.restore()
+      server.close()
+    }
+  }
+
+  it('never reports a pass when the index has no match', (t) =>
+    withIndexer(t, [], async (asked) => {
+      for (const draft of drafts) {
+        const results = await checkDuplicates(draft)
+        assert.deepEqual(
+          results.map((r) => [r.id, r.outcome, isBlocking(r)]),
+          [['duplicate', 'note', false]],
+          draft.registry,
+        )
+      }
+      assert.equal(asked.length, drafts.length, 'every registry was looked up')
+    }))
+
+  it('warns that a token is listed without a website, without blocking it', (t) =>
+    withIndexer(
+      t,
+      [{ id: '0x1', status: 'Registered', key3: null }],
+      async () => {
+        const [result] = await checkDuplicates({
+          registry: 'tokens',
+          values: { Address: ADDRESS },
+        })
+        assert.deepEqual(
+          [result.outcome, result.severity, isBlocking(result)],
+          ['fail', 'warning', false],
+        )
+        assert.equal(result.title, 'Already listed without a website')
+        // Under the field only the message shows, so it must say so too.
+        assert.match(result.message ?? '', /already listed/)
+      },
+    ))
+
+  it('blocks a token that is still pending, even without a website', (t) =>
+    withIndexer(
+      t,
+      [{ id: '0x1', status: 'RegistrationRequested', key3: null }],
+      async () => {
+        const [result] = await checkDuplicates({
+          registry: 'tokens',
+          values: { Address: ADDRESS },
+        })
+        assert.ok(isBlocking(result))
+      },
+    ))
+
+  it('blocks an address that ends in a colon', () => {
+    for (const address of ['foo:', `${ADDRESS.slice(12)}:`])
+      assert.ok(
+        runLocalChecks({
+          registry: 'cdn',
+          values: { 'Contract address': `eip155:8453:${address}` },
+        }).some((r) => isBlocking(r) && /ends with a colon/.test(r.message!)),
+        address,
+      )
+  })
+
+  it('counts an address with only its chain chosen as missing', () => {
+    for (const [registry, field] of [
+      ['cdn', 'Contract address'],
+      ['single-tags', 'Contract Address'],
+      ['tokens', 'Address'],
+    ] as const) {
+      const mandatory = runLocalChecks({
+        registry,
+        values: { [field]: 'eip155:1:' },
+      }).find((r) => r.outcome === 'pending')
+      assert.match(mandatory?.message ?? '', new RegExp(field), registry)
+    }
+  })
+
+  it('still blocks a duplicate it finds', (t) =>
+    withIndexer(t, [{ id: '0x1', key3: 'https://example.com' }], async () => {
+      for (const draft of drafts) {
+        const results = await checkDuplicates(draft)
+        assert.equal(results.length, 1, draft.registry)
+        assert.ok(isBlocking(results[0]), draft.registry)
+        assert.equal(results[0].title, 'Already in the registry')
+        assert.match(results[0].message ?? '', /registered or pending/)
+      }
+    }))
+})
 
 describe('request deadlines', () => {
   const never = (signal: AbortSignal) => hang({ signal })

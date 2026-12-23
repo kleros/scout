@@ -33,14 +33,36 @@ describe('checks panel wording', () => {
       '1 check could not run',
     )
     assert.equal(summarize([result('pass')], true).text, 'Checking…')
-    assert.equal(summarize([result('pass')], false).text, 'All 1 checks passed')
+    assert.equal(summarize([result('pass')], false).text, 'No problems found')
+  })
+
+  it('says duplicates can be missed when no problem was found', () => {
+    const results = [result('pass'), result('note')]
+    assert.deepEqual(summarize(results, false), {
+      tone: 'muted',
+      text: 'No problems found, but duplicates can be missed',
+    })
+    // Problems and open questions still come first.
+    assert.equal(
+      summarize([...results, result('fail', 'warning')], false).text,
+      '1 warning to review',
+    )
+    assert.equal(
+      summarize([...results, result('pending')], false).text,
+      'Waiting for input',
+    )
+    assert.equal(summarize([...results, result('fail')], false).tone, 'error')
+    assert.equal(
+      summarize([...results, result('inconclusive')], false).text,
+      '1 check could not run',
+    )
   })
 
   it('spells out what each icon means for screen readers', () => {
     assert.equal(statusLabel(result('fail')), 'Failed: ')
     assert.equal(statusLabel(result('fail', 'warning')), 'Warning: ')
-    assert.equal(statusLabel(result('pass')), 'Passed: ')
     assert.equal(statusLabel(result('inconclusive')), 'Not verified: ')
+    assert.equal(statusLabel(result('note')), 'Note: ')
     assert.equal(statusLabel(result('pending')), 'Pending: ')
   })
 })
