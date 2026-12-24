@@ -6,6 +6,7 @@ import { useAccount } from 'wagmi'
 import SearchIcon from 'svgs/icons/search.svg'
 import { AttentionBadge } from 'components/Attention'
 import { useSearch } from 'components/Search'
+import { lamp } from 'styles/light'
 import { registryList } from 'utils/items'
 
 /** "Profile" is the current page: the profile without an address (not connected), or the connected wallet's own. */
@@ -65,6 +66,7 @@ const Pill = styled.nav`
 `
 
 const NavLink = styled(Link)`
+  position: relative;
   display: flex;
   align-items: center;
   height: 34px;
@@ -85,6 +87,17 @@ const NavLink = styled(Link)`
   &[aria-current='page'] {
     background: rgba(255, 255, 255, 0.1);
     color: var(--text);
+  }
+
+  &[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    right: 22%;
+    bottom: 0;
+    left: 22%;
+    height: 2px;
+    border-radius: 2px;
+    ${lamp}
   }
 `
 

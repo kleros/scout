@@ -1,5 +1,6 @@
 import React from 'react'
 import styled from 'styled-components'
+import { lamp } from 'styles/light'
 import { formatNumber } from 'components/Page'
 
 const Strip = styled.div`
@@ -21,6 +22,7 @@ const Strip = styled.div`
 `
 
 const Tab = styled.button`
+  position: relative;
   flex: none;
   display: inline-flex;
   align-items: baseline;
@@ -51,9 +53,19 @@ const Tab = styled.button`
   }
 
   &[aria-pressed='true'] {
-    border-bottom-color: var(--accent);
     color: var(--text);
     font-weight: 500;
+  }
+
+  &[aria-pressed='true']::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    border-radius: 2px;
+    ${lamp}
   }
 
   &:focus-visible {

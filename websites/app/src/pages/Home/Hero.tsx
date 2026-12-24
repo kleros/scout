@@ -13,6 +13,7 @@ import { StyledButton } from 'components/Button'
 import { EntryLogo, Mono } from 'components/Entry'
 import { Placeholder } from 'components/Page'
 import { useSearch } from 'components/Search'
+import { edgeTransition, running } from 'styles/light'
 import { useItemsQuery } from 'hooks/queries/useItemsQuery'
 import {
   getEntryChain,
@@ -86,7 +87,8 @@ const SearchField = styled.button`
   cursor: text;
   transition:
     border-color 0.18s var(--ease),
-    background 0.18s var(--ease);
+    background 0.18s var(--ease),
+    ${edgeTransition};
 
   svg {
     flex: none;
@@ -118,6 +120,7 @@ const SearchField = styled.button`
   &:hover {
     border-color: rgba(132, 146, 255, 0.6);
     background: rgba(24, 24, 40, 0.95);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--edge-1) 12%, transparent);
   }
 
   @media (hover: none) {
@@ -193,8 +196,18 @@ const Raw = styled(Mono)`
 `
 
 const Arrow = styled.span`
+  position: relative;
+  overflow: hidden;
   height: 1px;
   background: linear-gradient(90deg, var(--line), var(--accent));
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    ${running}
+    animation-delay: inherit;
+  }
 `
 
 const Named = styled.span`
@@ -318,7 +331,7 @@ const NamedAddresses: React.FC = () => {
                 </Row>
               </Item>
             ))
-          : items.map((item) => {
+          : items.map((item, index) => {
               const { title, detail } = getEntryName(item)
               const facts = [
                 detail,
@@ -329,7 +342,10 @@ const NamedAddresses: React.FC = () => {
                 <Item key={item.id}>
                   <Row to={buildItemPath(item.id)} state={{ fromApp: true }}>
                     <Raw>{shortAddress(getEntryContract(item) ?? '')}</Raw>
-                    <Arrow aria-hidden="true" />
+                    <Arrow
+                      aria-hidden="true"
+                      style={{ animationDelay: `${index * 0.35}s` }}
+                    />
                     <Named>
                       <EntryLogo item={item} />
                       <span>

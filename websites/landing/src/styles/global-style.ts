@@ -30,6 +30,15 @@ export const GlobalStyle = createGlobalStyle`
     --accent-hover: #a3aeff;
     --accent-fill: #4f5fea;
     --accent-fill-hover: #5e6df4;
+    /* The light: the hues of a lit edge, the main button, Connect's glass, the glow. */
+    --edge-1: #8ea0ff;
+    --edge-2: #5cd0ff;
+    --edge-3: #b07bff;
+    --cta-top: #5567f2;
+    --cta-bottom: #3a44c9;
+    --glass-top: #1f1c52;
+    --glass-bottom: #0d0c22;
+    --glow: rgba(104, 92, 255, 0.6);
   }
 
   html {
@@ -108,8 +117,17 @@ export const GlobalStyle = createGlobalStyle`
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+
+  /* A lit edge's angle, registered so that it can turn under the pointer. */
+  @property --edge-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 210deg;
   }
 `

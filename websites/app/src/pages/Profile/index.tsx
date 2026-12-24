@@ -7,6 +7,7 @@ import React, {
   useId,
 } from 'react'
 import styled from 'styled-components'
+import { lamp } from 'styles/light'
 import {
   Link,
   useNavigate,
@@ -191,6 +192,7 @@ const Strip = styled.div`
 `
 
 const TabButton = styled.button`
+  position: relative;
   flex: none;
   display: inline-flex;
   align-items: baseline;
@@ -221,8 +223,18 @@ const TabButton = styled.button`
   }
 
   &[aria-selected='true'] {
-    border-bottom-color: var(--accent);
     color: var(--text);
+  }
+
+  &[aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    border-radius: 2px;
+    ${lamp}
   }
 
   &:focus-visible {

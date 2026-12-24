@@ -9,6 +9,7 @@ import { Person } from 'components/Person'
 import PolicyButton from 'pages/Registries/PolicyButton'
 import { getReward } from 'pages/Registries/ItemsList/EntryMoment'
 import { useTimeLeft } from 'hooks/countdown'
+import { pulsing } from 'styles/light'
 import { formatTimestamp } from 'utils/formatTimestamp'
 import { GraphItemDetails, isRemovalRequest } from 'utils/itemDetails'
 import {
@@ -35,6 +36,11 @@ const Lead = styled.h2`
   line-height: 20px;
   font-weight: 500;
   letter-spacing: 0;
+`
+
+/* A case being decided right now. */
+const CourtDot = styled(StatusDot)`
+  ${pulsing}
 `
 
 const Clock = styled.div`
@@ -181,7 +187,7 @@ const ActionPanel: React.FC<Props> = ({
       {item.disputed ? (
         <>
           <Lead>
-            <StatusDot $tone="court" aria-hidden="true" />
+            <CourtDot $tone="court" aria-hidden="true" />
             {status}
           </Lead>
           <Text>

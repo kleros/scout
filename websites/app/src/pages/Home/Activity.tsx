@@ -9,9 +9,11 @@ import {
   PanelNote,
   Placeholder,
 } from 'components/Page'
+import { useLastRewards } from 'hooks/useLastRewards'
 import { ScoutStats, useScoutStats } from 'hooks/useScoutStats'
 import { getChainIcon } from 'utils/chainIcons'
 import { getChainName } from 'utils/chains'
+import { monthName } from 'utils/lastRewards'
 
 const Grid = styled.div`
   display: grid;
@@ -350,15 +352,21 @@ const RewardsLine = styled.section`
   }
 `
 
-export const RewardsNote: React.FC = () => (
-  <RewardsLine aria-labelledby="home-rewards">
-    <div>
-      <h2 id="home-rewards">Good entries earn PNK every month</h2>
-      <p>
-        Kleros shares a monthly pool among accepted tokens, domains and tags,
-        and correct removals.
-      </p>
-    </div>
-    <Link to="/rewards">See the current rewards</Link>
-  </RewardsLine>
-)
+export const RewardsNote: React.FC = () => {
+  const { data: last } = useLastRewards()
+  return (
+    <RewardsLine aria-labelledby="home-rewards">
+      <div>
+        <h2 id="home-rewards">Good entries earn PNK every month</h2>
+        <p>
+          Kleros shares a monthly pool among accepted tokens, domains and tags,
+          and correct removals.
+          {last
+            ? ` For ${monthName(last.month, false)}, ${formatNumber(last.paid)} PNK went to ${formatNumber(last.people)} people.`
+            : null}
+        </p>
+      </div>
+      <Link to="/rewards">See the current rewards</Link>
+    </RewardsLine>
+  )
+}

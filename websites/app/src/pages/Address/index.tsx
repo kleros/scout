@@ -19,6 +19,7 @@ import {
   Placeholder,
   RowList,
 } from 'components/Page'
+import { HorseGround, WingedHorse } from 'components/WingedHorse'
 import { SubmissionSelectionModal } from 'components/SubmissionSelectionModal'
 import { useAddressEntries } from 'hooks/queries/useAddressEntries'
 import { useDocumentTitle } from 'hooks/useDocumentTitle'
@@ -136,6 +137,21 @@ const ShowAll = styled(StyledButton)`
   margin: 0 16px 16px;
 `
 
+const Nothing = styled(HorseGround)`
+  min-height: 460px;
+`
+
+/* Beside the words where there is room, below them on a phone. */
+const Horse = styled(WingedHorse)`
+  @media (min-width: 1000px) {
+    justify-content: flex-end;
+
+    svg {
+      width: min(520px, 42%);
+    }
+  }
+`
+
 const Past = styled.div`
   margin-top: 28px;
 `
@@ -162,10 +178,16 @@ const findName = (items: GraphItem[]) => {
     )
     .sort((a, b) => rank(a) - rank(b))
   const names = [...new Set(listed.map(fullName))]
+  // "Uniswap: Permit2" here and "Uniswap V3: Permit2" there are one name, Permit2.
+  const tags = listed.filter(
+    (item) => revRegistryMap[item.registryAddress] === 'single-tags',
+  )
+  const tagNames = [...new Set(tags.map((item) => getEntryName(item).title))]
   // The same address can be a different contract on another network: only a name they share is the address's.
   const perNetwork = new Set(listed.map((item) => getEntryChain(item)?.id))
-  return names.length > 0 && (perNetwork.size === 1 || names.length === 1)
-    ? names[0]
+  if (perNetwork.size === 1 || names.length === 1) return names[0]
+  return tagNames.length === 1 && tags.length === listed.length
+    ? tagNames[0]
     : undefined
 }
 
@@ -180,6 +202,23 @@ const groupByNetwork = (items: GraphItem[]) => {
     entries: entries.sort((a, b) => rank(a) - rank(b)),
   }))
 }
+
+const Missing = styled.p`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0;
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+`
 
 const SITES_SHOWN = 24
 
@@ -239,7 +278,9 @@ const EntryPanel: React.FC<{
   items: GraphItem[]
   address: string
   sitesCapped?: boolean
-}> = ({ items, address, sitesCapped = false }) => (
+  /** Say so, and offer to add it, where the address has no tag on a network it is known on. */
+  offerTag?: boolean
+}> = ({ items, address, sitesCapped = false, offerTag = false }) => (
   <Groups>
     {groupByNetwork(items).map(({ id, entries }) => {
       const Icon = getChainIcon(id)
@@ -247,6 +288,9 @@ const EntryPanel: React.FC<{
       const isSite = (item: GraphItem) =>
         revRegistryMap[item.registryAddress] === 'cdn'
       const named = entries.filter((item) => !isSite(item))
+      const hasTag = entries.some(
+        (item) => revRegistryMap[item.registryAddress] === 'single-tags',
+      )
       return (
         <Panel key={id} aria-label={`On ${name ?? `chain ${id}`}`}>
           <GroupHeader>
@@ -281,6 +325,16 @@ const EntryPanel: React.FC<{
             </RowList>
           ) : null}
           <Websites entries={entries.filter(isSite)} isCapped={sitesCapped} />
+          {offerTag && !hasTag && EVM.test(address) && /^\d+$/.test(id) ? (
+            <Missing>
+              It has no address tag{name ? ` on ${name}` : ''} yet.
+              <Link
+                to={`/single-tags/submit?caip10Address=eip155:${id}:${address}`}
+              >
+                Add one
+              </Link>
+            </Missing>
+          ) : null}
         </Panel>
       )
     })}
@@ -347,7 +401,7 @@ const AddressPage: React.FC = () => {
           </RowList>
         </Panel>
       ) : current.length === 0 ? (
-        <>
+        <Nothing>
           <h2>Scout has no entry for this address</h2>
           <PageLead>
             That says nothing about whether it is safe: most contracts have no
@@ -361,12 +415,14 @@ const AddressPage: React.FC = () => {
           >
             Submit an entry
           </StyledButton>
-        </>
+          <Horse />
+        </Nothing>
       ) : (
         <EntryPanel
           items={current}
           address={address}
           sitesCapped={sitesCapped}
+          offerTag
         />
       )}
       {past.length > 0 ? (

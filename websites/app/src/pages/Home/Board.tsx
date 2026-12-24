@@ -15,6 +15,7 @@ import {
   getDisputePeriodName,
   useKlerosDisputes,
 } from 'hooks/useKlerosDisputes'
+import { groupEntries } from 'utils/groupEntries'
 import { getItemDisplayStatus, GraphItem, registryList } from 'utils/items'
 
 const ROWS = 7
@@ -76,9 +77,9 @@ const Rows: React.FC<{
   }
   what: string
   empty: string
-  children: (item: GraphItem) => React.ReactNode
+  children: (item: GraphItem, count: number) => React.ReactNode
 }> = ({ query, what, empty, children }) => {
-  const items = query.data?.items.slice(0, ROWS)
+  const items = query.data && groupEntries(query.data.items).slice(0, ROWS)
   if (query.isError && !items)
     return (
       <ErrorState
@@ -92,7 +93,9 @@ const Rows: React.FC<{
   return (
     <RowList>
       {items ? (
-        items.map((item) => <li key={item.id}>{children(item)}</li>)
+        items.map(({ item, count }) => (
+          <li key={item.id}>{children(item, count)}</li>
+        ))
       ) : (
         <LoadingRows count={ROWS} />
       )}
@@ -102,9 +105,12 @@ const Rows: React.FC<{
 
 const shared = { registryNames: LISTS, text: '', page: 1, chainFilters: [] }
 
-/** Entries anyone can still challenge, closing soonest or newest first. */
+/**
+ * Entries anyone can still challenge, newest first: half of all challenges come within hours of the
+ * request and four in five within a day, so what closes soonest is what everybody has looked at.
+ */
 const OpenEntries: React.FC = () => {
-  const [order, setOrder] = useState<'asc' | 'desc'>('asc')
+  const [order, setOrder] = useState<'asc' | 'desc'>('desc')
   const periods = useRegistryChallengePeriods()
   const query = useItemsQuery({
     ...shared,
@@ -126,17 +132,17 @@ const OpenEntries: React.FC = () => {
         <Switch role="group" aria-label="Order">
           <button
             type="button"
-            aria-pressed={order === 'asc'}
-            onClick={() => setOrder('asc')}
-          >
-            Closing soon
-          </button>
-          <button
-            type="button"
             aria-pressed={order === 'desc'}
             onClick={() => setOrder('desc')}
           >
             Newest
+          </button>
+          <button
+            type="button"
+            aria-pressed={order === 'asc'}
+            onClick={() => setOrder('asc')}
+          >
+            Closing soon
           </button>
         </Switch>
       </PanelHeader>
@@ -145,10 +151,10 @@ const OpenEntries: React.FC = () => {
         what="The open entries"
         empty="Nothing is open to challenge right now."
       >
-        {(item) => {
+        {(item, count) => {
           const end = endOf(item)
           return (
-            <EntryRow item={item}>
+            <EntryRow item={item} count={count}>
               {order === 'asc' && end ? (
                 <TimeLeft until={end} />
               ) : (
@@ -189,13 +195,13 @@ const InCourt: React.FC = () => {
         what="The cases"
         empty="No entry is in court right now."
       >
-        {(item) => {
+        {(item, count) => {
           const id = item.requests?.[0]?.disputeID
           const dispute = disputes.data?.find(
             (candidate) => candidate.disputeIDNumber === id,
           )
           return (
-            <EntryRow item={item}>
+            <EntryRow item={item} count={count}>
               <span>
                 {dispute
                   ? getDisputePeriodName(dispute.period)

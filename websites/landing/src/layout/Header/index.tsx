@@ -6,6 +6,8 @@ import Sections from './Sections'
 import { ButtonLink } from 'components/Button'
 import { external } from 'components/Page'
 import ScoutMark from 'svgs/header/scout-mark.svg'
+import ScoutWordmark from 'svgs/header/scout-wordmark.svg'
+import { glassButton, glassButtonHover } from 'styles/light'
 
 /* On a phone the pages take a line of their own under the name, so nothing hides behind a menu. */
 const Bar = styled.header`
@@ -35,19 +37,15 @@ const Bar = styled.header`
 `
 
 /*
- * The winged horse exactly as Kleros draws it, and the name beside it in capitals. Only the drawing
- * is the brand: the name is live text in the site's own face, a third of the drawing's height.
+ * The winged horse exactly as Kleros draws it, and the name beside it in drawn capitals, spaced like
+ * the KLEROS wordmark's: a third of the drawing's height.
  */
 const Logo = styled(Link)`
   display: flex;
   align-items: center;
   justify-self: start;
-  gap: 10px;
+  gap: 12px;
   color: var(--text);
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
   transition: opacity 0.18s var(--ease);
 
   &:hover {
@@ -59,11 +57,8 @@ const Logo = styled(Link)`
     height: 36px;
   }
 
-  /* The space after the last letter is not part of the word. */
-  span {
-    margin-right: -0.1em;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+  svg[data-word] {
+    height: 14px;
   }
 `
 
@@ -72,6 +67,11 @@ const OpenApp = styled(ButtonLink)`
   min-height: 38px;
   padding: 7px 18px;
   font-size: 14px;
+  ${glassButton}
+
+  &:hover {
+    ${glassButtonHover}
+  }
 
   @media (min-width: 761px) {
     grid-column: 3;
@@ -82,7 +82,7 @@ const Header: React.FC = () => (
   <Bar>
     <Logo to="/" aria-label="Kleros Scout, home">
       <ScoutMark aria-hidden="true" focusable="false" />
-      <span aria-hidden="true">Scout</span>
+      <ScoutWordmark aria-hidden="true" focusable="false" data-word="" />
     </Logo>
     <Sections />
     <OpenApp href={SCOUT_APP_URL} {...external}>

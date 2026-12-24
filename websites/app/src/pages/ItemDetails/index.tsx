@@ -38,6 +38,7 @@ import { errorToast, infoToast } from 'utils/wrapWithToast'
 import { isUserRejection, parseWagmiError } from 'utils/parseWagmiError'
 import { useCurateInteractions } from 'hooks/contracts/useCurateInteractions'
 import FollowButton from 'components/FollowButton'
+import { HorseGround, WingedHorse } from 'components/WingedHorse'
 import { NOTIFY_ENABLED } from 'consts/notify'
 import { AttentionBanner } from 'components/Attention'
 import { KLEROS_CDN_BASE } from 'consts/index'
@@ -82,6 +83,15 @@ const Columns = styled.div`
       'main' auto
       'past' auto / minmax(0, 1fr);
     gap: 20px;
+  }
+`
+
+/* Drawn where the main column ends; a phone has no room for it. */
+const Horse = styled(WingedHorse)`
+  right: 408px;
+
+  @media (max-width: 960px) {
+    display: none;
   }
 `
 
@@ -558,81 +568,84 @@ const ItemDetails: React.FC = () => {
             />
           </AttentionSlot>
 
-          <Columns>
-            <HeadCell>
-              <EntryHead item={detailsData as unknown as GraphItem} />
-              {(!detailsData.props || detailsData.props.length === 0) &&
-                detailsData.data && (
-                  <IpfsWarning role="alert">
-                    <span>
-                      What this entry says could not be loaded from IPFS.
-                    </span>
-                    <IpfsActions>
-                      <button
-                        type="button"
-                        onClick={() => refetchDetails()}
-                        disabled={detailsFetching}
-                      >
-                        {detailsFetching ? 'Trying again...' : 'Try again'}
-                      </button>
-                      <a
-                        href={`${KLEROS_CDN_BASE}${detailsData.data}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Open the raw file
-                      </a>
-                    </IpfsActions>
-                  </IpfsWarning>
-                )}
-            </HeadCell>
-            <SideCell>
-              <ActionCell>
-                <ActionPanel
-                  item={detailsData}
-                  registryName={registrySlug}
-                  cost={formattedDepositCost}
-                  deadline={challengeDeadline}
+          <HorseGround>
+            <Horse />
+            <Columns>
+              <HeadCell>
+                <EntryHead item={detailsData as unknown as GraphItem} />
+                {(!detailsData.props || detailsData.props.length === 0) &&
+                  detailsData.data && (
+                    <IpfsWarning role="alert">
+                      <span>
+                        What this entry says could not be loaded from IPFS.
+                      </span>
+                      <IpfsActions>
+                        <button
+                          type="button"
+                          onClick={() => refetchDetails()}
+                          disabled={detailsFetching}
+                        >
+                          {detailsFetching ? 'Trying again...' : 'Try again'}
+                        </button>
+                        <a
+                          href={`${KLEROS_CDN_BASE}${detailsData.data}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Open the raw file
+                        </a>
+                      </IpfsActions>
+                    </IpfsWarning>
+                  )}
+              </HeadCell>
+              <SideCell>
+                <ActionCell>
+                  <ActionPanel
+                    item={detailsData}
+                    registryName={registrySlug}
+                    cost={formattedDepositCost}
+                    deadline={challengeDeadline}
+                    now={now}
+                    failed={registryParametersFailed}
+                    retrying={registryParametersFetching}
+                    onRetry={() => refetchRegistryParameters()}
+                    onAct={openAction}
+                    onExecute={handleExecuteRequest}
+                    executing={isExecuting}
+                  />
+                  <WithdrawRewards
+                    item={detailsData}
+                    registryAddress={registryAddress}
+                  />
+                </ActionCell>
+                <HistoryCell aria-labelledby="entry-history">
+                  <h2 id="entry-history">History</h2>
+                  <ItemTimeline detailsData={detailsData} />
+                </HistoryCell>
+              </SideCell>
+              <MainCell>
+                <ItemDetailsContent
+                  detailsData={detailsData}
+                  statusCode={statusCode}
                   now={now}
-                  failed={registryParametersFailed}
-                  retrying={registryParametersFetching}
-                  onRetry={() => refetchRegistryParameters()}
-                  onAct={openAction}
-                  onExecute={handleExecuteRequest}
-                  executing={isExecuting}
-                />
-                <WithdrawRewards
-                  item={detailsData}
+                  challengePeriodDuration={challengePeriodDuration}
+                  shouldShowCrowdfunding={shouldShowCrowdfunding}
+                  appeal={appeal}
+                  appealCost={appealCost}
+                  registryParameters={registryParameters}
                   registryAddress={registryAddress}
+                  appealDataFailed={appealDataFailed}
+                  retryingAppealData={
+                    registryParametersFetching || appealCostFetching
+                  }
+                  onRetryAppealData={retryAppealData}
+                  evidences={evidences}
+                  itemID={itemID}
+                  compositeItemId={itemId}
                 />
-              </ActionCell>
-              <HistoryCell aria-labelledby="entry-history">
-                <h2 id="entry-history">History</h2>
-                <ItemTimeline detailsData={detailsData} />
-              </HistoryCell>
-            </SideCell>
-            <MainCell>
-              <ItemDetailsContent
-                detailsData={detailsData}
-                statusCode={statusCode}
-                now={now}
-                challengePeriodDuration={challengePeriodDuration}
-                shouldShowCrowdfunding={shouldShowCrowdfunding}
-                appeal={appeal}
-                appealCost={appealCost}
-                registryParameters={registryParameters}
-                registryAddress={registryAddress}
-                appealDataFailed={appealDataFailed}
-                retryingAppealData={
-                  registryParametersFetching || appealCostFetching
-                }
-                onRetryAppealData={retryAppealData}
-                evidences={evidences}
-                itemID={itemID}
-                compositeItemId={itemId}
-              />
-            </MainCell>
-          </Columns>
+              </MainCell>
+            </Columns>
+          </HorseGround>
         </>
       )}
     </Page>

@@ -1,6 +1,7 @@
 import React from 'react'
 import styled from 'styled-components'
 import { NavLink } from 'react-router-dom'
+import { lamp } from 'styles/light'
 
 const Pill = styled.nav`
   display: flex;
@@ -19,6 +20,7 @@ const Pill = styled.nav`
 
 // NavLink marks the current page with aria-current="page".
 const StyledNavLink = styled(NavLink)`
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -40,6 +42,17 @@ const StyledNavLink = styled(NavLink)`
   &[aria-current='page'] {
     background: rgba(255, 255, 255, 0.1);
     color: var(--text);
+  }
+
+  &[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    right: 22%;
+    bottom: 0;
+    left: 22%;
+    height: 2px;
+    border-radius: 2px;
+    ${lamp}
   }
 
   @media (max-width: 760px) {

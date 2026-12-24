@@ -5,7 +5,9 @@ import { formatNumber, Page, PageLead, PageTitle, Panel } from 'components/Page'
 import ScrollTop from 'components/ScrollTop'
 import { REWARD_POOLS, REWARD_RULES, REWARDED_CHAIN_IDS } from 'consts/rewards'
 import { useDocumentTitle } from 'hooks/useDocumentTitle'
+import { litRim } from 'styles/light'
 import { useLastRewards } from 'hooks/useLastRewards'
+import { monthName } from 'utils/lastRewards'
 import { getChainIcon } from 'utils/chainIcons'
 import { getChainName } from 'utils/chains'
 import { registryDisplayNames } from 'utils/items'
@@ -201,13 +203,10 @@ const Networks = styled.ul`
   }
 `
 
-/** "December 2026" for "2026-12". */
-const monthName = (month: string) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-GB', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
+/* What the page is about. */
+const PoolsPanel = styled(Panel)`
+  ${litRim('var(--surface)')}
+`
 
 const Rewards: React.FC = () => {
   useDocumentTitle('Rewards')
@@ -246,7 +245,7 @@ const Rewards: React.FC = () => {
           </>
         ) : null}
       </Closing>
-      <Panel aria-label="Reward pools">
+      <PoolsPanel aria-label="Reward pools">
         <Pools>
           <thead>
             <tr>
@@ -287,7 +286,7 @@ const Rewards: React.FC = () => {
             )}
           </tbody>
         </Pools>
-      </Panel>
+      </PoolsPanel>
 
       <Section aria-labelledby="rewards-share">
         <h2 id="rewards-share">How a pool is shared</h2>

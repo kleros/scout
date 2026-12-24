@@ -1,4 +1,5 @@
 import React, { useCallback } from "react";
+import styled from "styled-components";
 import { useAppKit, useAppKitState } from "@reown/appkit/react";
 import { useAccount, useSwitchChain } from "wagmi";
 
@@ -7,6 +8,7 @@ import { StyledButton } from "components/Button";
 import { SUPPORTED_CHAINS, DEFAULT_CHAIN } from "consts/chains";
 import { isUserRejection } from "utils/parseWagmiError";
 import { errorToast } from "utils/wrapWithToast";
+import { glassButton, glassButtonHover } from "styles/light";
 
 import AccountDisplay from "./AccountDisplay";
 
@@ -39,11 +41,20 @@ export const SwitchChainButton: React.FC<{ className?: string }> = ({ className 
   );
 };
 
+// On every page, so on glass: the page's own main button is the one that is filled.
+const GlassButton = styled(StyledButton)`
+  ${glassButton}
+
+  &:hover:not(:disabled) {
+    ${glassButtonHover}
+  }
+`;
+
 const ConnectButton: React.FC<{ className?: string }> = ({ className }) => {
   const { open } = useAppKit();
   const { open: isOpen } = useAppKitState();
   return (
-    <StyledButton
+    <GlassButton
       type="button"
       size="small"
       className={className}
@@ -51,7 +62,7 @@ const ConnectButton: React.FC<{ className?: string }> = ({ className }) => {
       onClick={async () => open({ view: "Connect" })}
     >
       Connect
-    </StyledButton>
+    </GlassButton>
   );
 };
 

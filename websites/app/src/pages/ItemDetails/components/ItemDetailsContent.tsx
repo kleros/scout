@@ -1,5 +1,6 @@
 import React, { useId, useRef } from 'react'
 import styled from 'styled-components'
+import { lamp } from 'styles/light'
 import { useSearchParams } from 'react-router-dom'
 import { Address } from 'viem'
 import CourtCase from './CourtCase'
@@ -17,6 +18,7 @@ const TabList = styled.div`
 `
 
 const TabButton = styled.button`
+  position: relative;
   display: inline-flex;
   align-items: baseline;
   gap: 7px;
@@ -41,9 +43,19 @@ const TabButton = styled.button`
   }
 
   &[aria-selected='true'] {
-    border-bottom-color: var(--accent);
     color: var(--text);
     font-weight: 500;
+  }
+
+  &[aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    border-radius: 2px;
+    ${lamp}
   }
 
   &:focus-visible {

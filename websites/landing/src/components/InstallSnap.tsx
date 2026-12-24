@@ -17,14 +17,34 @@ const Container = styled.section`
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 40px 72px;
+  position: relative;
   overflow: hidden;
   padding: clamp(32px, 5vw, 72px);
-  border: 1px solid var(--line);
   border-radius: 24px;
   /* A veil on the side of the text, so it reads over the picture at every width. */
   background:
     linear-gradient(90deg, rgba(7, 7, 13, 0.78), rgba(7, 7, 13, 0.4) 60%, rgba(7, 7, 13, 0)),
     url(${ScoutBackground}) center 72% / cover no-repeat;
+
+  /* The lit rim of the page's main panel, over the picture. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(
+      118deg,
+      var(--edge-1),
+      color-mix(in srgb, var(--edge-2) 40%, transparent) 26%,
+      color-mix(in srgb, var(--edge-3) 28%, transparent) 58%,
+      var(--edge-3)
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
 
   > img {
     width: clamp(240px, 24vw, 330px);

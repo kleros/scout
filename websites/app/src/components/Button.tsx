@@ -1,4 +1,5 @@
 import styled, { css } from 'styled-components'
+import { edgeTransition, litButton, litButtonHover } from 'styles/light'
 import { responsiveSize } from 'styles/responsiveSize'
 
 // What every button shares. A button is a pill; nothing else in the app is.
@@ -7,7 +8,8 @@ export const baseButtonStyles = css`
   font-weight: 500;
   border-radius: 9999px;
   cursor: pointer;
-  transition: background 0.18s var(--ease), border-color 0.18s var(--ease), color 0.18s var(--ease);
+  transition: background 0.18s var(--ease), border-color 0.18s var(--ease), color 0.18s var(--ease),
+    ${edgeTransition};
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -16,19 +18,14 @@ export const baseButtonStyles = css`
   text-decoration: none;
 `
 
-// The one thing to do next: solid accent.
+// The one thing to do next: the accent with a lit edge.
 export const primaryButtonStyles = css`
-  background: ${({ theme }) => theme.accentFill};
   color: ${({ theme }) => theme.white};
   border: 1px solid transparent;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  ${litButton}
 
   &:hover:not(:disabled) {
-    background: ${({ theme }) => theme.accentFillHover};
-  }
-
-  &:active:not(:disabled) {
-    background: ${({ theme }) => theme.accentFill};
+    ${litButtonHover}
   }
 
   &:disabled {

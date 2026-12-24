@@ -163,6 +163,15 @@ export const StatusDot = styled.span<{ $tone: EntryTone }>`
   height: 7px;
   border-radius: 50%;
   background: ${toneColor};
+
+  /* A halo while it runs (open to challenge, in court); what is settled is a plain dot. */
+  ${({ $tone }) =>
+    ($tone === 'open' || $tone === 'court') &&
+    css`
+      box-shadow:
+        0 0 0 3px color-mix(in srgb, var(--${$tone}) 20%, transparent),
+        0 0 10px color-mix(in srgb, var(--${$tone}) 45%, transparent);
+    `}
 `
 
 const StatusLine = styled.span`
@@ -367,6 +376,14 @@ export const EntryFacts: React.FC<{ item: GraphItem; list?: boolean }> = ({
   )
 }
 
+const Count = styled.span`
+  && {
+    flex: none;
+    color: var(--faint);
+    font-size: 12.5px;
+  }
+`
+
 /** One entry on one line: its picture, its name, where it is, and what is happening to it. */
 export const EntryRow: React.FC<{
   item: GraphItem
@@ -375,11 +392,14 @@ export const EntryRow: React.FC<{
   list?: boolean
   /** Said in place of network · address · list, where the page already says those. */
   facts?: React.ReactNode
+  /** The row stands for this many entries of the same name, and opens the list on them. */
+  count?: number
   onClick?: () => void
   className?: string
   size?: number
 }> = ({
   item,
+  count = 1,
   children,
   list = true,
   facts,
@@ -389,10 +409,15 @@ export const EntryRow: React.FC<{
   ...rest
 }) => {
   const { title, detail } = getEntryName(item)
-  const isQuery = revRegistryMap[item.registryAddress] === 'tags-queries'
+  const registry = revRegistryMap[item.registryAddress]
+  const isQuery = registry === 'tags-queries'
   return (
     <Row
-      to={buildItemPath(item.id)}
+      to={
+        count > 1
+          ? `/${registry}?${new URLSearchParams({ text: title })}`
+          : buildItemPath(item.id)
+      }
       state={{ fromApp: true }}
       onClick={onClick}
       className={className}
@@ -407,6 +432,7 @@ export const EntryRow: React.FC<{
             <span title={title}>{title}</span>
           )}
           {detail && !isQuery ? <span title={detail}>{detail}</span> : null}
+          {count > 1 ? <Count>{count} entries</Count> : null}
         </Name>
         {facts ? (
           <Facts>{facts}</Facts>

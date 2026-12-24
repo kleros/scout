@@ -2,9 +2,12 @@ import React from 'react'
 import styled, { css } from 'styled-components'
 import { Link } from 'react-router-dom'
 import { baseButtonStyles, primaryButtonStyles } from 'components/Button'
-import { PageLead, PageTitle } from 'components/Page'
+import { formatNumber, PageLead, PageTitle } from 'components/Page'
 import { useItemCountsQuery } from 'hooks/queries'
+import { useLastRewards } from 'hooks/useLastRewards'
 import { formatXdai } from 'utils/formatXdai'
+import { monthName } from 'utils/lastRewards'
+import { listReaders } from 'utils/listReaders'
 import { registryList } from 'utils/items'
 import PolicyButton from './PolicyButton'
 
@@ -54,6 +57,26 @@ const quietAction = css`
 
 const About = styled.div`
   grid-area: about;
+`
+
+/* Why an entry here is worth a deposit: where it shows, and what the list paid. */
+const Use = styled.p`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 24px;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 22px;
+
+  a {
+    color: var(--text);
+  }
+
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 `
 
 const Actions = styled.div`
@@ -123,12 +146,42 @@ const ListHeader: React.FC<Props> = ({
   const list = registryList.find(({ key }) => key === registryName)
   const { data } = useItemCountsQuery()
   const deposits = data?.[registryName as keyof typeof data]?.deposits
+  const { data: rewards } = useLastRewards()
+  const paid = rewards?.lists[registryName]
+  const readers = listReaders[registryName] ?? []
   if (!list) return null
   return (
     <Header>
       <PageTitle>{list.displayName}</PageTitle>
       <About>
         <PageLead>{list.description}</PageLead>
+        {readers.length > 0 || paid ? (
+          <Use>
+            {readers.length > 0 ? (
+              <span>
+                Shown in{' '}
+                {readers.map(({ name, source }, index) => (
+                  <React.Fragment key={name}>
+                    {index === 0
+                      ? null
+                      : index === readers.length - 1
+                        ? ' and '
+                        : ', '}
+                    <a href={source} target="_blank" rel="noopener noreferrer">
+                      {name}
+                    </a>
+                  </React.Fragment>
+                ))}
+              </span>
+            ) : null}
+            {rewards && paid ? (
+              <Link to="/rewards">
+                {formatNumber(paid)} PNK in rewards for{' '}
+                {monthName(rewards.month, false)}
+              </Link>
+            ) : null}
+          </Use>
+        ) : null}
         <Actions>
           <PolicyButton registryName={registryName} openInNewTab={false} />
           <button

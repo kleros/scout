@@ -1,5 +1,6 @@
 import styled, { css } from 'styled-components'
 import { Link } from 'react-router-dom'
+import { edgeTransition, litButton, litButtonHover } from 'styles/light'
 
 const base = css`
   display: inline-flex;
@@ -18,7 +19,8 @@ const base = css`
   cursor: pointer;
   transition:
     background 0.18s var(--ease),
-    border-color 0.18s var(--ease);
+    border-color 0.18s var(--ease),
+    ${edgeTransition};
 
   svg {
     flex: none;
@@ -27,12 +29,11 @@ const base = css`
 
 const primary = css`
   border: 1px solid transparent;
-  background: var(--accent-fill);
   color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  ${litButton}
 
   &:hover {
-    background: var(--accent-fill-hover);
+    ${litButtonHover}
   }
 `
 
