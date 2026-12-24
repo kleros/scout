@@ -1,6 +1,7 @@
 import { JsonRpcProvider, AbiCoder, Log, id as ethersId } from 'ethers'
-import { KLEROS_CDN_BASE, GNOSIS_RPC_URL } from 'consts/index'
+import { KLEROS_CDN_BASE, GNOSIS_RPC_URLS } from 'consts/index'
 import { registries } from 'consts/contracts'
+import { createGnosisProvider } from 'utils/gnosisRpc'
 
 export interface PolicyHistoryEntry {
   startDate: string
@@ -24,21 +25,12 @@ const DEFAULT_START_BLOCK = 25_800_000
 const CHUNK_SIZE = 100_000
 
 /**
- * Public Gnosis RPC endpoints used to parallelize the 'full' scan.
- * The first entry is primary — used for one-off calls (getBlockNumber,
- * getBlock) and the 'latest' backward scan. Additional entries let us
- * fan log-fetch chunks across providers without overloading any single
- * endpoint's rate limit. (gnosis-mainnet.public.blastapi.io was removed:
- * Blast API shut down and answers every call with HTTP 403.)
+ * Endpoints used to parallelize the 'full' scan. The first is primary: it serves the one-off
+ * calls (getBlockNumber, getBlock) and the 'latest' backward scan. The second lets log chunks
+ * fan out without overloading either one's rate limit. The other endpoints in the list refuse
+ * block ranges as wide as CHUNK_SIZE, so they are left out here.
  */
-const GNOSIS_RPC_URLS = [GNOSIS_RPC_URL, 'https://rpc.gnosis.gateway.fm']
-
-/**
- * The chain is known, so skip ethers' network detection: without `staticNetwork`
- * a provider whose endpoint is down retries detection every second for ever.
- */
-const createProvider = (url: string) =>
-  new JsonRpcProvider(url, 100, { staticNetwork: true })
+const LOG_RPC_URLS = GNOSIS_RPC_URLS.slice(0, 2)
 
 // Hard timeout for reading a MetaEvidence JSON file from IPFS.
 const METAEVIDENCE_TIMEOUT_MS = 15_000
@@ -368,7 +360,7 @@ export const fetchPolicyHistory = async (
   registryAddress: string,
   mode: PolicyFetchMode = 'full',
 ): Promise<PolicyHistoryEntry[]> => {
-  const providers = GNOSIS_RPC_URLS.map(createProvider)
+  const providers = LOG_RPC_URLS.map(createGnosisProvider)
   const deployBlock =
     REGISTRY_START_BLOCKS[registryAddress] ?? DEFAULT_START_BLOCK
   const latestBlock = await providers[0].getBlockNumber()

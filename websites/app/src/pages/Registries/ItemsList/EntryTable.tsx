@@ -10,8 +10,19 @@ import SafeLink from 'components/SafeLink'
 import NewTabIcon from 'svgs/icons/new-tab.svg'
 import { getAddressExplorerUrl } from 'utils/chains'
 import { getChainIcon } from 'utils/chainIcons'
-import { getEntryChain, getEntryContract, getEntryName, shortAddress } from 'utils/entry'
-import { buildItemPath, getItemThumbnailUrl, getItemThumbnailValue, getPropText, GraphItem } from 'utils/items'
+import {
+  getEntryChain,
+  getEntryContract,
+  getEntryName,
+  shortAddress,
+} from 'utils/entry'
+import {
+  buildItemPath,
+  getItemThumbnailUrl,
+  getItemThumbnailValue,
+  getPropText,
+  GraphItem,
+} from 'utils/items'
 import { EntryMoment } from './EntryMoment'
 
 export type ListKey = 'tokens' | 'cdn' | 'single-tags' | 'tags-queries'
@@ -231,7 +242,8 @@ const Quiet = styled.span`
 `
 
 /** "app.uniswap.org": the part of a website that says whose it is. */
-export const siteName = (url: string) => url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')
+export const siteName = (url: string) =>
+  url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')
 
 const Contract: React.FC<{ item: GraphItem }> = ({ item }) => {
   const chain = getEntryChain(item)
@@ -270,10 +282,17 @@ const Website: React.FC<{ url: string }> = ({ url }) =>
     <Quiet>None given</Quiet>
   )
 
-const Cells: React.FC<{ item: GraphItem; list: ListKey }> = ({ item, list }) => {
+const Cells: React.FC<{ item: GraphItem; list: ListKey }> = ({
+  item,
+  list,
+}) => {
   const { title, detail } = getEntryName(item)
   const link = (
-    <NameLink to={buildItemPath(item.id)} state={{ fromApp: true }} title={title}>
+    <NameLink
+      to={buildItemPath(item.id)}
+      state={{ fromApp: true }}
+      title={title}
+    >
       {title}
     </NameLink>
   )
@@ -287,13 +306,19 @@ const Cells: React.FC<{ item: GraphItem; list: ListKey }> = ({ item, list }) => 
               url={getItemThumbnailUrl(item)}
               alt=""
               placeholder={<span />}
-              fallback={proof ? <ImageNotPreviewed width={32} height={32} /> : <span />}
+              fallback={
+                proof ? <ImageNotPreviewed width={32} height={32} /> : <span />
+              }
             />
           </Proof>
           <DomainName>
             {link}
             {title !== 'Unnamed domain' ? (
-              <OpenSite url={title} title={`Open ${title}`} aria-label={`Open ${title} in a new tab`}>
+              <OpenSite
+                url={title}
+                title={`Open ${title}`}
+                aria-label={`Open ${title} in a new tab`}
+              >
                 <NewTabIcon />
               </OpenSite>
             ) : null}
@@ -351,18 +376,23 @@ const Cells: React.FC<{ item: GraphItem; list: ListKey }> = ({ item, list }) => 
         <Contract item={item} />
       </div>
       <div role="cell" style={{ minWidth: 0 }}>
-        <Website url={getPropText(item, list === "tokens" ? "Website" : "UI/Website Link")} />
+        <Website
+          url={getPropText(
+            item,
+            list === 'tokens' ? 'Website' : 'UI/Website Link',
+          )}
+        />
       </div>
     </>
   )
 }
 
 /** One entry per row: what it is, where it is, and what is happening to it. */
-export const EntryTable: React.FC<{ items: GraphItem[]; list: ListKey; period: number | null }> = ({
-  items,
-  list,
-  period,
-}) => (
+export const EntryTable: React.FC<{
+  items: GraphItem[]
+  list: ListKey
+  period: number | null
+}> = ({ items, list, period }) => (
   <div role="table" aria-label="Entries">
     <div role="rowgroup">
       <Headings $list={list} role="row">
@@ -392,7 +422,10 @@ const Bars = styled(Lines)`
 `
 
 /** The table while it loads, in the shape it will have. */
-export const LoadingTable: React.FC<{ list: ListKey; rows: number }> = ({ list, rows }) => (
+export const LoadingTable: React.FC<{ list: ListKey; rows: number }> = ({
+  list,
+  rows,
+}) => (
   <div aria-hidden="true">
     <Headings $list={list}>
       {COLUMNS[list].headings.map((heading) => (
@@ -403,17 +436,25 @@ export const LoadingTable: React.FC<{ list: ListKey; rows: number }> = ({ list, 
       <Row key={row} $list={list}>
         <Main>
           {list === 'tags-queries' ? null : (
-            <Placeholder $width={list === 'cdn' ? '68px' : '40px'} $height={list === 'cdn' ? 44 : 40} $radius={10} />
+            <Placeholder
+              $width={list === 'cdn' ? '68px' : '40px'}
+              $height={list === 'cdn' ? 44 : 40}
+              $radius={10}
+            />
           )}
           <Bars style={{ flex: 1 }}>
             <Placeholder $width={`${40 + ((row * 17) % 30)}%`} />
-            {list === 'cdn' ? null : <Placeholder $width={`${20 + ((row * 11) % 20)}%`} $height={11} />}
+            {list === 'cdn' ? null : (
+              <Placeholder $width={`${20 + ((row * 11) % 20)}%`} $height={11} />
+            )}
           </Bars>
         </Main>
         {COLUMNS[list].headings.slice(1).map((heading) => (
           <Bars key={heading}>
             <Placeholder $width="62%" />
-            {heading === 'Website' || heading === 'Network' || heading === 'Commit' ? null : (
+            {heading === 'Website' ||
+            heading === 'Network' ||
+            heading === 'Commit' ? null : (
               <Placeholder $width="80%" $height={11} />
             )}
           </Bars>

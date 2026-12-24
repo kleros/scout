@@ -11,7 +11,8 @@ import {
 export const PENDING_STATUSES = ['RegistrationRequested', 'ClearingRequested']
 export const RESOLVED_STATUSES = ['Registered', 'Absent']
 
-const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((value) => b.includes(value))
+const sameSet = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((value) => b.includes(value))
 
 /**
  * How many groups of the Filters dialog narrow one profile tab, for the count on the Filters
@@ -19,12 +20,18 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
  * date and the networks. A group that cannot change the tab's list is not counted.
  */
 export const countProfileFilters = (
-  filters: Pick<FilterState, 'status' | 'disputed' | 'hasEverBeenDisputed' | 'dateRange' | 'chainFilters'>,
+  filters: Pick<
+    FilterState,
+    'status' | 'disputed' | 'hasEverBeenDisputed' | 'dateRange' | 'chainFilters'
+  >,
   tabStatuses?: string[],
 ): number =>
   [
-    !!tabStatuses && !tabStatuses.every((status) => filters.status.includes(status)),
-    !!tabStatuses && (!sameSet(filters.disputed, ['true', 'false']) || filters.hasEverBeenDisputed),
+    !!tabStatuses &&
+      !tabStatuses.every((status) => filters.status.includes(status)),
+    !!tabStatuses &&
+      (!sameSet(filters.disputed, ['true', 'false']) ||
+        filters.hasEverBeenDisputed),
     filters.dateRange !== 'all',
     !sameSet(filters.chainFilters, ALL_NETWORK_FILTERS),
   ].filter(Boolean).length
@@ -47,7 +54,11 @@ export const fetchAllRows = async <T = any>(
 ): Promise<{ rows: T[]; capped: boolean }> => {
   const rows: T[] = []
   for (let skip = 0; skip < MAX_ROWS; skip += INDEXER_ROW_LIMIT) {
-    const { data } = await fetchSubgraph(query, { ...variables, first: INDEXER_ROW_LIMIT, skip })
+    const { data } = await fetchSubgraph(query, {
+      ...variables,
+      first: INDEXER_ROW_LIMIT,
+      skip,
+    })
     const page: T[] = data?.litems ?? []
     rows.push(...page)
     if (page.length < INDEXER_ROW_LIMIT) return { rows, capped: false }
@@ -66,7 +77,10 @@ export const uniqueById = <T extends { id: string }>(rows: T[]): T[] => {
 }
 
 /** Filters items by chain based on key0 prefix matching. */
-export const filterItemsByChain = (items: any[], chainFilters: string[]): any[] => {
+export const filterItemsByChain = (
+  items: any[],
+  chainFilters: string[],
+): any[] => {
   if (chainFilters.length === 0) return items
 
   const selectedChainIds = chainFilters.filter((id) => id !== 'unknown')
@@ -91,7 +105,9 @@ export const filterItemsByChain = (items: any[], chainFilters: string[]): any[] 
     const key0 = item?.key0?.toLowerCase() || ''
     const matchesSelectedChain =
       selectedPrefixes.length > 0
-        ? selectedPrefixes.some((prefix) => key0.startsWith(prefix.toLowerCase()))
+        ? selectedPrefixes.some((prefix) =>
+            key0.startsWith(prefix.toLowerCase()),
+          )
         : false
 
     const isUnknownChain = !knownPrefixes.some((prefix) =>
@@ -113,7 +129,10 @@ export const filterItemsByDateRange = (
   customDateTo?: string | null,
 ): any[] => {
   if (dateRange === 'custom') {
-    const { fromTs, toTs } = getCustomDateTimestamps(customDateFrom ?? null, customDateTo ?? null)
+    const { fromTs, toTs } = getCustomDateTimestamps(
+      customDateFrom ?? null,
+      customDateTo ?? null,
+    )
     if (fromTs <= 0 && toTs <= 0) return items
     return items.filter((item: any) => {
       const ts = parseInt(item.latestRequestSubmissionTime, 10)
@@ -133,7 +152,10 @@ export const filterItemsByDateRange = (
 }
 
 /** Filters items by text search across props, keys, and basic fields. */
-export const filterItemsBySearchTerm = (items: any[], searchTerm: string): any[] => {
+export const filterItemsBySearchTerm = (
+  items: any[],
+  searchTerm: string,
+): any[] => {
   // A pasted address often carries a space or a line break.
   const searchLower = searchTerm.trim().toLowerCase()
   if (!searchLower) return items
@@ -145,7 +167,13 @@ export const filterItemsBySearchTerm = (items: any[], searchTerm: string): any[]
         .join(' ')
         .toLowerCase() || ''
 
-    const keysText = [item?.key0, item?.key1, item?.key2, item?.key3, item?.key4]
+    const keysText = [
+      item?.key0,
+      item?.key1,
+      item?.key2,
+      item?.key3,
+      item?.key4,
+    ]
       .filter(Boolean)
       .join(' ')
       .toLowerCase()
@@ -161,10 +189,15 @@ export const filterItemsBySearchTerm = (items: any[], searchTerm: string): any[]
 }
 
 /** Newest or oldest first by the latest request's submission time; ties keep a stable order. */
-export const sortItemsBySubmissionTime = (items: any[], orderDirection: string): any[] => {
+export const sortItemsBySubmissionTime = (
+  items: any[],
+  orderDirection: string,
+): any[] => {
   const sign = orderDirection === 'asc' ? 1 : -1
   return items.slice().sort((a, b) => {
-    const difference = Number(a.latestRequestSubmissionTime || 0) - Number(b.latestRequestSubmissionTime || 0)
+    const difference =
+      Number(a.latestRequestSubmissionTime || 0) -
+      Number(b.latestRequestSubmissionTime || 0)
     if (difference !== 0) return sign * difference
     return String(a.id).localeCompare(String(b.id))
   })
@@ -187,7 +220,10 @@ export interface ProfileListFilters {
 }
 
 /** Applies a profile list's filters, search and sort (no paging). */
-export const applyProfileFilters = (items: any[], filters: ProfileListFilters): any[] => {
+export const applyProfileFilters = (
+  items: any[],
+  filters: ProfileListFilters,
+): any[] => {
   let result = items
   if (filters.statuses) {
     const statuses = filters.statuses
@@ -201,7 +237,12 @@ export const applyProfileFilters = (items: any[], filters: ProfileListFilters): 
     result = result.filter((item) => (item.everChallenged?.length ?? 0) > 0)
   }
   result = filterItemsByChain(result, filters.chainFilters)
-  result = filterItemsByDateRange(result, filters.dateRange, filters.customDateFrom, filters.customDateTo)
+  result = filterItemsByDateRange(
+    result,
+    filters.dateRange,
+    filters.customDateFrom,
+    filters.customDateTo,
+  )
   result = filterItemsBySearchTerm(result, filters.searchTerm)
   return sortItemsBySubmissionTime(result, filters.orderDirection)
 }
@@ -215,5 +256,9 @@ export const paginateItems = <T>(
   const totalPages = Math.max(1, Math.ceil(items.length / itemsPerPage))
   const current = Math.min(Math.max(1, page), totalPages)
   const start = (current - 1) * itemsPerPage
-  return { items: items.slice(start, start + itemsPerPage), page: current, totalPages }
+  return {
+    items: items.slice(start, start + itemsPerPage),
+    page: current,
+    totalPages,
+  }
 }

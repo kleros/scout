@@ -11,7 +11,12 @@ import { useAttachment } from 'hooks/useAttachment'
 import { getAddressExplorerUrl } from 'utils/chains'
 import { getChainIcon } from 'utils/chainIcons'
 import { getEntryChain, getEntryContract } from 'utils/entry'
-import { getItemThumbnailUrl, getItemThumbnailValue, getPropText, revRegistryMap } from 'utils/items'
+import {
+  getItemThumbnailUrl,
+  getItemThumbnailValue,
+  getPropText,
+  revRegistryMap,
+} from 'utils/items'
 
 const Rows = styled.dl`
   margin: 0;
@@ -144,29 +149,45 @@ const LogoShot = styled(Shot)`
 `
 
 /** A stored picture at a size that can be judged; pressing it opens the file. */
-const Picture: React.FC<{ item: any; alt: string; logo?: boolean }> = ({ item, alt, logo }) => {
+const Picture: React.FC<{ item: any; alt: string; logo?: boolean }> = ({
+  item,
+  alt,
+  logo,
+}) => {
   const openAttachment = useAttachment()
   const url = getItemThumbnailUrl(item)
   const value = getItemThumbnailValue(item)
   const image = useCheckedImage(url)
   const [broken, setBroken] = useState(false)
   if (!value) return <Quiet>None given</Quiet>
-  if (image.status === 'failed' || broken) return <ImageNotPreviewedCard url={url ?? value} width={240} height={96} />
+  if (image.status === 'failed' || broken)
+    return <ImageNotPreviewedCard url={url ?? value} width={240} height={96} />
   if (image.status === 'loading')
     return (
       <span ref={image.ref}>
-        <Placeholder $width={logo ? '146px' : '100%'} $height={logo ? 146 : 300} $radius={12} />
+        <Placeholder
+          $width={logo ? '146px' : '100%'}
+          $height={logo ? 146 : 300}
+          $radius={12}
+        />
       </span>
     )
   const Frame = logo ? LogoShot : Shot
   return (
-    <Frame type="button" aria-label={`Open the ${alt.toLowerCase()}`} onClick={() => url && openAttachment(url)}>
+    <Frame
+      type="button"
+      aria-label={`Open the ${alt.toLowerCase()}`}
+      onClick={() => url && openAttachment(url)}
+    >
       <img src={image.src} alt={alt} onError={() => setBroken(true)} />
     </Frame>
   )
 }
 
-const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+const Row: React.FC<{ label: string; children: React.ReactNode }> = ({
+  label,
+  children,
+}) => (
   <div>
     <dt>{label}</dt>
     <dd>{children}</dd>
@@ -179,12 +200,17 @@ const EntryFields: React.FC<{ item: any }> = ({ item }) => {
   const chain = getEntryChain(item)
   const contract = getEntryContract(item)
   const Icon = getChainIcon(chain?.id ?? '')
-  const explorer = chain && contract ? getAddressExplorerUrl(chain.id, contract) : undefined
+  const explorer =
+    chain && contract ? getAddressExplorerUrl(chain.id, contract) : undefined
   const text = (label: string) => getPropText(item, label)
   const site = (label: string, url: string) => (
-    <Row label={label}>{url ? <Site url={url}>{url}</Site> : <Quiet>None given</Quiet>}</Row>
+    <Row label={label}>
+      {url ? <Site url={url}>{url}</Site> : <Quiet>None given</Quiet>}
+    </Row>
   )
-  const plain = (label: string, value: string) => <Row label={label}>{value || <Quiet>None given</Quiet>}</Row>
+  const plain = (label: string, value: string) => (
+    <Row label={label}>{value || <Quiet>None given</Quiet>}</Row>
+  )
 
   const repository = text('Github Repository URL')
   const commit = text('Commit hash')
@@ -198,7 +224,9 @@ const EntryFields: React.FC<{ item: any }> = ({ item }) => {
               <Mono>{contract}</Mono>
             </Whole>
             <Links>
-              <Link to={`/address/${contract}`}>Everything about this address</Link>
+              <Link to={`/address/${contract}`}>
+                Everything about this address
+              </Link>
               {explorer ? (
                 <a href={explorer} target="_blank" rel="noopener noreferrer">
                   Block explorer
@@ -254,7 +282,9 @@ const EntryFields: React.FC<{ item: any }> = ({ item }) => {
                   </Whole>
                   {repository ? (
                     <Links>
-                      <SafeLink url={`${repository.replace(/\.git$/, '')}/commit/${commit}`}>
+                      <SafeLink
+                        url={`${repository.replace(/\.git$/, '')}/commit/${commit}`}
+                      >
                         Read the code at this commit
                       </SafeLink>
                     </Links>

@@ -1,32 +1,36 @@
-import React, { useCallback, useEffect, useState } from "react";
-import styled from "styled-components";
-import { useLocation } from "react-router-dom";
-import { useAccount } from "wagmi";
+import React, { useCallback, useEffect, useState } from 'react'
+import styled from 'styled-components'
+import { useLocation } from 'react-router-dom'
+import { useAccount } from 'wagmi'
 
-import SearchIcon from "svgs/icons/search.svg";
-import HelpIcon from "svgs/menu-icons/help.svg";
-import NotificationsIcon from "svgs/menu-icons/notifications.svg";
-import SettingsIcon from "svgs/menu-icons/settings.svg";
+import SearchIcon from 'svgs/icons/search.svg'
+import HelpIcon from 'svgs/menu-icons/help.svg'
+import NotificationsIcon from 'svgs/menu-icons/notifications.svg'
+import SettingsIcon from 'svgs/menu-icons/settings.svg'
 
-import ConnectWallet from "components/ConnectWallet";
-import AccountDisplay from "components/ConnectWallet/AccountDisplay";
-import OverlayPortal from "components/OverlayPortal";
-import { useSearch } from "components/Search";
-import { DEFAULT_CHAIN } from "consts/chains";
-import { NOTIFY_ENABLED } from "consts/notify";
-import { useLockOverlayScroll } from "hooks/useLockOverlayScroll";
-import { useNotificationsInbox, useNotifyConfig, useNotifyProfile } from "hooks/useNotifications";
-import { BREAKPOINT_HEADER_DESKTOP } from "styles/landscapeStyle";
+import ConnectWallet from 'components/ConnectWallet'
+import AccountDisplay from 'components/ConnectWallet/AccountDisplay'
+import OverlayPortal from 'components/OverlayPortal'
+import { useSearch } from 'components/Search'
+import { DEFAULT_CHAIN } from 'consts/chains'
+import { NOTIFY_ENABLED } from 'consts/notify'
+import { useLockOverlayScroll } from 'hooks/useLockOverlayScroll'
+import {
+  useNotificationsInbox,
+  useNotifyConfig,
+  useNotifyProfile,
+} from 'hooks/useNotifications'
+import { BREAKPOINT_HEADER_DESKTOP } from 'styles/landscapeStyle'
 
-import HeaderMenu from "./HeaderMenu";
-import HeaderNav from "./HeaderNav";
-import IconButton from "./IconButton";
-import Logo from "./Logo";
-import Help from "./panels/Help";
-import NotificationsPanel from "./panels/NotificationsPanel";
-import Settings from "./panels/Settings";
+import HeaderMenu from './HeaderMenu'
+import HeaderNav from './HeaderNav'
+import IconButton from './IconButton'
+import Logo from './Logo'
+import Help from './panels/Help'
+import NotificationsPanel from './panels/NotificationsPanel'
+import Settings from './panels/Settings'
 
-const WIDE = `@media (min-width: ${BREAKPOINT_HEADER_DESKTOP}px)`;
+const WIDE = `@media (min-width: ${BREAKPOINT_HEADER_DESKTOP}px)`
 
 // z-index 40: above page content (form fields use up to 10 and 100 inside their own z-index 1 context),
 // below the dimmed overlays and modals (portalled to body at 9999, ModalComponents at 50, confirmation at 1000).
@@ -35,12 +39,13 @@ const Bar = styled.header<{ $isScrolled: boolean }>`
   z-index: 40;
   top: 0;
   width: 100%;
-  border-bottom: 1px solid ${({ $isScrolled }) => ($isScrolled ? "var(--line)" : "transparent")};
+  border-bottom: 1px solid
+    ${({ $isScrolled }) => ($isScrolled ? 'var(--line)' : 'transparent')};
   transition: border-color 0.18s var(--ease);
 
   /* The glass is a layer of its own, so nothing in the bar is positioned against it. */
   &::before {
-    content: "";
+    content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
@@ -57,7 +62,7 @@ const Bar = styled.header<{ $isScrolled: boolean }>`
   button {
     scroll-margin-top: -80px;
   }
-`;
+`
 
 const Row = styled.div`
   display: flex;
@@ -67,13 +72,13 @@ const Row = styled.div`
   max-width: var(--page-width);
   margin: 0 auto;
   padding: 0 var(--page-padding);
-`;
+`
 
 const Start = styled.div`
   display: flex;
   flex: 1;
   min-width: 0;
-`;
+`
 
 const Middle = styled.div`
   display: none;
@@ -81,7 +86,7 @@ const Middle = styled.div`
   ${WIDE} {
     display: block;
   }
-`;
+`
 
 const End = styled.div`
   display: flex;
@@ -90,7 +95,7 @@ const End = styled.div`
   justify-content: flex-end;
   gap: 4px;
   min-width: max-content;
-`;
+`
 
 /* Search and the menu button stand in for the navigation pill where it does not fit. */
 const Narrow = styled.span`
@@ -99,7 +104,7 @@ const Narrow = styled.span`
   ${WIDE} {
     display: none;
   }
-`;
+`
 
 const Wide = styled.span`
   display: none;
@@ -107,13 +112,13 @@ const Wide = styled.span`
   ${WIDE} {
     display: contents;
   }
-`;
+`
 
 const Wallet = styled.div`
   display: flex;
   align-items: center;
   margin: 0 4px;
-`;
+`
 
 /** The account chip opens the wallet panel. */
 const AccountButton = styled.button`
@@ -124,7 +129,7 @@ const AccountButton = styled.button`
   background: none;
   color: inherit;
   cursor: pointer;
-`;
+`
 
 const Unread = styled.span`
   position: absolute;
@@ -141,55 +146,75 @@ const Unread = styled.span`
   line-height: 16px;
   text-align: center;
   pointer-events: none;
-`;
+`
 
 const PanelLayer = styled.div`
   position: fixed;
   inset: 0;
   background: rgba(4, 4, 9, 0.4);
-`;
+`
 
 /** The bell, with the unread count; absent where the notification service is not available. */
-const NotificationsButton: React.FC<{ isOpen: boolean; onOpen: () => void }> = ({ isOpen, onOpen }) => {
-  const config = useNotifyConfig();
-  const profile = useNotifyProfile();
-  const inbox = useNotificationsInbox(profile.data?.signedIn ? profile.data.address : undefined);
-  if (!config.isSuccess) return null;
-  const unread = inbox.data?.unread ?? profile.data?.unread ?? 0;
-  const label = unread > 0 ? `Notifications (${unread} unread)` : "Notifications";
+const NotificationsButton: React.FC<{
+  isOpen: boolean
+  onOpen: () => void
+}> = ({ isOpen, onOpen }) => {
+  const config = useNotifyConfig()
+  const profile = useNotifyProfile()
+  const inbox = useNotificationsInbox(
+    profile.data?.signedIn ? profile.data.address : undefined,
+  )
+  if (!config.isSuccess) return null
+  const unread = inbox.data?.unread ?? profile.data?.unread ?? 0
+  const label =
+    unread > 0 ? `Notifications (${unread} unread)` : 'Notifications'
   return (
-    <IconButton aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={isOpen} onClick={onOpen}>
+    <IconButton
+      aria-label={label}
+      title={label}
+      aria-haspopup="dialog"
+      aria-expanded={isOpen}
+      onClick={onOpen}
+    >
       <NotificationsIcon aria-hidden="true" focusable="false" />
-      {unread > 0 ? <Unread aria-hidden="true">{unread > 99 ? "99+" : unread}</Unread> : null}
+      {unread > 0 ? (
+        <Unread aria-hidden="true">{unread > 99 ? '99+' : unread}</Unread>
+      ) : null}
     </IconButton>
-  );
-};
+  )
+}
 
-type OpenPanel = "help" | "notifications" | "account" | "notification-settings" | null;
+type OpenPanel =
+  | 'help'
+  | 'notifications'
+  | 'account'
+  | 'notification-settings'
+  | null
 
 const Header: React.FC = () => {
-  const { hash } = useLocation();
-  const { isConnected, chainId } = useAccount();
-  const openSearch = useSearch();
-  const [panel, setPanel] = useState<OpenPanel>(null);
-  const [isScrolled, setIsScrolled] = useState(false);
-  const close = useCallback(() => setPanel(null), []);
-  const isSettingsOpen = panel === "account" || panel === "notification-settings";
-  const isOnGnosis = chainId === DEFAULT_CHAIN;
+  const { hash } = useLocation()
+  const { isConnected, chainId } = useAccount()
+  const openSearch = useSearch()
+  const [panel, setPanel] = useState<OpenPanel>(null)
+  const [isScrolled, setIsScrolled] = useState(false)
+  const close = useCallback(() => setPanel(null), [])
+  const isSettingsOpen =
+    panel === 'account' || panel === 'notification-settings'
+  const isOnGnosis = chainId === DEFAULT_CHAIN
 
-  useLockOverlayScroll(panel !== null);
+  useLockOverlayScroll(panel !== null)
 
   // Links to "#notifications" (in emails, on the profile) open the notification settings.
   useEffect(() => {
-    if (hash.includes("#notifications")) setPanel("notification-settings");
-  }, [hash]);
+    if (hash.includes('#notifications')) setPanel('notification-settings')
+  }, [hash])
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 4);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    const onScroll = () => setIsScrolled(window.scrollY > 4)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   return (
     <Bar $isScrolled={isScrolled}>
@@ -202,7 +227,11 @@ const Header: React.FC = () => {
         </Middle>
         <End>
           <Narrow>
-            <IconButton aria-label="Search" aria-haspopup="dialog" onClick={() => openSearch()}>
+            <IconButton
+              aria-label="Search"
+              aria-haspopup="dialog"
+              onClick={() => openSearch()}
+            >
               <SearchIcon aria-hidden="true" focusable="false" />
             </IconButton>
           </Narrow>
@@ -212,7 +241,7 @@ const Header: React.FC = () => {
                 type="button"
                 aria-haspopup="dialog"
                 aria-expanded={isSettingsOpen}
-                onClick={() => setPanel("account")}
+                onClick={() => setPanel('account')}
               >
                 <span className="visually-hidden">Account </span>
                 <AccountDisplay />
@@ -228,52 +257,55 @@ const Header: React.FC = () => {
               title="Account and settings"
               aria-haspopup="dialog"
               aria-expanded={isSettingsOpen}
-              onClick={() => setPanel("account")}
+              onClick={() => setPanel('account')}
             >
               <SettingsIcon aria-hidden="true" focusable="false" />
             </IconButton>
           ) : null}
           {NOTIFY_ENABLED ? (
-            <NotificationsButton isOpen={panel === "notifications"} onOpen={() => setPanel("notifications")} />
+            <NotificationsButton
+              isOpen={panel === 'notifications'}
+              onOpen={() => setPanel('notifications')}
+            />
           ) : null}
           <Wide>
             <IconButton
               aria-label="Help"
               title="Help"
               aria-haspopup="dialog"
-              aria-expanded={panel === "help"}
-              onClick={() => setPanel("help")}
+              aria-expanded={panel === 'help'}
+              onClick={() => setPanel('help')}
             >
               <HelpIcon aria-hidden="true" focusable="false" />
             </IconButton>
           </Wide>
           <Narrow>
-            <HeaderMenu onHelp={() => setPanel("help")} />
+            <HeaderMenu onHelp={() => setPanel('help')} />
           </Narrow>
         </End>
       </Row>
       {panel ? (
         <OverlayPortal>
           <PanelLayer>
-            {panel === "help" ? <Help toggleIsHelpOpen={close} /> : null}
-            {panel === "notifications" ? (
+            {panel === 'help' ? <Help toggleIsHelpOpen={close} /> : null}
+            {panel === 'notifications' ? (
               <NotificationsPanel
                 toggleIsNotificationsOpen={close}
-                openSettings={() => setPanel("notification-settings")}
+                openSettings={() => setPanel('notification-settings')}
               />
             ) : null}
             {isSettingsOpen ? (
               <Settings
                 key={panel}
                 toggleIsSettingsOpen={close}
-                initialTab={panel === "notification-settings" ? 1 : 0}
+                initialTab={panel === 'notification-settings' ? 1 : 0}
               />
             ) : null}
           </PanelLayer>
         </OverlayPortal>
       ) : null}
     </Bar>
-  );
-};
+  )
+}
 
-export default Header;
+export default Header

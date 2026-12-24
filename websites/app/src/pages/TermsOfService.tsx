@@ -1,51 +1,45 @@
 import React from 'react'
 import styled from 'styled-components'
-import { responsiveSize } from 'styles/responsiveSize'
-import { MAX_WIDTH_LANDSCAPE } from 'styles/landscapeStyle'
 import { tosTitle, tosIntro, tosSections } from 'shared/tosContent'
 import { useDocumentTitle } from 'hooks/useDocumentTitle'
 
 const Container = styled.div`
-  display: flex;
-  flex-direction: column;
   width: 100%;
-  max-width: ${MAX_WIDTH_LANDSCAPE};
+  max-width: var(--page-width);
   margin: 0 auto;
-  padding: ${responsiveSize(32, 64)} ${responsiveSize(16, 48)};
-  color: ${({ theme }) => theme.primaryText};
-  font-family: var(--font-sans);
-  line-height: 1.7;
+  padding: clamp(24px, 4vw, 48px) var(--page-padding) 96px;
 `
 
 const Title = styled.h1`
-  font-size: ${responsiveSize(24, 36)};
-  font-weight: 700;
-  margin-bottom: 8px;
+  margin: 0 0 20px;
+  font-size: clamp(32px, 4vw, 48px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
 `
 
 const SectionTitle = styled.h2`
-  font-size: ${responsiveSize(18, 22)};
-  font-weight: 600;
-  margin-top: 32px;
-  margin-bottom: 12px;
+  margin: 40px 0 12px;
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.01em;
 `
 
 const Paragraph = styled.p`
   /* About 80 characters a line: long lines are hard to follow back to their start. */
-  max-width: 60ch;
+  max-width: 68ch;
+  margin: 0 0 16px;
+  color: var(--muted);
   font-size: 15px;
-  margin-bottom: 16px;
-  color: ${({ theme }) => theme.secondaryText};
+  line-height: 25px;
 `
 
-// Bullets and the paragraph colour, as on the landing site (a reset removes the bullets and the
-// global list style makes items white).
 const List = styled.ul`
-  max-width: 60ch;
-  margin: 0 0 16px 24px;
+  max-width: 68ch;
+  margin: 0 0 16px 20px;
   padding: 0;
+  color: var(--muted);
   font-size: 15px;
-  color: ${({ theme }) => theme.secondaryText};
+  line-height: 25px;
   list-style: disc outside;
 
   li {
@@ -75,7 +69,7 @@ const TermsOfService: React.FC = () => {
                   <li key={j}>{item}</li>
                 ))}
               </List>
-            )
+            ),
           )}
         </React.Fragment>
       ))}

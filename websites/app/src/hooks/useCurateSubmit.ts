@@ -102,7 +102,8 @@ export const useCurateSubmit = ({
 
     setIsLocalLoading(true)
     const uploads = Object.entries(files ?? {})
-    const uploadingMessage = (name: string) => `Uploading the ${name} to IPFS...`
+    const uploadingMessage = (name: string) =>
+      `Uploading the ${name} to IPFS...`
     // One toast follows the whole submission: the uploads, then the transaction (wrapWithToast
     // continues it), so a declined transaction closes it quietly and nothing piles up.
     const toastId = progressToast.start(

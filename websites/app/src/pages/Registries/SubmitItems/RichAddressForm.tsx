@@ -1,7 +1,7 @@
 import React, { SetStateAction, Dispatch } from 'react'
 import styled, { useTheme } from 'styled-components'
 import Select, { components } from 'react-select'
-import { chains } from 'utils/chains'
+import { chains, getChainName } from 'utils/chains'
 import { getChainIcon } from 'utils/chainIcons'
 import { StyledWholeField, FieldLabel, textFieldStyles } from './index'
 
@@ -41,7 +41,7 @@ const networkOptions = chains
   .filter((chain) => !chain.deprecated)
   .map((chain) => ({
     value: `${chain.namespace}:${chain.id}`,
-    label: chain.name,
+    label: getChainName(chain.id) ?? chain.name,
     chainId: chain.id,
   }));
 

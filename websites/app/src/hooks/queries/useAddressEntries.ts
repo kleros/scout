@@ -64,10 +64,17 @@ export const useAddressEntries = (address: string | undefined) =>
     enabled: !!address,
     staleTime: 30_000,
     queryFn: async (): Promise<GraphItem[]> => {
-      const { litems } = await indexerRequest<{ litems: GraphItem[] }>(ADDRESS_ENTRIES_QUERY, {
-        registries: [registryMap.tokens, registryMap.cdn, registryMap['single-tags']],
-        address: `%:${address}`,
-      })
+      const { litems } = await indexerRequest<{ litems: GraphItem[] }>(
+        ADDRESS_ENTRIES_QUERY,
+        {
+          registries: [
+            registryMap.tokens,
+            registryMap.cdn,
+            registryMap['single-tags'],
+          ],
+          address: `%:${address}`,
+        },
+      )
       return fetchItemPropsFromIpfs(litems, KLEROS_CDN_BASE)
     },
   })

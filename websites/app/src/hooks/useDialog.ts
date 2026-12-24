@@ -53,7 +53,11 @@ interface UseDialogOptions {
 export const useDialog = <T extends HTMLElement = HTMLDivElement>(
   open: boolean,
   onClose: () => void,
-  { initialFocus, closeOnEscape = true, restoreFocus = true }: UseDialogOptions = {},
+  {
+    initialFocus,
+    closeOnEscape = true,
+    restoreFocus = true,
+  }: UseDialogOptions = {},
 ) => {
   const ref = useRef<T>(null)
   const onCloseRef = useRef(onClose)
@@ -77,7 +81,8 @@ export const useDialog = <T extends HTMLElement = HTMLDivElement>(
     const onKeyDown = (event: KeyboardEvent) => {
       const node = ref.current
       if (!node || event.defaultPrevented) return
-      if (openDialogs[openDialogs.length - 1] !== token || !focusIsOurs(node)) return
+      if (openDialogs[openDialogs.length - 1] !== token || !focusIsOurs(node))
+        return
 
       if (event.key === 'Escape' && closeOnEscape) {
         event.preventDefault()
@@ -112,7 +117,11 @@ export const useDialog = <T extends HTMLElement = HTMLDivElement>(
       document.removeEventListener('keydown', onKeyDown)
       const index = openDialogs.indexOf(token)
       if (index !== -1) openDialogs.splice(index, 1)
-      if (restoreFocus && previouslyFocused && document.contains(previouslyFocused)) {
+      if (
+        restoreFocus &&
+        previouslyFocused &&
+        document.contains(previouslyFocused)
+      ) {
         previouslyFocused.focus({ preventScroll: true })
       }
     }

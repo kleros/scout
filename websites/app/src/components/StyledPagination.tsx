@@ -28,8 +28,8 @@ const pageButtonStyles = css<{ selected?: boolean }>`
   font-family: var(--font-sans);
   min-width: 40px;
   min-height: 40px;
-  border-radius: 8px;
-  font-weight: 600;
+  border-radius: 20px;
+  font-weight: 500;
   font-size: 14px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -42,7 +42,7 @@ const pageButtonStyles = css<{ selected?: boolean }>`
     selected &&
     `
     background: ${theme.activeBackground};
-    border-color: ${theme.primaryText};
+    border-color: ${theme.borderHover};
   `}
 
   &:hover:not(:disabled):not([aria-current="page"]) {

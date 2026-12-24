@@ -153,9 +153,7 @@ export const singleLineTextAreaProps = (setValue: (value: string) => void) => ({
 
 /** Attributes that tie an input to its error message, for assistive technology. */
 export const describeIssue = (errorId: string, hasIssue: boolean) =>
-  hasIssue
-    ? { 'aria-invalid': true as const, 'aria-describedby': errorId }
-    : {}
+  hasIssue ? { 'aria-invalid': true as const, 'aria-describedby': errorId } : {}
 
 export const ErrorMessage = styled.div.attrs({ role: 'alert' })`
   color: ${({ theme }) => theme.error};

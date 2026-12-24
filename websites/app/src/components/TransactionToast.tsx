@@ -25,7 +25,10 @@ interface TransactionToastProps {
 }
 
 /** Toast body for a transaction: what is happening, and a link to it on the block explorer. */
-export const TransactionToast: React.FC<TransactionToastProps> = ({ message, explorerUrl }) => (
+export const TransactionToast: React.FC<TransactionToastProps> = ({
+  message,
+  explorerUrl,
+}) => (
   <div>
     <Message>{message}</Message>
     {explorerUrl ? (

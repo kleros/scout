@@ -80,12 +80,20 @@ const fetchCuratorsCount = async (): Promise<number | null> => {
         const data = await response.json()
         if (Array.isArray(data) && data.length > 0) {
           const firstRow = data[0]
-          const value = firstRow.count ?? firstRow.Count ?? firstRow.curators ?? firstRow.Curators ?? Object.values(firstRow)[0]
-          const parsed = typeof value === 'number' ? value : parseInt(String(value), 10)
+          const value =
+            firstRow.count ??
+            firstRow.Count ??
+            firstRow.curators ??
+            firstRow.Curators ??
+            Object.values(firstRow)[0]
+          const parsed =
+            typeof value === 'number' ? value : parseInt(String(value), 10)
           if (!isNaN(parsed) && parsed > 0) return parsed
         }
       }
-    } catch { /* fall through to subgraph */ }
+    } catch {
+      /* fall through to subgraph */
+    }
   }
 
   // Fallback: count unique requesters + challengers from Curate subgraph
@@ -123,7 +131,7 @@ const fetchCuratorsCount = async (): Promise<number | null> => {
       const items = result.data.LItem || []
 
       for (const item of items) {
-        for (const req of (item.requests || [])) {
+        for (const req of item.requests || []) {
           if (req.requester) uniqueAddresses.add(req.requester.toLowerCase())
           if (req.challenger) uniqueAddresses.add(req.challenger.toLowerCase())
         }
@@ -221,10 +229,13 @@ const getRecentItemsQuery = (sinceSeconds: number, offset: number) => gql`
 
 /** Counts per UTC day, oldest first, for the WINDOW_DAYS days ending today (UTC). */
 const bucketByUtcDay = (items: ItemData[], now: number): ScoutStats['days'] => {
-  const windowStart = Math.floor(now / DAY_MS) * DAY_MS - (WINDOW_DAYS - 1) * DAY_MS
+  const windowStart =
+    Math.floor(now / DAY_MS) * DAY_MS - (WINDOW_DAYS - 1) * DAY_MS
   const counts = new Array<number>(WINDOW_DAYS).fill(0)
   for (const item of items) {
-    const index = Math.floor((Number(item.latestRequestSubmissionTime) * 1000 - windowStart) / DAY_MS)
+    const index = Math.floor(
+      (Number(item.latestRequestSubmissionTime) * 1000 - windowStart) / DAY_MS,
+    )
     if (index >= 0 && index < WINDOW_DAYS) counts[index] += 1
   }
   return counts.map((submissions, index) => ({
@@ -243,7 +254,8 @@ const rankNetworks = (items: ItemData[]): ScoutStats['networks'] => {
     const rawId = getChainId(item)
     if (!rawId) continue
     const chainId = CHAIN_ALIASES[rawId] ?? rawId
-    if (KNOWN_CHAIN_IDS.has(chainId)) counts.set(chainId, (counts.get(chainId) ?? 0) + 1)
+    if (KNOWN_CHAIN_IDS.has(chainId))
+      counts.set(chainId, (counts.get(chainId) ?? 0) + 1)
   }
   return Array.from(counts, ([chainId, count]) => ({ chainId, count }))
     .sort((a, b) => b.count - a.count)
@@ -254,7 +266,10 @@ const rankNetworks = (items: ItemData[]): ScoutStats['networks'] => {
 // and 30 days are about 1,100 items today: two pages per round cover them in one request.
 const PAGES_PER_ROUND = 2
 
-const fetchRecentItems = async (graphqlBatcher: any, sinceSeconds: number): Promise<ItemData[]> => {
+const fetchRecentItems = async (
+  graphqlBatcher: any,
+  sinceSeconds: number,
+): Promise<ItemData[]> => {
   const items: ItemData[] = []
   for (let first = 0; first < MAX_PAGES; first += PAGES_PER_ROUND) {
     const pages = (await Promise.all(
@@ -281,7 +296,9 @@ const fetchScoutStats = async (graphqlBatcher: any): Promise<ScoutStats> => {
   // (and is retried) rather than showing zeros. People and ruled cases come from other services and are
   // shown as unavailable on their own when those fail.
   const [registriesResult, items, curators, ruledCases] = await Promise.all([
-    graphqlBatcher.request('stats-registries', REGISTRIES_QUERY, { registries: REGISTRY_ADDRESSES }) as Promise<{
+    graphqlBatcher.request('stats-registries', REGISTRIES_QUERY, {
+      registries: REGISTRY_ADDRESSES,
+    }) as Promise<{
       lregistries?: RegistryData[]
     }>,
     fetchRecentItems(graphqlBatcher, sinceSeconds),
@@ -290,9 +307,18 @@ const fetchScoutStats = async (graphqlBatcher: any): Promise<ScoutStats> => {
   ])
 
   const registries = registriesResult?.lregistries ?? []
-  if (registries.length === 0) throw new Error('The registry statistics did not load.')
+  if (registries.length === 0)
+    throw new Error('The registry statistics did not load.')
   const sum = (...fields: Array<keyof RegistryData>) =>
-    registries.reduce((total, registry) => total + fields.reduce((part, field) => part + (Number(registry[field]) || 0), 0), 0)
+    registries.reduce(
+      (total, registry) =>
+        total +
+        fields.reduce(
+          (part, field) => part + (Number(registry[field]) || 0),
+          0,
+        ),
+      0,
+    )
 
   return {
     registered: sum('numberOfRegistered'),

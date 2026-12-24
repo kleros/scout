@@ -1,16 +1,15 @@
 import React, { useEffect, useId, useMemo, useRef } from 'react'
-import styled, { css } from 'styled-components'
-import { landscapeStyle } from 'styles/landscapeStyle'
+import styled from 'styled-components'
 import { formatEther } from 'ethers'
 import humanizeDuration from 'humanize-duration'
-import Skeleton from 'react-loading-skeleton'
 import { FocusedRegistry } from 'utils/itemCounts'
 import { GNOSIS_CHAIN_ID, getAddressExplorerUrl } from 'utils/chains'
 import { useItemCountsQuery } from 'hooks/queries'
 import { useFocusOutside } from 'hooks/useFocusOutside'
 import { useLockOverlayScroll } from 'hooks/useLockOverlayScroll'
 import { useDialog } from 'hooks/useDialog'
-import BaseTooltip from 'components/Tooltip'
+import { Placeholder } from 'components/Page'
+import { shortAddress } from 'utils/entry'
 import ErrorState from 'components/ErrorState'
 import { ModalButton } from 'components/ModalButtons'
 import {
@@ -23,64 +22,71 @@ import {
   FooterButtons,
 } from 'components/ModalComponents'
 
-const ParamsGrid = styled.div`
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px 32px;
+const Group = styled.section`
+  h3 {
+    margin: 0 0 4px;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 24px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
 
-  ${landscapeStyle(
-    () => css`
-      grid-template-columns: 1fr 1fr;
-    `
-  )}
-`
+  dl {
+    margin: 0;
+  }
 
-const ParamItem = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-`
+  dl > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 24px;
+    padding: 11px 0;
+    border-top: 1px solid var(--line);
+    font-size: 14.5px;
+    line-height: 21px;
+  }
 
-const ParamLabel = styled.span`
-  font-size: 12px;
-  color: ${({ theme }) => theme.secondaryText};
-`
+  dt small {
+    display: block;
+    max-width: 58ch;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 19px;
+  }
 
-const ParamValue = styled.span`
-  font-size: 14px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.primaryText};
-`
+  dd {
+    margin: 0;
+    font-weight: 500;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
 
-const ParamLink = styled.a`
-  font-size: 14px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.primaryBlue};
-  text-decoration: none;
-  transition: color 0.2s ease;
-
-  &:hover {
-    color: ${({ theme }) => theme.secondaryBlue};
-    text-decoration: underline;
+  @media (max-width: 700px) {
+    dd {
+      max-width: 40vw;
+    }
   }
 `
 
-// As wide as its label (not the whole grid cell), so the dotted underline marks the label and the
-// tooltip opens next to it instead of over the neighbouring value.
-const Tooltip = styled(BaseTooltip)`
-  align-self: flex-start;
-  border-bottom: 1px dotted ${({ theme }) => theme.secondaryText};
+/** One figure of the list, with what it means under its name: nothing to hover for. */
+const Param: React.FC<{
+  name: string
+  about: string
+  children: React.ReactNode
+}> = ({ name, about, children }) => (
+  <div>
+    <dt>
+      {name}
+      <small>{about}</small>
+    </dt>
+    <dd>{children}</dd>
+  </div>
+)
+
+const Narrow = styled(ModalWrapper)`
+  max-width: 640px;
 `
-
-const REGISTRY_DISPLAY_NAMES: Record<string, string> = {
-  tokens: 'Tokens',
-  cdn: 'Domains',
-  'single-tags': 'Address tags',
-  'tags-queries': 'Tag queries',
-}
-
-const truncateAddress = (addr: string) =>
-  `${addr.slice(0, 6)}...${addr.slice(-4)}`
 
 const formatDeposit = (base: bigint, arbitrationCost: bigint): string =>
   `${Number(formatEther(base + arbitrationCost))} xDAI`
@@ -101,8 +107,16 @@ const ParametersModal: React.FC<ParametersModalProps> = ({
   registryName,
   onClose,
 }) => {
-  const { data: countsData, isLoading, isFetching, refetch } = useItemCountsQuery()
-  const { ref: modalRef, dialogProps } = useDialog<HTMLDivElement>(true, onClose)
+  const {
+    data: countsData,
+    isLoading,
+    isFetching,
+    refetch,
+  } = useItemCountsQuery()
+  const { ref: modalRef, dialogProps } = useDialog<HTMLDivElement>(
+    true,
+    onClose,
+  )
   const titleId = useId()
 
   useFocusOutside(modalRef, onClose)
@@ -121,163 +135,175 @@ const ParametersModal: React.FC<ParametersModalProps> = ({
   const showedErrorRef = useRef(false)
   useEffect(() => {
     const node = modalRef.current
-    if (showedErrorRef.current && !showsError && node && !node.contains(document.activeElement)) {
+    if (
+      showedErrorRef.current &&
+      !showsError &&
+      node &&
+      !node.contains(document.activeElement)
+    ) {
       node.focus({ preventScroll: true })
     }
     showedErrorRef.current = showsError
   }, [showsError, modalRef])
 
-  const disputeDuration =
-    deposits?.timesPerPeriod
-      ? deposits.timesPerPeriod[0] +
-        deposits.timesPerPeriod[1] +
-        deposits.timesPerPeriod[2]
-      : 0
+  const disputeDuration = deposits?.timesPerPeriod
+    ? deposits.timesPerPeriod[0] +
+      deposits.timesPerPeriod[1] +
+      deposits.timesPerPeriod[2]
+    : 0
   const appealDuration = deposits?.timesPerPeriod?.[3] ?? 0
 
   return (
     <ModalOverlay>
-      <ModalWrapper>
+      <Narrow>
         <ModalContainer {...dialogProps} aria-labelledby={titleId}>
           <ModalHeader>
-            <ModalTitle id={titleId}>
-              List Parameters{registryName && REGISTRY_DISPLAY_NAMES[registryName]
-                ? ` - ${REGISTRY_DISPLAY_NAMES[registryName]}`
-                : ''}
-            </ModalTitle>
+            <ModalTitle id={titleId}>Deposits and times</ModalTitle>
             <CloseButton onClick={onClose}>×</CloseButton>
           </ModalHeader>
 
           {!deposits && isLoading ? (
-            <ParamsGrid aria-busy="true">
-              {Array.from({ length: 11 }).map((_, i) => (
-                <ParamItem key={i}>
-                  <Skeleton width={120} height={12} />
-                  <Skeleton width={90} height={16} />
-                </ParamItem>
-              ))}
-            </ParamsGrid>
+            <Group aria-busy="true" aria-label="Loading">
+              <dl>
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} aria-hidden="true">
+                    <dt>
+                      <Placeholder $width="140px" />
+                      <small>
+                        <Placeholder $width="78%" $height={11} />
+                      </small>
+                    </dt>
+                    <dd>
+                      <Placeholder $width="72px" />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </Group>
           ) : !deposits ? (
             // The read settled without the registry's settings (data service or chain RPC failed).
             <ErrorState
               compact
-              title="This registry's parameters did not load."
+              title="The deposits and times did not load."
               message="Gnosis Chain or the data service did not answer. Check your connection and try again."
               onRetry={() => refetch()}
               retrying={isFetching}
             />
           ) : (
-            <ParamsGrid>
-              <ParamItem>
-                <Tooltip data-tooltip="The address that controls this registry. It can change all parameters at any given time.">
-                  <ParamLabel>Governor</ParamLabel>
-                </Tooltip>
-                <ParamLink
-                  href={getAddressExplorerUrl(GNOSIS_CHAIN_ID, deposits.governor)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {truncateAddress(deposits.governor)}
-                </ParamLink>
-              </ParamItem>
-              <ParamItem>
-                <Tooltip data-tooltip="The court where disputes are resolved. If appealed, the case may jump to a higher court.">
-                  <ParamLabel>Reference Court</ParamLabel>
-                </Tooltip>
-                <ParamValue>{deposits.courtName}</ParamValue>
-              </ParamItem>
-              <ParamItem>
-                <Tooltip data-tooltip="The time required for an item to be registered. This is the window challengers have to flag your submission.">
-                  <ParamLabel>Challenge Period</ParamLabel>
-                </Tooltip>
-                <ParamValue>
-                  {formatDuration(Number(deposits.challengePeriodDuration))}
-                </ParamValue>
-              </ParamItem>
-              <ParamItem>
-                <Tooltip data-tooltip="How many jurors will be drawn in the first round. In case of appeals, the number of jurors increases per round.">
-                  <ParamLabel>Nr. of Jurors (1st Round)</ParamLabel>
-                </Tooltip>
-                <ParamValue>{deposits.numberOfJurors}</ParamValue>
-              </ParamItem>
-              <ParamItem>
-                <Tooltip data-tooltip="How long it takes to resolve the first round of a dispute (evidence + commit + vote periods).">
-                  <ParamLabel>Dispute Duration</ParamLabel>
-                </Tooltip>
-                <ParamValue>
-                  {disputeDuration > 0 ? formatDuration(disputeDuration) : '—'}
-                </ParamValue>
-              </ParamItem>
-              <ParamItem>
-                <Tooltip data-tooltip="Time available to fund an appeal after each round. The losing side must be fully funded in the first half of this period; the winning side can be funded until the end. If the jurors refuse to arbitrate, both sides have the whole period.">
-                  <ParamLabel>Appeal Duration</ParamLabel>
-                </Tooltip>
-                <ParamValue>
-                  {appealDuration > 0 ? formatDuration(appealDuration) : '—'}
-                </ParamValue>
-              </ParamItem>
-              <ParamItem>
-                <Tooltip data-tooltip="Amount required for a submission. Fully refunded if you pass the challenge period or win a dispute.">
-                  <ParamLabel>Submission Deposit</ParamLabel>
-                </Tooltip>
-                <ParamValue>
-                  {formatDeposit(
-                    deposits.submissionBaseDeposit,
-                    deposits.arbitrationCost,
-                  )}
-                </ParamValue>
-              </ParamItem>
-              <ParamItem>
-                <Tooltip data-tooltip="Deposit needed to challenge a submission. Fully refunded if the challenger wins the dispute.">
-                  <ParamLabel>Submission Challenge Deposit</ParamLabel>
-                </Tooltip>
-                <ParamValue>
-                  {formatDeposit(
-                    deposits.submissionChallengeBaseDeposit,
-                    deposits.arbitrationCost,
-                  )}
-                </ParamValue>
-              </ParamItem>
-              <ParamItem>
-                <Tooltip data-tooltip="The reward for challengers who spot incorrect entries. Increases with multiple dispute rounds.">
-                  <ParamLabel>Minimum Bounty</ParamLabel>
-                </Tooltip>
-                <ParamValue>
-                  {Number(formatEther(deposits.submissionBaseDeposit))} xDAI
-                </ParamValue>
-              </ParamItem>
-              <ParamItem>
-                <Tooltip data-tooltip="Deposit to request removal of a registered entry. Fully refunded if the challenge period passes or you win a dispute.">
-                  <ParamLabel>Removal Request Deposit</ParamLabel>
-                </Tooltip>
-                <ParamValue>
-                  {formatDeposit(
-                    deposits.removalBaseDeposit,
-                    deposits.arbitrationCost,
-                  )}
-                </ParamValue>
-              </ParamItem>
-              <ParamItem>
-                <Tooltip data-tooltip="Deposit needed to challenge a removal request. Fully refunded if the challenger wins the dispute.">
-                  <ParamLabel>Removal Challenge Deposit</ParamLabel>
-                </Tooltip>
-                <ParamValue>
-                  {formatDeposit(
-                    deposits.removalChallengeBaseDeposit,
-                    deposits.arbitrationCost,
-                  )}
-                </ParamValue>
-              </ParamItem>
-            </ParamsGrid>
+            <>
+              <Group>
+                <h3>What each step costs</h3>
+                <dl>
+                  <Param
+                    name="Submit an entry"
+                    about="Comes back when the entry is accepted."
+                  >
+                    {formatDeposit(
+                      deposits.submissionBaseDeposit,
+                      deposits.arbitrationCost,
+                    )}
+                  </Param>
+                  <Param
+                    name="Challenge a submission"
+                    about={`Comes back if the jurors agree with you, with at least ${Number(
+                      formatEther(deposits.submissionBaseDeposit),
+                    )} xDAI on top.`}
+                  >
+                    {formatDeposit(
+                      deposits.submissionChallengeBaseDeposit,
+                      deposits.arbitrationCost,
+                    )}
+                  </Param>
+                  <Param
+                    name="Ask for a removal"
+                    about="Comes back if nobody objects in time, or if the jurors agree with you."
+                  >
+                    {formatDeposit(
+                      deposits.removalBaseDeposit,
+                      deposits.arbitrationCost,
+                    )}
+                  </Param>
+                  <Param
+                    name="Challenge a removal"
+                    about="Comes back if the jurors keep the entry on the list."
+                  >
+                    {formatDeposit(
+                      deposits.removalChallengeBaseDeposit,
+                      deposits.arbitrationCost,
+                    )}
+                  </Param>
+                </dl>
+              </Group>
+              <Group>
+                <h3>How long it takes</h3>
+                <dl>
+                  <Param
+                    name="Challenge period"
+                    about="The time anybody has to challenge a request before it goes through."
+                  >
+                    {formatDuration(Number(deposits.challengePeriodDuration))}
+                  </Param>
+                  <Param
+                    name="First ruling"
+                    about="Evidence, then the jurors’ votes."
+                  >
+                    {disputeDuration > 0
+                      ? formatDuration(disputeDuration)
+                      : 'Not known'}
+                  </Param>
+                  <Param
+                    name="Appeal"
+                    about="After each ruling. The losing side has the first half to pay for an appeal, the winning side all of it."
+                  >
+                    {appealDuration > 0
+                      ? formatDuration(appealDuration)
+                      : 'Not known'}
+                  </Param>
+                </dl>
+              </Group>
+              <Group>
+                <h3>Who decides</h3>
+                <dl>
+                  <Param
+                    name="Court"
+                    about="An appeal can move the case to a higher court."
+                  >
+                    {deposits.courtName}
+                  </Param>
+                  <Param
+                    name="Jurors in the first round"
+                    about="Each appeal draws more."
+                  >
+                    {deposits.numberOfJurors}
+                  </Param>
+                  <Param
+                    name="Governor"
+                    about="The address that can change the policy and every figure here."
+                  >
+                    <a
+                      href={getAddressExplorerUrl(
+                        GNOSIS_CHAIN_ID,
+                        deposits.governor,
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={deposits.governor}
+                    >
+                      {shortAddress(deposits.governor)}
+                    </a>
+                  </Param>
+                </dl>
+              </Group>
+            </>
           )}
 
           <FooterButtons>
             <ModalButton type="button" variant="secondary" onClick={onClose}>
-              Close
+              Done
             </ModalButton>
           </FooterButtons>
         </ModalContainer>
-      </ModalWrapper>
+      </Narrow>
     </ModalOverlay>
   )
 }

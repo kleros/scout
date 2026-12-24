@@ -1,4 +1,10 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import styled from 'styled-components'
 import { Address } from 'viem'
 import { Link } from 'react-router-dom'
@@ -185,7 +191,8 @@ const linkify = (text: string): React.ReactNode[] => {
 }
 
 /** Where the reader was in the evidence list when they opened an attachment (per item, this tab only). */
-const scrollKey = (compositeItemId: string) => `evidenceScroll:${compositeItemId}`
+const scrollKey = (compositeItemId: string) =>
+  `evidenceScroll:${compositeItemId}`
 
 interface EvidenceTabProps {
   evidences: any[]
@@ -264,7 +271,10 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
     if (!saved) return
     const top = Number(saved.top)
     // Only a recent visit to an attachment counts, not one left hours ago.
-    if (!Number.isFinite(top) || Date.now() - Number(saved.at) > 30 * 60 * 1000) {
+    if (
+      !Number.isFinite(top) ||
+      Date.now() - Number(saved.at) > 30 * 60 * 1000
+    ) {
       forget()
       return
     }
@@ -282,7 +292,10 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
 
   const openFile = (attachmentUrl: string) => {
     try {
-      sessionStorage.setItem(scrollKey(compositeItemId), JSON.stringify({ top: window.scrollY, at: Date.now() }))
+      sessionStorage.setItem(
+        scrollKey(compositeItemId),
+        JSON.stringify({ top: window.scrollY, at: Date.now() }),
+      )
     } catch {
       // Storage unavailable: the reader comes back at the top, as before.
     }
@@ -298,7 +311,12 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
             : 'Evidence can be added while a request is open. This entry has none.'}
         </p>
         {hasOpenRequest && evidences.length > 0 ? (
-          <StyledButton type="button" variant="secondary" size="small" onClick={handleScrollToForm}>
+          <StyledButton
+            type="button"
+            variant="secondary"
+            size="small"
+            onClick={handleScrollToForm}
+          >
             Add evidence
           </StyledButton>
         ) : null}
@@ -316,7 +334,9 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
                   <span>
                     <Person address={evidence.party} />
                   </span>
-                  {evidence.partyRole ? <span>{evidence.partyRole}</span> : null}
+                  {evidence.partyRole ? (
+                    <span>{evidence.partyRole}</span>
+                  ) : null}
                   <span>
                     <DateLink to={`/tx/${evidence.txHash}`}>
                       {formatTimestamp(Number(evidence.timestamp), true)}
@@ -325,18 +345,26 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
                 </EvidenceMeta>
                 <EvidenceTitle>{evidence?.title || 'Untitled'}</EvidenceTitle>
                 {evidence?.description ? (
-                  <EvidenceDescription>{linkify(evidence.description)}</EvidenceDescription>
+                  <EvidenceDescription>
+                    {linkify(evidence.description)}
+                  </EvidenceDescription>
                 ) : null}
                 {file ? (
                   <EvidenceFile>
-                    <AttachmentLink type="button" onClick={() => openFile(file)}>
+                    <AttachmentLink
+                      type="button"
+                      onClick={() => openFile(file)}
+                    >
                       <AttachmentIcon aria-hidden="true" />
                       Open the attached file
                     </AttachmentLink>
                   </EvidenceFile>
                 ) : evidence?.fileURI ? (
                   <EvidenceFile>
-                    <UnverifiedLink value={evidence.fileURI} label="Attached file" />
+                    <UnverifiedLink
+                      value={evidence.fileURI}
+                      label="Attached file"
+                    />
                   </EvidenceFile>
                 ) : null}
               </Evidence>
@@ -344,7 +372,9 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
           })}
         </Panel>
       ) : null}
-      {evidences.length === 0 && !hasOpenRequest ? <Bar>Nobody submitted any.</Bar> : null}
+      {evidences.length === 0 && !hasOpenRequest ? (
+        <Bar>Nobody submitted any.</Bar>
+      ) : null}
       {hasOpenRequest ? (
         <InlineEvidenceForm
           ref={formRef}

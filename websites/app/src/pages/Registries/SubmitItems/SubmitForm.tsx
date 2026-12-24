@@ -123,13 +123,27 @@ interface Props {
   /** The form that suggests an entry to somebody else, without a deposit. */
   suggestionUrl?: string
   /** How the entry will look in the list. `empty` names what goes where nothing is written yet. */
-  preview: { title: string; empty: string; detail?: string; chainId?: string; logo?: File | null }
+  preview: {
+    title: string
+    empty: string
+    detail?: string
+    chainId?: string
+    logo?: File | null
+  }
   checks: React.ReactNode
   footer: React.ReactNode
 }
 
 /** A list's submission form: what to fill in, what the checks found, and what it costs. */
-const SubmitForm: React.FC<React.PropsWithChildren<Props>> = ({ title, lead, suggestionUrl, preview, checks, footer, children }) => {
+const SubmitForm: React.FC<React.PropsWithChildren<Props>> = ({
+  title,
+  lead,
+  suggestionUrl,
+  preview,
+  checks,
+  footer,
+  children,
+}) => {
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
   useEffect(() => {
     if (!preview.logo) {
@@ -172,11 +186,19 @@ const SubmitForm: React.FC<React.PropsWithChildren<Props>> = ({ title, lead, sug
           <SideTitle id="submit-side">Your entry</SideTitle>
           <Preview>
             <Picture aria-hidden="true">
-              {logoUrl ? <img src={logoUrl} alt="" /> : ChainIcon ? <ChainIcon /> : null}
+              {logoUrl ? (
+                <img src={logoUrl} alt="" />
+              ) : ChainIcon ? (
+                <ChainIcon />
+              ) : null}
             </Picture>
             <Words>
               <b data-empty={name ? undefined : ''}>{name || preview.empty}</b>
-              <span>{[preview.detail?.trim(), chainName].filter(Boolean).join(' · ') || 'No network yet'}</span>
+              <span>
+                {[preview.detail?.trim(), chainName]
+                  .filter(Boolean)
+                  .join(' · ') || 'No network yet'}
+              </span>
             </Words>
           </Preview>
           {footer}

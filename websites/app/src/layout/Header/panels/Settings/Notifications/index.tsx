@@ -180,7 +180,7 @@ const CATEGORIES: { key: NotifyCategory; label: string }[] = [
     label: 'Receipts: submission live, accepted, challenge filed',
   },
   { key: 'rewards', label: 'Appeal rewards paid to you' },
-  { key: 'follows', label: 'Activity on items you follow' },
+  { key: 'follows', label: 'Activity on entries you follow' },
 ]
 
 const describeError = (error: unknown) =>

@@ -14,8 +14,18 @@ import { EntryLogo, Mono } from 'components/Entry'
 import { Placeholder } from 'components/Page'
 import { useSearch } from 'components/Search'
 import { useItemsQuery } from 'hooks/queries/useItemsQuery'
-import { getEntryChain, getEntryContract, getEntryName, shortAddress } from 'utils/entry'
-import { buildItemPath, GraphItem, registryDisplayNames, revRegistryMap } from 'utils/items'
+import {
+  getEntryChain,
+  getEntryContract,
+  getEntryName,
+  shortAddress,
+} from 'utils/entry'
+import {
+  buildItemPath,
+  GraphItem,
+  registryDisplayNames,
+  revRegistryMap,
+} from 'utils/items'
 
 const Section = styled.section`
   display: grid;
@@ -74,7 +84,9 @@ const SearchField = styled.button`
   font-size: 16px;
   text-align: left;
   cursor: text;
-  transition: border-color 0.18s var(--ease), background 0.18s var(--ease);
+  transition:
+    border-color 0.18s var(--ease),
+    background 0.18s var(--ease);
 
   svg {
     flex: none;
@@ -239,7 +251,14 @@ const Caption = styled.figcaption`
 
 const SHOWN = 5
 
-const LATEST = { status: ['Registered'], disputed: ['false'], text: '', orderDirection: 'desc', page: 1, chainFilters: [] }
+const LATEST = {
+  status: ['Registered'],
+  disputed: ['false'],
+  text: '',
+  orderDirection: 'desc',
+  page: 1,
+  chainFilters: [],
+}
 
 /**
  * The latest accepted tokens and tags, taken in turns, one per address and per name: real entries,
@@ -249,14 +268,21 @@ const pickNamed = (tokens: GraphItem[], tags: GraphItem[]): GraphItem[] => {
   const seen = new Set<string>()
   const pick = (items: GraphItem[]) =>
     items.filter((item) => {
-      const keys = [getEntryName(item).title, getEntryContract(item)?.toLowerCase() ?? '']
+      const keys = [
+        getEntryName(item).title,
+        getEntryContract(item)?.toLowerCase() ?? '',
+      ]
       if (keys.some((key) => !key || seen.has(key))) return false
       keys.forEach((key) => seen.add(key))
       return true
     })
   const queues = [pick(tokens), pick(tags)]
   const picked: GraphItem[] = []
-  for (let turn = 0; picked.length < SHOWN && queues.some((queue) => queue.length > 0); turn++) {
+  for (
+    let turn = 0;
+    picked.length < SHOWN && queues.some((queue) => queue.length > 0);
+    turn++
+  ) {
     const next = queues[turn % 2].shift()
     if (next) picked.push(next)
   }
@@ -268,7 +294,9 @@ const NamedAddresses: React.FC = () => {
   const tags = useItemsQuery({ ...LATEST, registryName: 'single-tags' })
   const isError = tokens.isError && tags.isError
   const data = tokens.data && tags.data
-  const items = data ? pickNamed(tokens.data?.items ?? [], tags.data?.items ?? []) : []
+  const items = data
+    ? pickNamed(tokens.data?.items ?? [], tags.data?.items ?? [])
+    : []
   if (isError || (data && items.length === 0)) return null
   return (
     <Figure>
@@ -292,7 +320,11 @@ const NamedAddresses: React.FC = () => {
             ))
           : items.map((item) => {
               const { title, detail } = getEntryName(item)
-              const facts = [detail, getEntryChain(item)?.name, registryDisplayNames[revRegistryMap[item.registryAddress]]]
+              const facts = [
+                detail,
+                getEntryChain(item)?.name,
+                registryDisplayNames[revRegistryMap[item.registryAddress]],
+              ]
               return (
                 <Item key={item.id}>
                   <Row to={buildItemPath(item.id)} state={{ fromApp: true }}>
@@ -374,10 +406,15 @@ export const Hero: React.FC<{ onSubmit: () => void }> = ({ onSubmit }) => {
           <Title>Know the contract before you sign</Title>
           <Lead>
             Scout gives smart contracts readable, verified names.{' '}
-            <strong>More than 2.6 million addresses</strong> are named so far. Anyone can add an entry with a deposit, and
-            anyone can challenge a wrong one.
+            <strong>More than 2.6 million addresses</strong> are named so far.
+            Anyone can add an entry with a deposit, and anyone can challenge a
+            wrong one.
           </Lead>
-          <SearchField type="button" aria-haspopup="dialog" onClick={() => openSearch()}>
+          <SearchField
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => openSearch()}
+          >
             <SearchIcon aria-hidden="true" focusable="false" />
             <span>Search an address, name or domain</span>
             <kbd aria-hidden="true">/</kbd>

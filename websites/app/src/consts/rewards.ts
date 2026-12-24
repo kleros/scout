@@ -7,7 +7,8 @@ import type { RegistryKey } from 'utils/items'
 export const REWARD_RULES = {
   /** The month the rules below were published for. */
   month: '2026-12',
-  source: 'https://blog.kleros.io/december-2026-scout-incentives-new-curate-interface/',
+  source:
+    'https://blog.kleros.io/december-2026-scout-incentives-new-curate-interface/',
 }
 
 export interface RewardPool {
@@ -38,7 +39,8 @@ export const REWARD_POOLS: RewardPool[] = [
     submissionCap: 500,
     removals: 7_000,
     removalCap: 500,
-    eligible: 'Every accepted domain, unless its contract is already on the Tokens list.',
+    eligible:
+      'Every accepted domain, unless its contract is already on the Tokens list.',
   },
   {
     key: 'single-tags',

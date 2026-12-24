@@ -1,8 +1,8 @@
-import React from "react";
-import styled from "styled-components";
-import { Link } from "react-router-dom";
+import React from 'react'
+import styled from 'styled-components'
+import { Link } from 'react-router-dom'
 
-import ScoutMark from "svgs/header/scout-mark.svg";
+import ScoutMark from 'svgs/header/scout-mark.svg'
 
 /*
  * The winged horse exactly as Kleros draws it, and the name beside it in capitals. Only the drawing
@@ -30,20 +30,20 @@ const LogoLink = styled(Link)`
     width: auto;
     height: 36px;
   }
-`;
+`
 
 /* The space after the last letter is not part of the word. */
 const Name = styled.span`
   margin-right: -0.1em;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-`;
+`
 
 const Logo: React.FC = () => (
   <LogoLink to="/home" aria-label="Kleros Scout, home">
     <ScoutMark aria-hidden="true" focusable="false" />
     <Name aria-hidden="true">Scout</Name>
   </LogoLink>
-);
+)
 
-export default Logo;
+export default Logo

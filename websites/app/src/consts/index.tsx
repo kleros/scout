@@ -27,7 +27,13 @@ export const KLEROS_CDN_BASE = 'https://cdn.kleros.link'
 // Index of monthly curate-rewards snapshots (array of IPFS links, one per month)
 export const CURATE_REWARDS_SNAPSHOTS_URL = 'https://rewards.kleros.io/curate-rewards.json'
 
-export const GNOSIS_RPC_URL = 'https://rpc.gnosischain.com'
+// Public Gnosis endpoints, in the order they are tried
+export const GNOSIS_RPC_URLS = [
+  'https://rpc.gnosischain.com',
+  'https://rpc.gnosis.gateway.fm',
+  'https://gnosis-rpc.publicnode.com',
+  'https://gnosis.drpc.org',
+] as const
 
 // Kleros court IDs on Gnosis Chain
 export const XDAI_CURATION_COURT_ID = '1'

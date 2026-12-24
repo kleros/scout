@@ -102,7 +102,11 @@ export const getAppealInfo = (
   const end = Number(round.appealPeriodEnd || 0)
   const ruling = normalizeRuling(round.ruling)
   const decisive = ruling !== 'None'
-  const winner = !decisive ? PARTY.NONE : ruling === 'Accept' ? PARTY.REQUESTER : PARTY.CHALLENGER
+  const winner = !decisive
+    ? PARTY.NONE
+    : ruling === 'Accept'
+      ? PARTY.REQUESTER
+      : PARTY.CHALLENGER
   const isRemoval = isRemovalRequest(request, item.status)
   return {
     hasRuling: start > 0 && end > 0,
@@ -111,7 +115,12 @@ export const getAppealInfo = (
     isRemoval,
     requesterLabel: isRemoval ? 'Remover' : 'Submitter',
     winner,
-    loser: winner === PARTY.NONE ? PARTY.NONE : winner === PARTY.REQUESTER ? PARTY.CHALLENGER : PARTY.REQUESTER,
+    loser:
+      winner === PARTY.NONE
+        ? PARTY.NONE
+        : winner === PARTY.REQUESTER
+          ? PARTY.CHALLENGER
+          : PARTY.REQUESTER,
     start,
     half: getAppealHalfTime(start, end),
     end,
@@ -125,12 +134,15 @@ export const appealDeadlineFor = (appeal: AppealInfo, party: PARTY): number =>
   appeal.decisive && party === appeal.loser ? appeal.half : appeal.end
 
 /** "Submitter", "Remover" or "Challenger". */
-export const partyLabel = (appeal: Pick<AppealInfo, 'requesterLabel'>, party: PARTY): string =>
-  party === PARTY.REQUESTER ? appeal.requesterLabel : 'Challenger'
+export const partyLabel = (
+  appeal: Pick<AppealInfo, 'requesterLabel'>,
+  party: PARTY,
+): string => (party === PARTY.REQUESTER ? appeal.requesterLabel : 'Challenger')
 
 /** The ruling as the history names it: what the jurors want done with the entry. */
 export const rulingLabel = (ruling: Ruling, isRemoval: boolean): string => {
   if (ruling === 'None') return 'They refused to rule'
-  if (isRemoval) return ruling === 'Accept' ? 'Remove it' : 'Keep it on the list'
+  if (isRemoval)
+    return ruling === 'Accept' ? 'Remove it' : 'Keep it on the list'
   return ruling === 'Accept' ? 'Accept it' : 'Reject it'
 }

@@ -1,10 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
-import styled, { css } from 'styled-components'
+import styled from 'styled-components'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { formatEther } from 'ethers'
 import humanizeDuration from 'humanize-duration'
-import { landscapeStyle, MAX_WIDTH_LANDSCAPE } from 'styles/landscapeStyle'
-import { responsiveSize } from 'styles/responsiveSize'
 import { hoverShortTransitionTiming } from 'styles/commonStyles'
 import { useTxResultQuery, isTxHashValid, isTxNotFoundError } from 'hooks/queries/useTxResultQuery'
 import { useDocumentTitle } from 'hooks/useDocumentTitle'
@@ -14,10 +12,12 @@ import { GNOSIS_CHAIN_ID, getAddressExplorerUrl, getTxExplorerUrl } from 'utils/
 import Copyable from 'components/Copyable'
 import NotifyPrompt from 'components/NotifyPrompt'
 import { NOTIFY_ENABLED } from 'consts/notify'
+import BackLink from 'components/BackLink'
+import { baseButtonStyles, primaryButtonStyles } from 'components/Button'
+import { StatusDot } from 'components/Entry'
+import { Page, Panel, Placeholder } from 'components/Page'
 import ErrorState from 'components/ErrorState'
 import { IdenticonOrAvatar, AddressOrName } from 'components/ConnectWallet/AccountDisplay'
-import LoadingGif from 'gifs/loading-icosahedron.gif'
-import ArrowLeftIcon from 'assets/svgs/icons/arrow-left.svg'
 import ArrowIcon from 'assets/svgs/icons/arrow.svg'
 import GnosisIcon from 'assets/svgs/chains/gnosis.svg'
 
@@ -29,179 +29,69 @@ const NATIVE_SYMBOL = 'xDAI'
 const explorerTxUrl = (hash: string) => getTxExplorerUrl(GNOSIS_CHAIN_ID, hash)
 const explorerAddrUrl = (addr: string) => getAddressExplorerUrl(GNOSIS_CHAIN_ID, addr)
 
-const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  color: ${({ theme }) => theme.primaryText};
-  padding: 32px 16px 64px;
-  font-family: var(--font-sans);
-  background: ${({ theme }) => theme.lightBackground};
-  width: 100%;
-  max-width: ${MAX_WIDTH_LANDSCAPE};
-  margin: 0 auto;
-
-  ${landscapeStyle(
-    () => css`
-      padding: 48px var(--page-padding) 60px;
-    `,
-  )}
-`
-
 const Inner = styled.div`
   width: 100%;
-  max-width: 640px;
+  max-width: 680px;
   margin: 0 auto;
-  display: flex;
-  flex-direction: column;
 `
 
-const TopBar = styled.div`
-  display: flex;
-  width: 100%;
-  align-items: center;
-  margin-bottom: 16px;
-`
-
-const ReturnButton = styled(Link)`
-  background: none;
-  border: none;
-  color: ${({ theme }) => theme.secondaryBlue};
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  padding: 8px 0;
-  border-radius: 8px;
-  text-decoration: none;
-  align-self: flex-start;
-  ${hoverShortTransitionTiming}
-
-  &:hover {
-    color: ${({ theme }) => theme.primaryBlue};
-  }
-
-  svg {
-    width: 16px;
-    height: 16px;
-
-    path {
-      fill: ${({ theme }) => theme.secondaryBlue};
-      ${hoverShortTransitionTiming}
-    }
-  }
-
-  &:hover svg path {
-    fill: ${({ theme }) => theme.primaryBlue};
-  }
-`
-
-const Card = styled.div`
-  width: 100%;
-  background: ${({ theme }) => theme.modalBackground};
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 20px;
-  color: ${({ theme }) => theme.primaryText};
-  box-shadow: ${({ theme }) => theme.shadowModal};
-  display: flex;
-  flex-direction: column;
+const Card = styled(Panel)`
+  margin-top: 16px;
   overflow: hidden;
 `
 
 const Hero = styled.div`
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 24px 24px 20px;
-  flex-wrap: wrap;
+
+  @media (max-width: 700px) {
+    padding: 20px 16px 16px;
+  }
 `
 
 const HeroText = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 240px;
 `
 
 const HeroTitle = styled.h1`
   margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: ${({ theme }) => theme.primaryText};
+  font-size: 24px;
+  line-height: 30px;
 `
 
 const HeroMeta = styled.div`
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  font-size: 13px;
-  color: ${({ theme }) => theme.secondaryText};
-  // Equal-width digits so the date string's numerals don't visually shift
-  // between renders / different transactions. Manrope supports it natively.
+  align-items: center;
+  gap: 2px 8px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
   font-variant-numeric: tabular-nums;
 `
 
-const StatusChip = styled.span<{ $tone: 'success' | 'error' }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border-radius: 9999px;
-  background: ${({ theme, $tone }) =>
-    $tone === 'success' ? `${theme.success}1F` : `${theme.error}1F`};
-  color: ${({ theme, $tone }) => ($tone === 'success' ? theme.success : theme.error)};
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  white-space: nowrap;
-
-  // Icon at 14px optically matches the cap height of 12px uppercase text;
-  // 12px would size the icon to the font's x-height and look shy next to
-  // "CONFIRMED" / "REVERTED" all-caps.
-  svg {
-    width: 14px;
-    height: 14px;
-  }
-`
-
-const PrimaryButton = styled(Link)`
+const Outcome = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  color: var(--text);
+`
+
+const PrimaryButton = styled(Link)`
+  ${baseButtonStyles}
+  ${primaryButtonStyles}
+  min-height: 42px;
   padding: 10px 20px;
-  background: ${({ theme }) => theme.accentFill};
-  color: ${({ theme }) => theme.white};
   font-size: 14px;
-  font-weight: 600;
-  border-radius: 9999px;
-  text-decoration: none;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: all 0.3s ease;
-
-  svg {
-    width: 14px;
-    height: 14px;
-    path {
-      fill: ${({ theme }) => theme.white};
-    }
-  }
-
-  &:hover {
-    background: ${({ theme }) => theme.accentFillHover};
-    transform: translateY(-1px);
-  }
-
-  &:active {
-    background: ${({ theme }) => theme.accentFill};
-    transform: translateY(0);
-  }
+  line-height: 20px;
 `
 
 const Divider = styled.hr`
@@ -213,7 +103,11 @@ const Divider = styled.hr`
 const DetailsList = styled.div`
   display: flex;
   flex-direction: column;
-  padding: 8px 24px 20px;
+  padding: 6px 24px 14px;
+
+  @media (max-width: 700px) {
+    padding: 4px 16px 10px;
+  }
 `
 
 const DetailRow = styled.div`
@@ -223,7 +117,8 @@ const DetailRow = styled.div`
   align-items: center;
   padding: 10px 0;
   border-bottom: 1px solid ${({ theme }) => theme.stroke};
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 22px;
 
   &:last-child {
     border-bottom: none;
@@ -237,8 +132,8 @@ const DetailRow = styled.div`
 `
 
 const DetailLabel = styled.div`
-  color: ${({ theme }) => theme.secondaryText};
-  font-size: 13px;
+  color: var(--faint);
+  font-size: 14px;
 `
 
 const DetailValue = styled.div`
@@ -246,12 +141,9 @@ const DetailValue = styled.div`
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  color: ${({ theme }) => theme.primaryText};
-  font-size: 13px;
+  color: var(--text);
+  font-size: 14px;
   word-break: break-all;
-  // Tabular figures give addresses, amounts, durations, and fees a consistent
-  // digit rhythm without changing the font — the polish that fintech dashboards
-  // (Stripe, Linear, etc.) use to keep numeric columns visually steady.
   font-variant-numeric: tabular-nums;
 `
 
@@ -268,6 +160,7 @@ const ChainIconWrapper = styled.span`
   svg {
     width: 18px;
     height: 18px;
+    border-radius: 50%;
   }
 `
 
@@ -299,9 +192,7 @@ const AddressLink = styled(Link)`
 
   label {
     color: ${({ theme }) => theme.secondaryText};
-    // Override the global StyledSmallLabel's 14px so the From address
-    // matches the 13px row hierarchy used by the hash and contract values.
-    font-size: 13px !important;
+    font-size: 14px !important;
     cursor: pointer;
   }
 
@@ -324,12 +215,14 @@ const AddressLink = styled(Link)`
 `
 
 const InfoBanner = styled.div`
-  padding: 12px 24px;
-  /* stroke is already #RRGGBBAA: appending another alpha made the colour invalid (no background). */
-  background: ${({ theme }) => theme.subtleBackground};
-  color: ${({ theme }) => theme.secondaryText};
-  font-size: 13px;
-  line-height: 1.5;
+  padding: 0 24px 20px;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 22px;
+
+  @media (max-width: 700px) {
+    padding: 0 16px 18px;
+  }
 `
 
 const Message = styled.div`
@@ -343,25 +236,17 @@ const Message = styled.div`
 const MessageTitle = styled.div`
   color: ${({ theme }) => theme.primaryText};
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
   margin-bottom: 8px;
 `
 
 const LoadingBlock = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 40px 24px;
-  text-align: center;
-  color: ${({ theme }) => theme.secondaryText};
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+  color: var(--muted);
   font-size: 14px;
-  line-height: 1.6;
-`
-
-const LoadingImage = styled.img`
-  height: 90px;
-  margin-bottom: 8px;
+  line-height: 21px;
 `
 
 const ExplorerFallback = styled.div`
@@ -381,18 +266,6 @@ const ValueText = styled.span`
   word-break: normal;
   overflow-wrap: break-word;
 `
-
-const CheckIcon = () => (
-  <svg viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-    <path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0Zm3.7 6.3-4.2 4.2a.8.8 0 0 1-1.2 0L4.3 8.5a.8.8 0 1 1 1.2-1.2l1.4 1.4 3.6-3.6a.8.8 0 1 1 1.2 1.2Z" />
-  </svg>
-)
-
-const CrossIcon = () => (
-  <svg viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-    <path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0Zm3.1 10L10 11.1 8 9.1 6 11.1 4.9 10l2-2-2-2L6 4.9l2 2 2-2L11.1 6l-2 2 2 2Z" />
-  </svg>
-)
 
 const OpenIcon = () => (
   <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -480,20 +353,20 @@ const nextStepsFor = ({ operationType, amount, periodEnd, periodOver }: NextStep
   switch (operationType) {
     case 'Item Submission':
       return periodOver
-        ? 'The challenge period is over. Go to the item to see its current status.'
-        : `If nobody challenges this submission ${before}, anyone can execute the request to include the item, and the submitter gets ${deposit} back. If it is challenged, Kleros jurors decide, and the submitter loses the deposit if they rule against the item.`
+        ? 'The challenge period is over. Open the entry to see where it stands.'
+        : `If nobody challenges this submission ${before}, the entry can be added to the list and the submitter gets ${deposit} back. If it is challenged, Kleros jurors decide, and the submitter loses the deposit if they rule against it.`
     case 'Removal Request':
       return periodOver
-        ? 'The challenge period is over. Go to the item to see its current status.'
-        : `If nobody challenges this removal request ${before}, anyone can execute the request to remove the item, and the remover gets ${deposit} back. If it is challenged, Kleros jurors decide, and the remover loses the deposit if they rule to keep the item.`
+        ? 'The challenge period is over. Open the entry to see where it stands.'
+        : `If nobody challenges this removal request ${before}, the entry can be taken off the list and the remover gets ${deposit} back. If it is challenged, Kleros jurors decide, and the remover loses the deposit if they rule to keep it.`
     case 'Request Challenge':
-      return `This challenge sent the request to Kleros jurors. Follow the case and add evidence on the item page. If the jurors rule for the challenger, the challenger gets ${deposit} back plus the requester's base deposit as a bounty. If they rule for the requester, the challenger loses it.`
+      return `This challenge sent the request to Kleros jurors. Follow the case and add evidence on the entry’s page. If the jurors rule for the challenger, the challenger gets ${deposit} back plus the requester's base deposit as a bounty. If they rule for the requester, the challenger loses it.`
     case 'Appeal Contribution':
       return "If the funded side wins the dispute, the contributor gets this contribution back plus a share of the other side's fees. If it loses, the contribution is lost."
     case 'Request Execution':
-      return 'The request was executed after its challenge period: the item has its new status, and the requester got the deposit back.'
+      return 'The request was executed after its challenge period: the entry has its new status, and the requester got the deposit back.'
     case 'Evidence Submission':
-      return "The evidence is part of the item's record. It shows in the item's Evidence tab once Scout's indexer has picked it up."
+      return "The evidence is on record. It shows in the entry’s Evidence tab once Scout’s indexer has picked it up."
     default:
       return null
   }
@@ -510,22 +383,22 @@ const titleFor = (
   isKnownRegistry: boolean,
 ): string => {
   if (!isKnownRegistry) return 'Transaction'
-  const target = registryDisplayName ?? 'registry'
+  const target = registryDisplayName ?? 'a list'
   switch (operationType) {
     case 'Item Submission':
-      return `Item submitted to ${target}`
+      return `Submitted to ${target}`
     case 'Removal Request':
       return `Removal requested on ${target}`
     case 'Request Challenge':
-      return `Request challenged on ${target}`
+      return `Challenged on ${target}`
     case 'Evidence Submission':
-      return `Evidence submitted to ${target}`
+      return `Evidence added on ${target}`
     case 'Appeal Contribution':
-      return `Appeal contribution to ${target}`
+      return `Appeal backed on ${target}`
     case 'Request Execution':
-      return `Request executed on ${target}`
+      return `Request settled on ${target}`
     case 'Item Resolution':
-      return `Item resolved on ${target}`
+      return `Entry decided on ${target}`
     case 'Jury Decision':
       return `Jury ruling on ${target}`
     case 'Appeal Decision':
@@ -577,7 +450,7 @@ const TxResult: React.FC = () => {
   const cameFromApp = location.key !== 'default'
   const fallbackTo = registryKey ? `/${registryKey}` : '/home'
   const fallbackLabel = registryDisplayName ?? 'Home'
-  const returnLabel = cameFromApp ? 'Return' : fallbackLabel
+  const returnLabel = cameFromApp ? 'Back' : fallbackLabel
 
   // Default click → back-in-history if possible, else fallback. Modifier-clicks (cmd/ctrl/
   // middle) keep the default Link behaviour so users can still open the fallback in a new tab.
@@ -590,14 +463,11 @@ const TxResult: React.FC = () => {
   }
 
   return (
-    <Container>
+    <Page>
       <Inner>
-        <TopBar>
-          <ReturnButton to={fallbackTo} onClick={handleBack}>
-            <ArrowLeftIcon />
-            {returnLabel}
-          </ReturnButton>
-        </TopBar>
+        <BackLink to={fallbackTo} onClick={handleBack}>
+          {returnLabel}
+        </BackLink>
 
         <Card>
           {!valid ? (
@@ -633,18 +503,21 @@ const TxResult: React.FC = () => {
             </>
           ) : (
             <LoadingBlock role="status">
-              <LoadingImage src={LoadingGif} alt="" />
-              <span>Looking up this transaction on {CHAIN_NAME}...</span>
+              <Placeholder $width="60%" $height={26} aria-hidden="true" />
+              <span>Looking up this transaction on {CHAIN_NAME}…</span>
               {failureCount > 0 && isTxNotFoundError(failureReason) ? (
                 <span>Still looking: a transaction sent a moment ago can take a few seconds to appear.</span>
               ) : slow ? (
-                <span>{CHAIN_NAME} is slow to answer. Still trying...</span>
+                <span>{CHAIN_NAME} is slow to answer. Still trying…</span>
               ) : null}
+              {['72%', '54%', '64%'].map((width) => (
+                <Placeholder key={width} $width={width} aria-hidden="true" />
+              ))}
             </LoadingBlock>
           )}
         </Card>
       </Inner>
-    </Container>
+    </Page>
   )
 }
 
@@ -684,7 +557,7 @@ const SuccessBody: React.FC<BodyProps> = ({ data }) => {
   // registry would be wrong. The headline + Go-to-Item already convey the registry context.
   const registryFullLabel =
     operation.isDirectRegistryCall && operation.registryDisplayName
-      ? `${operation.registryDisplayName} Registry`
+      ? `${operation.registryDisplayName} list`
       : undefined
   // The registry keeps the deposit (or, for an appeal, what the side still needed) and sends any
   // excess back in the same transaction, so the amount kept can be less than the amount sent.
@@ -702,7 +575,7 @@ const SuccessBody: React.FC<BodyProps> = ({ data }) => {
   const periodEnd = hasPeriod ? confirmedAtSeconds + (challengePeriodSeconds as number) : undefined
   const periodOver = periodEnd !== undefined && Date.now() / 1000 > periodEnd
   const title = reverted
-    ? 'Transaction reverted'
+    ? 'Transaction failed'
     : titleFor(operation.operationType, operation.registryDisplayName, operation.isKnownRegistry)
   const canGoToItem = !reverted && itemID && operation.registryKey
   const showUnrelatedBanner = !reverted && !operation.isKnownRegistry
@@ -723,10 +596,11 @@ const SuccessBody: React.FC<BodyProps> = ({ data }) => {
         <HeroText>
           <HeroTitle>{title}</HeroTitle>
           <HeroMeta>
-            <StatusChip $tone={reverted ? 'error' : 'success'}>
-              {reverted ? <CrossIcon /> : <CheckIcon />}
-              {reverted ? 'Reverted' : 'Confirmed'}
-            </StatusChip>
+            <Outcome>
+              <StatusDot $tone={reverted ? 'off' : 'listed'} aria-hidden="true" />
+              {reverted ? 'Failed' : 'Confirmed'}
+            </Outcome>
+            <span aria-hidden="true">·</span>
             <time dateTime={isoFromSeconds(confirmedAtSeconds)}>
               {formatTimestamp(confirmedAtSeconds, true)}
             </time>
@@ -734,8 +608,7 @@ const SuccessBody: React.FC<BodyProps> = ({ data }) => {
         </HeroText>
         {canGoToItem && (
           <PrimaryButton to={`/${operation.registryKey}/${itemID}`}>
-            Go to Item
-            <ArrowIcon />
+            Open the entry
           </PrimaryButton>
         )}
       </Hero>
@@ -746,8 +619,7 @@ const SuccessBody: React.FC<BodyProps> = ({ data }) => {
 
       {showUnrelatedBanner && (
         <InfoBanner>
-          This transaction isn't recognized as a Scout action. It was sent to a contract
-          outside the indexed registries. Raw details are shown below.
+          This transaction has nothing to do with Scout’s lists. Here is what the chain says about it.
         </InfoBanner>
       )}
 

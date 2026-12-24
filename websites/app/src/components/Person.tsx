@@ -1,7 +1,10 @@
 import React from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
-import { AddressOrName, IdenticonOrAvatar } from 'components/ConnectWallet/AccountDisplay'
+import {
+  AddressOrName,
+  IdenticonOrAvatar,
+} from 'components/ConnectWallet/AccountDisplay'
 
 const PersonLink = styled(Link)`
   display: inline-flex;
@@ -34,7 +37,10 @@ const PersonLink = styled(Link)`
 `
 
 /** Somebody by their picture and their name or short address: opens what they did on Scout. */
-export const Person: React.FC<{ address: string; size?: `${number}` }> = ({ address, size = '18' }) => (
+export const Person: React.FC<{ address: string; size?: `${number}` }> = ({
+  address,
+  size = '18',
+}) => (
   <PersonLink to={`/profile/pending?address=${address}`} title={address}>
     <IdenticonOrAvatar size={size} address={address as `0x${string}`} />
     <AddressOrName address={address as `0x${string}`} smallDisplay />

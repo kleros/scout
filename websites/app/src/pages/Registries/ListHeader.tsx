@@ -114,7 +114,11 @@ interface Props {
 }
 
 /** What the list is, its rules, and the way to add to it. */
-const ListHeader: React.FC<Props> = ({ registryName, onOpenParameters, onOpenExport }) => {
+const ListHeader: React.FC<Props> = ({
+  registryName,
+  onOpenParameters,
+  onOpenExport,
+}) => {
   const list = registryList.find(({ key }) => key === registryName)
   const { data } = useItemCountsQuery()
   const deposits = data?.[registryName as keyof typeof data]?.deposits
@@ -126,7 +130,11 @@ const ListHeader: React.FC<Props> = ({ registryName, onOpenParameters, onOpenExp
         <PageLead>{list.description}</PageLead>
         <Actions>
           <PolicyButton registryName={registryName} openInNewTab={false} />
-          <button type="button" aria-haspopup="dialog" onClick={onOpenParameters}>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={onOpenParameters}
+          >
             Deposits and times
           </button>
           <button type="button" aria-haspopup="dialog" onClick={onOpenExport}>
@@ -135,9 +143,16 @@ const ListHeader: React.FC<Props> = ({ registryName, onOpenParameters, onOpenExp
         </Actions>
       </About>
       <Submit>
-        <SubmitLink to={`/${registryName}/submit`}>Submit a {list.noun}</SubmitLink>
+        <SubmitLink to={`/${registryName}/submit`}>
+          Submit a {list.noun}
+        </SubmitLink>
         {deposits ? (
-          <span>{formatXdai(deposits.submissionBaseDeposit + deposits.arbitrationCost)}, returned if accepted</span>
+          <span>
+            {formatXdai(
+              deposits.submissionBaseDeposit + deposits.arbitrationCost,
+            )}
+            , returned if accepted
+          </span>
         ) : (
           <span>&nbsp;</span>
         )}

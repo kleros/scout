@@ -4,10 +4,20 @@ import DisputeCard, { DisputeRole } from './DisputeCard'
 import { useProfileFilters } from 'context/FilterContext'
 import { useScrollTop } from 'hooks/useScrollTop'
 import { StyledPagination } from 'components/StyledPagination'
-import { registryMap, fetchItemPropsFromIpfs, patchQueryWithIpfs } from 'utils/items'
+import {
+  registryMap,
+  fetchItemPropsFromIpfs,
+  patchQueryWithIpfs,
+} from 'utils/items'
 import { KLEROS_CDN_BASE } from 'consts/index'
-import { applyProfileFilters, fetchAllRows, paginateItems, ProfileListFilters } from 'utils/profileFilters'
-import { ListSkeleton, ListError, ListEmpty, CappedNote, ListCount } from './ListStates'
+import {
+  applyProfileFilters,
+  fetchAllRows,
+  paginateItems,
+  ProfileListFilters,
+} from 'utils/profileFilters'
+import { ProfileList, LoadingProfileRows } from './ProfileRow'
+import { ListError, ListEmpty, CappedNote, ListCount } from './ListStates'
 
 // Only query disputes from our 4 registries
 const REGISTRY_ADDRESSES = Object.values(registryMap)
@@ -74,13 +84,20 @@ const AS_CHALLENGER_QUERY = disputesQuery('challenger')
  * One card per item: its latest dispute involving the address, and the address's role in it
  * (requester, challenger, or both when it challenged its own request).
  */
-const mergeDisputes = (asRequester: any[], asChallenger: any[], userAddress: string): any[] => {
+const mergeDisputes = (
+  asRequester: any[],
+  asChallenger: any[],
+  userAddress: string,
+): any[] => {
   const latest = new Map<string, any>()
   for (const item of [...asRequester, ...asChallenger]) {
     const request = item.requests?.[0]
     if (!request) continue
     const kept = latest.get(item.id)
-    if (!kept || Number(request.submissionTime) > Number(kept.requests[0].submissionTime)) {
+    if (
+      !kept ||
+      Number(request.submissionTime) > Number(kept.requests[0].submissionTime)
+    ) {
       latest.set(item.id, item)
     }
   }
@@ -88,14 +105,22 @@ const mergeDisputes = (asRequester: any[], asChallenger: any[], userAddress: str
     const request = item.requests[0]
     const isRequester = request.requester?.toLowerCase() === userAddress
     const isChallenger = request.challenger?.toLowerCase() === userAddress
-    const userRole: DisputeRole = isRequester && isChallenger ? 'both' : isChallenger ? 'challenger' : 'requester'
+    const userRole: DisputeRole =
+      isRequester && isChallenger
+        ? 'both'
+        : isChallenger
+          ? 'challenger'
+          : 'requester'
     return { ...item, userRole }
   })
 }
 
 const isResolved = (item: any) => item.requests?.[0]?.resolved === true
 
-export type DisputeListReport = { active: ListCount; resolved: ListCount } | 'failed' | null
+export type DisputeListReport =
+  | { active: ListCount; resolved: ListCount }
+  | 'failed'
+  | null
 
 interface Props {
   address: string
@@ -127,7 +152,10 @@ const Disputes: React.FC<Props> = ({
     queryKey,
     enabled: !!address,
     queryFn: async () => {
-      const variables = { userAddress: address, registryAddresses: REGISTRY_ADDRESSES }
+      const variables = {
+        userAddress: address,
+        registryAddresses: REGISTRY_ADDRESSES,
+      }
       // Both first pages leave in one request (the reads are batched).
       const [asRequester, asChallenger] = await Promise.all([
         fetchAllRows(AS_REQUESTER_QUERY, variables),
@@ -164,14 +192,20 @@ const Disputes: React.FC<Props> = ({
   )
 
   const items = query.data?.items
-  const shown = useMemo(() => (items ? applyProfileFilters(items, listFilters) : []), [items, listFilters])
+  const shown = useMemo(
+    () => (items ? applyProfileFilters(items, listFilters) : []),
+    [items, listFilters],
+  )
 
   const counts = useMemo(() => {
     if (!items) return null
     const totalResolved = items.filter(isResolved).length
     const shownResolved = shown.filter(isResolved).length
     return {
-      active: { shown: shown.length - shownResolved, total: items.length - totalResolved },
+      active: {
+        shown: shown.length - shownResolved,
+        total: items.length - totalResolved,
+      },
       resolved: { shown: shownResolved, total: totalResolved },
     }
   }, [items, shown])
@@ -195,7 +229,7 @@ const Disputes: React.FC<Props> = ({
         />
       )
     }
-    return <ListSkeleton />
+    return <LoadingProfileRows />
   }
 
   const visible = shown.filter((item) => isResolved(item) === showResolved)
@@ -204,12 +238,16 @@ const Disputes: React.FC<Props> = ({
   if (visible.length === 0) {
     const inSubTab = items.filter((item) => isResolved(item) === showResolved)
     const filtersExcludeAll =
-      inSubTab.length > 0 && applyProfileFilters(inSubTab, { ...listFilters, searchTerm: '' }).length === 0
+      inSubTab.length > 0 &&
+      applyProfileFilters(inSubTab, { ...listFilters, searchTerm: '' })
+        .length === 0
     return (
       <ListEmpty
         noun={noun}
         noRows={inSubTab.length === 0}
-        noRowsText={isOwnProfile ? `You have no ${noun}.` : `This address has no ${noun}.`}
+        noRowsText={
+          isOwnProfile ? `You have no ${noun}.` : `This address has no ${noun}.`
+        }
         isOwnProfile={isOwnProfile}
         searchText={filters.text}
         filtersExcludeAll={filtersExcludeAll}
@@ -223,10 +261,14 @@ const Disputes: React.FC<Props> = ({
 
   return (
     <>
-      {query.data?.capped ? <CappedNote count={items.length} noun="disputes" /> : null}
-      {current.items.map((item) => (
-        <DisputeCard key={item.id} item={item} />
-      ))}
+      {query.data?.capped ? (
+        <CappedNote count={items.length} noun="disputes" />
+      ) : null}
+      <ProfileList>
+        {current.items.map((item) => (
+          <DisputeCard key={item.id} item={item} />
+        ))}
+      </ProfileList>
       {current.totalPages > 1 && (
         <StyledPagination
           currentPage={current.page}

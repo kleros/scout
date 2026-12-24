@@ -55,10 +55,12 @@ const NotFound: React.FC = () => {
   return (
     <Container>
       <h1>Page not found</h1>
-      <p>This link does not match any page on Scout. It may be old or mistyped.</p>
-      <HomeLink to="/home">Go to Home</HomeLink>
-      <p>Or open a registry:</p>
-      <RegistryList aria-label="Registries">
+      <p>
+        This link does not match any page on Scout. It may be old or mistyped.
+      </p>
+      <HomeLink to="/home">Back to home</HomeLink>
+      <p>Or open a list:</p>
+      <RegistryList aria-label="Lists">
         {registryNavOptions.map(({ label, value }) => (
           <Link key={value} to={`/${value}`}>
             {label}

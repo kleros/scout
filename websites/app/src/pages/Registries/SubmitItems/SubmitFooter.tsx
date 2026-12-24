@@ -174,8 +174,11 @@ const SubmitFooter: React.FC<Props> = ({
           </DepositSummary>
           <DepositDetail>
             All of it comes back when the entry is accepted: after{' '}
-            {challengePeriod > 0 ? formatPeriod(challengePeriod) : 'the challenge period'} without a challenge, or when
-            the jurors side with you. If they do not, you lose it.
+            {challengePeriod > 0
+              ? formatPeriod(challengePeriod)
+              : 'the challenge period'}{' '}
+            without a challenge, or when the jurors side with you. If they do
+            not, you lose it.
           </DepositDetail>
         </>
       ) : depositsStatus === 'loading' ? (
@@ -223,19 +226,22 @@ const SubmitFooter: React.FC<Props> = ({
         </EnsureChain>
         {insufficientBalance && (
           <InsufficientBalanceText role="alert">
-            You have {formatValue(nativeBalance!)} xDAI and need {formatValue(requiredValue!)} xDAI.
+            You have {formatValue(nativeBalance!)} xDAI and need{' '}
+            {formatValue(requiredValue!)} xDAI.
           </InsufficientBalanceText>
         )}
         {feeMayNotBeCovered && (
           <InsufficientBalanceText role="alert">
-            Your {formatValue(nativeBalance!)} xDAI covers the deposit but may not
-            cover the network fee. Add a little xDAI (0.01 is plenty) before
+            Your {formatValue(nativeBalance!)} xDAI covers the deposit but may
+            not cover the network fee. Add a little xDAI (0.01 is plenty) before
             submitting.
           </InsufficientBalanceText>
         )}
         {!isSubmitting && (disabled || !acknowledged) ? (
           <Missing>
-            {disabled ? 'The checks say what is still missing.' : 'Confirm that you have read the policy.'}
+            {disabled
+              ? 'The checks say what is still missing.'
+              : 'Confirm that you have read the policy.'}
           </Missing>
         ) : null}
       </Actions>

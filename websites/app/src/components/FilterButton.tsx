@@ -1,10 +1,13 @@
-import React from 'react';
-import styled from 'styled-components';
-import { StyledButton } from 'components/Button';
-import FiltersIcon from 'svgs/icons/filters.svg';
+import React from 'react'
+import styled from 'styled-components'
+import { StyledButton } from 'components/Button'
+import FiltersIcon from 'svgs/icons/filters.svg'
 
-const Button = styled(StyledButton).attrs({ variant: 'secondary' })<{ $active: boolean }>`
-  border-color: ${({ $active, theme }) => ($active ? theme.accent : theme.borderSubtle)};
+const Button = styled(StyledButton).attrs({ variant: 'secondary' })<{
+  $active: boolean
+}>`
+  border-color: ${({ $active, theme }) =>
+    $active ? theme.accent : theme.borderSubtle};
   font-weight: 400;
 
   svg {
@@ -12,7 +15,7 @@ const Button = styled(StyledButton).attrs({ variant: 'secondary' })<{ $active: b
     width: 14px;
     height: 14px;
   }
-`;
+`
 
 const Count = styled.span`
   display: inline-flex;
@@ -27,18 +30,26 @@ const Count = styled.span`
   font-size: 12px;
   font-weight: 500;
   line-height: 1;
-`;
+`
 
 interface FilterButtonProps {
-  onClick: () => void;
+  onClick: () => void
   /** How many filter groups differ from their defaults; shown on the button when above 0. */
-  activeCount?: number;
+  activeCount?: number
 }
 
-const FilterButton: React.FC<FilterButtonProps> = ({ onClick, activeCount = 0 }) => {
-  const active = activeCount > 0;
+const FilterButton: React.FC<FilterButtonProps> = ({
+  onClick,
+  activeCount = 0,
+}) => {
+  const active = activeCount > 0
   return (
-    <Button type="button" onClick={onClick} aria-haspopup="dialog" $active={active}>
+    <Button
+      type="button"
+      onClick={onClick}
+      aria-haspopup="dialog"
+      $active={active}
+    >
       <FiltersIcon />
       Filters
       {active ? (
@@ -50,7 +61,7 @@ const FilterButton: React.FC<FilterButtonProps> = ({ onClick, activeCount = 0 })
         </>
       ) : null}
     </Button>
-  );
-};
+  )
+}
 
-export default FilterButton;
+export default FilterButton

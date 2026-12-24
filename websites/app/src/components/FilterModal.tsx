@@ -2,7 +2,7 @@ import React, { useCallback, useId, useMemo, useRef } from 'react';
 import styled, { css } from 'styled-components';
 import { useFilters, DateRangeOption, DATE_RANGE_PRESETS, ALL_NETWORK_FILTERS, getActiveFilterCount } from 'context/FilterContext';
 import { landscapeStyle } from 'styles/landscapeStyle';
-import { chains } from 'utils/chains';
+import { chains, getChainName } from 'utils/chains';
 import { useFocusOutside } from 'hooks/useFocusOutside';
 import { useLockOverlayScroll } from 'hooks/useLockOverlayScroll';
 import { useDialog } from 'hooks/useDialog';
@@ -10,9 +10,6 @@ import { ModalButton } from './ModalButtons';
 import Checkbox from './Checkbox';
 import RadioButton from './RadioButton';
 import DateRangeCalendar from './DateRangeCalendar';
-import FiltersIcon from 'svgs/icons/filters.svg';
-import SortIcon from 'svgs/icons/sort.svg';
-import CalendarIcon from 'svgs/icons/calendar.svg';
 import { getChainIcon } from 'utils/chainIcons';
 import {
   ModalOverlay,
@@ -61,8 +58,8 @@ const FilterColumn = styled.div`
 `;
 
 const StatusCircle = styled.div<{ status: string }>`
-  width: 12px;
-  height: 12px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
   background: ${({ status, theme }) => {
@@ -102,14 +99,14 @@ const STATUS_LABELS: Record<string, string> = {
   'Registered': 'Registered',
   'RegistrationRequested': 'Submitted',
   'ClearingRequested': 'Removal requested',
-  'Absent': 'Removed / Rejected',
+  'Absent': 'Removed or rejected',
 };
 
 const REGISTRATION_STATUSES = Object.keys(STATUS_LABELS);
 
 const CHALLENGE_STATUSES = [
   { value: 'true', label: 'Challenged' },
-  { value: 'false', label: 'Unchallenged' }
+  { value: 'false', label: 'Not challenged' }
 ];
 
 /** The registry lists order and filter by resolution time when only resolved statuses are shown. */
@@ -217,12 +214,11 @@ const FilterModal: React.FC<FilterModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Say which date the sort and the date range use (useItemsQuery picks it the same way).
+  // Say which date the order and the date range use (useItemsQuery picks it the same way).
   const usesResolutionDate =
     scope === 'registry' &&
     filters.status.length > 0 &&
     filters.status.every((s) => RESOLVED_STATUSES.includes(s));
-  const dateKind = usesResolutionDate ? 'resolution' : 'submission';
   const hasChangedFilters =
     getActiveFilterCount(filters, chainFilters, scope) > 0 || filters.orderDirection !== 'desc';
 
@@ -244,8 +240,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
               <FilterGroup>
                 <GroupHeader>
                   <FilterGroupTitle as="h3" id={ids.status}>
-                    <FiltersIcon />
-                    Verification status
+                    Status
                   </FilterGroupTitle>
                   <ActionButton aria-label="All verification statuses" onClick={handleStatusAll}>
                     All
@@ -282,8 +277,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
               <FilterGroup>
                 <GroupHeader>
                   <FilterGroupTitle as="h3" id={ids.challenge}>
-                    <FiltersIcon />
-                    Challenge status
+                    Challenges
                   </FilterGroupTitle>
                   <ActionButton aria-label="All challenge statuses" onClick={handleDisputedAll}>
                     All
@@ -323,13 +317,13 @@ const FilterModal: React.FC<FilterModalProps> = ({
                         onChange={() => filters.toggleHasEverBeenDisputed()}
                       />
                       <StatusCircle status="previously-disputed" aria-hidden="true" />
-                      Previously Challenged
+                      Challenged before
                     </CheckboxLabel>
                     <OnlyButton
                       className="only-button"
                       onClick={() => handlePreviouslyDisputedOnly()}
                       type="button"
-                      aria-label="Only Previously Challenged"
+                      aria-label="Only Challenged before"
                     >
                       Only
                     </OnlyButton>
@@ -340,8 +334,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
 
               <FilterGroup style={{ marginTop: '8px' }}>
                 <SortBySectionTitle as="h3" id={ids.sort}>
-                  <SortIcon />
-                  {`Sort by ${dateKind} date`}
+                  Order
                 </SortBySectionTitle>
                 <SortOptions role="radiogroup" aria-labelledby={ids.sort}>
                   <SortOption>
@@ -351,7 +344,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                       checked={filters.orderDirection === 'desc'}
                       onChange={() => handleOrderDirectionChange('desc')}
                     />
-                    Newest
+                    Newest first
                   </SortOption>
                   <SortOption>
                     <RadioButton
@@ -360,7 +353,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                       checked={filters.orderDirection === 'asc'}
                       onChange={() => handleOrderDirectionChange('asc')}
                     />
-                    Oldest
+                    Oldest first
                   </SortOption>
                 </SortOptions>
               </FilterGroup>
@@ -371,8 +364,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
         <FilterSection>
           <GroupHeader>
             <FilterGroupTitle as="h3" id={ids.date}>
-              <CalendarIcon />
-              {usesResolutionDate ? 'Resolution date' : 'Submission date'}
+              {usesResolutionDate ? 'Date decided' : 'Date submitted'}
             </FilterGroupTitle>
             {filters.dateRange !== 'all' && (
               <ActionButton aria-label="Reset date range" onClick={() => filters.setDateRange('all')}>
@@ -405,7 +397,6 @@ const FilterModal: React.FC<FilterModalProps> = ({
         <FilterSection>
           <GroupHeader>
             <FilterGroupTitle as="h3" id={ids.networks}>
-              <FiltersIcon />
               Networks
             </FilterGroupTitle>
             <ActionButton aria-label="All networks" onClick={handleNetworkAll}>
@@ -423,13 +414,13 @@ const FilterModal: React.FC<FilterModalProps> = ({
                       onChange={() => handleNetworkChange(chain.id)}
                     />
                     {ChainIcon && <ChainIcon />}
-                    {chain.name}
+                    {getChainName(chain.id)}
                   </NetworkLabel>
                   <OnlyButton
                     className="only-button"
                     onClick={() => handleNetworkOnly(chain.id)}
                     type="button"
-                    aria-label={`Only ${chain.name}`}
+                    aria-label={`Only ${getChainName(chain.id)}`}
                   >
                     Only
                   </OnlyButton>
@@ -442,13 +433,13 @@ const FilterModal: React.FC<FilterModalProps> = ({
                   checked={chainFilters.includes('unknown')}
                   onChange={() => handleNetworkChange('unknown')}
                 />
-                Unknown chains
+                Other networks
               </NetworkLabel>
               <OnlyButton
                 className="only-button"
                 onClick={() => handleNetworkOnly('unknown')}
                 type="button"
-                aria-label="Only Unknown chains"
+                aria-label="Only Other networks"
               >
                 Only
               </OnlyButton>
@@ -462,7 +453,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
               Reset filters
             </ResetButton>
           )}
-          <ModalButton ref={closeButtonRef} type="button" variant="secondary" onClick={onClose}>Close</ModalButton>
+          <ModalButton ref={closeButtonRef} type="button" variant="primary" onClick={onClose}>Done</ModalButton>
         </FooterButtons>
         </ModalContainer>
       </ModalWrapper>

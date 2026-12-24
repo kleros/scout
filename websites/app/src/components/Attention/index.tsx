@@ -44,9 +44,9 @@ const Panel = styled.section`
   gap: 16px;
   width: 100%;
   padding: 20px;
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 16px;
-  background: ${({ theme }) => theme.modalBackground};
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: rgba(16, 16, 27, 0.72);
 `
 
 const PanelHeader = styled.div`
@@ -60,7 +60,7 @@ const PanelHeader = styled.div`
 const PanelTitle = styled.h2`
   margin: 0;
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 500;
   color: ${({ theme }) => theme.primaryText};
 `
 
@@ -103,13 +103,8 @@ const CardTop = styled.div`
 
 const Tag = styled.span<{ $level: AttentionLevel }>`
   ${levelColor}
-  padding: 2px 8px;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-size: 13.5px;
+  font-weight: 500;
 `
 
 const ItemLink = styled(Link)`
@@ -125,7 +120,7 @@ const ItemLink = styled(Link)`
 const CardTitle = styled.h3`
   margin: 0;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.35;
   color: ${({ theme }) => theme.primaryText};
 `
@@ -140,7 +135,7 @@ const CardBody = styled.p`
 const Deadline = styled.div<{ $level: AttentionLevel }>`
   ${levelColor}
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 `
 
@@ -152,7 +147,7 @@ const Cta = styled(Link)`
   background: ${({ theme }) => theme.accentFill};
   color: ${({ theme }) => theme.white};
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
 
   &:hover {
@@ -192,7 +187,7 @@ const TextButton = styled.button`
   padding: 0;
   font-family: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: ${({ theme }) => theme.secondaryBlue};
   cursor: pointer;
 
@@ -209,13 +204,13 @@ const EvidenceLine = styled.div`
 
   strong {
     color: ${({ theme }) => theme.warning};
-    font-weight: 600;
+    font-weight: 500;
   }
 `
 
 const InlineLink = styled(Link)`
   margin-left: 6px;
-  font-weight: 600;
+  font-weight: 500;
   color: ${({ theme }) => theme.secondaryBlue};
   text-decoration: none;
 
@@ -395,7 +390,7 @@ export const AttentionPanel: React.FC<{ address: string }> = ({ address }) => {
     <Panel aria-labelledby="attention-title">
       <PanelHeader>
         <PanelTitle id="attention-title">Needs your attention</PanelTitle>
-        <Muted>Live from the registries, until each case is resolved.</Muted>
+        <Muted>Live, until each case is resolved.</Muted>
       </PanelHeader>
       <PayoutWarning address={address} />
       {error ? (

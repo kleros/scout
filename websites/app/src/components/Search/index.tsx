@@ -1,4 +1,13 @@
-import React, { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import styled from 'styled-components'
 import { useDebounce } from 'react-use'
 import { Link, useLocation } from 'react-router-dom'
@@ -245,51 +254,68 @@ const getSearchableHost = (term: string): string | undefined => {
   }
 }
 
-const SearchDialog: React.FC<{ initialTerm: string; onClose: () => void }> = ({ initialTerm, onClose }) => {
+const SearchDialog: React.FC<{ initialTerm: string; onClose: () => void }> = ({
+  initialTerm,
+  onClose,
+}) => {
   const [term, setTerm] = useState(initialTerm)
   const [query, setQuery] = useState(initialTerm.trim())
   const [isChoosing, setIsChoosing] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const resultsId = useId()
-  const { ref, dialogProps } = useDialog<HTMLDivElement>(true, onClose, { initialFocus: inputRef })
+  const { ref, dialogProps } = useDialog<HTMLDivElement>(true, onClose, {
+    initialFocus: inputRef,
+  })
   useLockOverlayScroll(true)
 
   // A pasted address often carries a space or a line break; the field keeps what was typed.
   useDebounce(() => setQuery(term.trim()), 300, [term])
 
-  const { data, isLoading, isPaused, isError, isFetching, refetch } = useItemsQuery({
-    registryNames: ALL_LISTS,
-    status: ['Registered', 'RegistrationRequested', 'ClearingRequested'],
-    disputed: ['true', 'false'],
-    text: query,
-    orderDirection: 'desc',
-    page: 1,
-    chainFilters: [],
-    enabled: !!query,
-  })
+  const { data, isLoading, isPaused, isError, isFetching, refetch } =
+    useItemsQuery({
+      registryNames: ALL_LISTS,
+      status: ['Registered', 'RegistrationRequested', 'ClearingRequested'],
+      disputed: ['true', 'false'],
+      text: query,
+      orderDirection: 'desc',
+      page: 1,
+      chainFilters: [],
+      enabled: !!query,
+    })
 
   const items: GraphItem[] = query ? (data?.items ?? []) : []
   const hasMore = Boolean(data?.hasMore) || items.length > SEARCH_LIMIT
   const shown = items.slice(0, SEARCH_LIMIT)
-  const isWaiting = !!term.trim() && (term.trim() !== query || (isLoading && !isPaused))
+  const isWaiting =
+    !!term.trim() && (term.trim() !== query || (isLoading && !isPaused))
   const contract = EVM_ADDRESS.test(query) ? query.toLowerCase() : undefined
-  const suggestedHost = !isWaiting && !isError && shown.length === 0 ? getSearchableHost(query) : undefined
+  const suggestedHost =
+    !isWaiting && !isError && shown.length === 0
+      ? getSearchableHost(query)
+      : undefined
 
   // Down and Up move between the field and the results; Enter opens the focused one (it is a link).
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter' && document.activeElement === inputRef.current) {
-      const first = ref.current?.querySelector<HTMLAnchorElement>('[data-search-result]')
+      const first = ref.current?.querySelector<HTMLAnchorElement>(
+        '[data-search-result]',
+      )
       if (first && !isWaiting) first.click()
       return
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-    const results = Array.from(ref.current?.querySelectorAll<HTMLAnchorElement>('[data-search-result]') ?? [])
+    const results = Array.from(
+      ref.current?.querySelectorAll<HTMLAnchorElement>(
+        '[data-search-result]',
+      ) ?? [],
+    )
     if (results.length === 0) return
     const current = results.indexOf(document.activeElement as HTMLAnchorElement)
     const onInput = document.activeElement === inputRef.current
     if (!onInput && current === -1) return
     event.preventDefault()
-    if (event.key === 'ArrowDown') results[onInput ? 0 : Math.min(current + 1, results.length - 1)].focus()
+    if (event.key === 'ArrowDown')
+      results[onInput ? 0 : Math.min(current + 1, results.length - 1)].focus()
     else if (current <= 0) inputRef.current?.focus()
     else results[current - 1].focus()
   }
@@ -388,21 +414,34 @@ const SearchDialog: React.FC<{ initialTerm: string; onClose: () => void }> = ({ 
                     </ResultList>
                     {hasMore ? (
                       <Note>
-                        The {SEARCH_LIMIT} most recent matches. Type more of the name or the address to narrow them down.
+                        The {SEARCH_LIMIT} most recent matches. Type more of the
+                        name or the address to narrow them down.
                       </Note>
                     ) : null}
                   </>
                 ) : (
                   <Empty>
                     <strong>Nothing found for “{query}”.</strong>
-                    <p>It may still be listed: some entries can be missing from search.</p>
+                    <p>
+                      It may still be listed: some entries can be missing from
+                      search.
+                    </p>
                     <EmptyActions>
                       {suggestedHost ? (
-                        <StyledButton type="button" variant="secondary" size="small" onClick={() => setTerm(suggestedHost)}>
+                        <StyledButton
+                          type="button"
+                          variant="secondary"
+                          size="small"
+                          onClick={() => setTerm(suggestedHost)}
+                        >
                           Search “{suggestedHost}” instead
                         </StyledButton>
                       ) : null}
-                      <StyledButton type="button" size="small" onClick={() => setIsChoosing(true)}>
+                      <StyledButton
+                        type="button"
+                        size="small"
+                        onClick={() => setIsChoosing(true)}
+                      >
                         Submit it
                       </StyledButton>
                     </EmptyActions>
@@ -414,7 +453,10 @@ const SearchDialog: React.FC<{ initialTerm: string; onClose: () => void }> = ({ 
         </Panel>
       </Backdrop>
       {/* Closing the chooser returns to the search as it was. */}
-      <SubmissionSelectionModal isOpen={isChoosing} onClose={() => setIsChoosing(false)} />
+      <SubmissionSelectionModal
+        isOpen={isChoosing}
+        onClose={() => setIsChoosing(false)}
+      />
     </OverlayPortal>
   )
 }
@@ -425,10 +467,13 @@ const SearchContext = createContext<(term?: string) => void>(() => undefined)
 export const useSearch = () => useContext(SearchContext)
 
 const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+  target instanceof HTMLElement &&
+  (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
 
 /** One search for the whole site: the header, the home page, "/" and Ctrl or Cmd + K all open it. */
-export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const [openTerm, setOpenTerm] = useState<string | null>(null)
   const { pathname } = useLocation()
   const open = useCallback((term = '') => setOpenTerm(term), [])
@@ -439,9 +484,16 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || document.querySelector('[role="dialog"]')) return
-      const isShortcut = event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)
-      const isSlash = event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && !isTyping(event.target)
+      if (event.defaultPrevented || document.querySelector('[role="dialog"]'))
+        return
+      const isShortcut =
+        event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)
+      const isSlash =
+        event.key === '/' &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !isTyping(event.target)
       if (!isShortcut && !isSlash) return
       event.preventDefault()
       open()
@@ -454,7 +506,9 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   return (
     <SearchContext.Provider value={value}>
       {children}
-      {openTerm !== null ? <SearchDialog initialTerm={openTerm} onClose={close} /> : null}
+      {openTerm !== null ? (
+        <SearchDialog initialTerm={openTerm} onClose={close} />
+      ) : null}
     </SearchContext.Provider>
   )
 }

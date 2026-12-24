@@ -1,9 +1,8 @@
 import React, { useEffect, useId, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import styled, { css } from 'styled-components';
+import styled from 'styled-components';
 import { useLocation, useParams, useSearchParams, Link } from 'react-router-dom';
 import { format } from 'date-fns';
-import Skeleton from 'react-loading-skeleton';
 import { registryAddresses, RegistryType } from 'consts/contracts';
 import { KLEROS_CDN_BASE } from 'consts/index';
 import { getAllowedAttachmentUrl } from 'utils/url-validation';
@@ -12,8 +11,6 @@ import { usePolicyHistory } from 'hooks/usePolicyHistory';
 import { useFocusOutside } from 'hooks/useFocusOutside';
 import { useLockOverlayScroll } from 'hooks/useLockOverlayScroll';
 import { useDialog } from 'hooks/useDialog';
-import { hoverShortTransitionTiming } from 'styles/commonStyles';
-import { landscapeStyle } from 'styles/landscapeStyle';
 import { ModalButton } from 'components/ModalButtons';
 import ErrorState from 'components/ErrorState';
 import {
@@ -25,7 +22,7 @@ import {
   CloseButton,
   FooterButtons,
 } from 'components/ModalComponents'
-import NewTabIcon from 'svgs/icons/new-tab.svg'
+import { Placeholder } from 'components/Page'
 import UnverifiedLink from 'components/UnverifiedLink'
 import { toGatewayUrl } from 'utils/imageGuard'
 
@@ -33,156 +30,53 @@ const StyledModalWrapper = styled(ModalWrapper)`
   max-width: 700px;
 `
 
-const HistoryList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-`
+const HistoryList = styled.div``
 
-const HistoryItem = styled.div<{ $isCurrent: boolean; $isViewing: boolean }>`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 16px;
-  border-radius: 12px;
-  border: 1px solid
-    ${({ $isViewing, $isCurrent, theme }) =>
-      $isViewing
-        ? theme.secondaryBlue + '60'
-        : $isCurrent
-          ? theme.secondaryBlue + '40'
-          : 'transparent'};
-  background: ${({ $isViewing, $isCurrent, theme }) =>
-    $isViewing
-      ? theme.secondaryBlue + '14'
-      : $isCurrent
-        ? theme.secondaryBlue + '0A'
-        : 'transparent'};
-  ${hoverShortTransitionTiming}
-
-  &:hover {
-    background: ${({ theme }) => theme.lightGrey};
-  }
+const HistoryItem = styled.div`
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
 `
 
 const ItemHeader = styled.div`
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
   flex-wrap: wrap;
-`
+  justify-content: space-between;
+  gap: 2px 16px;
+  font-size: 15px;
+  line-height: 22px;
 
-const DateRange = styled.span`
-  font-size: 13px;
-  color: ${({ theme }) => theme.primaryText};
-  font-weight: 600;
-`
-
-const BadgesContainer = styled.div`
-  display: flex;
-  gap: 6px;
-  align-items: center;
-`
-
-const CurrentBadge = styled.span`
-  font-size: 11px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.secondaryBlue};
-  background: ${({ theme }) => theme.secondaryBlue}18;
-  padding: 2px 8px;
-  border-radius: 9999px;
-`
-
-const ViewingBadge = styled.span`
-  font-size: 11px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.success};
-  background: ${({ theme }) => theme.success}18;
-  padding: 2px 8px;
-  border-radius: 9999px;
+  small {
+    color: var(--muted);
+    font-size: 13px;
+  }
 `
 
 const ItemLinks = styled.div`
   display: flex;
-  gap: 12px;
-  align-items: center;
   flex-wrap: wrap;
-`
+  gap: 2px 20px;
 
-const PolicyLink = styled.a`
-  font-size: 13px;
-  color: ${({ theme }) => theme.secondaryBlue};
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  gap: 4px;
-  ${hoverShortTransitionTiming}
+  a,
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
 
-  &:hover {
-    color: ${({ theme }) => theme.primaryBlue};
+  a:hover,
+  button:hover {
     text-decoration: underline;
-  }
-
-  svg {
-    width: 12px;
-    height: 12px;
-    path {
-      fill: ${({ theme }) => theme.secondaryBlue};
-      ${hoverShortTransitionTiming}
-    }
-  }
-
-  &:hover svg path {
-    fill: ${({ theme }) => theme.primaryBlue};
+    text-underline-offset: 3px;
   }
 `
-
-const ViewButton = styled.button`
-  font-size: 13px;
-  color: ${({ theme }) => theme.secondaryBlue};
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  min-height: 24px;
-  ${hoverShortTransitionTiming}
-
-  &:hover {
-    color: ${({ theme }) => theme.primaryBlue};
-    text-decoration: underline;
-  }
-`
-
-const TxLink = styled(Link)`
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  font-size: 12px;
-  color: ${({ theme }) => theme.secondaryText};
-  text-decoration: none;
-  ${hoverShortTransitionTiming}
-
-  &:hover {
-    color: ${({ theme }) => theme.primaryText};
-    text-decoration: underline;
-  }
-`
-
-// On narrow screens the links wrap, and a separator would be left hanging at the end of a line:
-// the row gap separates them there.
-const Separator = styled.span`
-  display: none;
-  color: ${({ theme }) => theme.secondaryText};
-  font-size: 12px;
-
-  ${landscapeStyle(
-    () => css`
-      display: inline;
-    `
-  )}
-`;
 
 const EmptyState = styled.div`
   text-align: center;
@@ -191,19 +85,9 @@ const EmptyState = styled.div`
   font-size: 14px;
 `
 
-const REGISTRY_DISPLAY_NAMES: Record<string, string> = {
-  tokens: 'Kleros Tokens',
-  cdn: 'Domains',
-  'single-tags': 'Address tags',
-  'tags-queries': 'Tag queries',
-}
-
 const formatDate = (iso: string): string => {
   return format(new Date(iso), 'MMM d, yyyy')
 }
-
-const truncateHash = (hash: string): string =>
-  `${hash.slice(0, 10)}...${hash.slice(-6)}`
 
 interface PolicyHistoryModalProps {
   onClose: () => void
@@ -272,10 +156,7 @@ const PolicyHistoryModal: React.FC<PolicyHistoryModalProps> = ({ onClose }) => {
         <ModalContainer {...dialogProps} aria-labelledby={titleId}>
           <ModalHeader>
             <ModalTitle id={titleId}>
-              Policy History
-              {registryName && REGISTRY_DISPLAY_NAMES[registryName]
-                ? ` - ${REGISTRY_DISPLAY_NAMES[registryName]}`
-                : ''}
+              Versions of the policy
             </ModalTitle>
             <CloseButton onClick={onClose}>×</CloseButton>
           </ModalHeader>
@@ -283,16 +164,16 @@ const PolicyHistoryModal: React.FC<PolicyHistoryModalProps> = ({ onClose }) => {
           <HistoryList aria-busy={isLoading && history.length === 0 ? true : undefined}>
             {isLoading && history.length === 0
               ? Array.from({ length: 4 }).map((_, i) => (
-                  <HistoryItem key={i} $isCurrent={false} $isViewing={false}>
-                    <Skeleton width={220} height={16} />
-                    <Skeleton width={300} height={14} />
+                  <HistoryItem key={i} aria-hidden="true">
+                    <Placeholder $width="220px" />
+                    <Placeholder $width="300px" $height={11} />
                   </HistoryItem>
                 ))
               : null}
             {isError && history.length === 0 ? (
               <ErrorState
                 compact
-                title="The policy history did not load."
+                title="The earlier versions did not load."
                 message="Gnosis Chain or IPFS did not answer. Check your connection and try again."
                 onRetry={() => refetch()}
                 retrying={isFetching}
@@ -300,7 +181,7 @@ const PolicyHistoryModal: React.FC<PolicyHistoryModalProps> = ({ onClose }) => {
             ) : null}
             {!isLoading && !isError && history.length === 0 ? (
               <EmptyState>
-                No policy history found for this registry.
+                This policy has not changed.
               </EmptyState>
             ) : null}
             {history.map((entry) => {
@@ -316,51 +197,33 @@ const PolicyHistoryModal: React.FC<PolicyHistoryModalProps> = ({ onClose }) => {
               return (
                 <HistoryItem
                   key={entry.txHash}
-                  $isCurrent={isCurrent}
-                  $isViewing={isViewing}
                 >
                   <ItemHeader>
-                    <DateRange>
-                      {formatDate(entry.startDate)}
-                      {' → '}
-                      {isCurrent ? 'Present' : formatDate(entry.endDate!)}
-                    </DateRange>
-                    <BadgesContainer>
-                      {isViewing && <ViewingBadge>Viewing</ViewingBadge>}
-                      {isCurrent && <CurrentBadge>Current</CurrentBadge>}
-                    </BadgesContainer>
+                    <span>
+                      {formatDate(entry.startDate)} to {isCurrent ? 'today' : formatDate(entry.endDate!)}
+                    </span>
+                    {isViewing || isCurrent ? (
+                      <small>{isViewing ? 'You are reading this one' : 'The current one'}</small>
+                    ) : null}
                   </ItemHeader>
                   <ItemLinks>
-                    <ViewButton type="button" onClick={() => handleViewPolicy(entry)}>
-                      View Policy
-                    </ViewButton>
+                    {isViewing ? null : (
+                      <button type="button" onClick={() => handleViewPolicy(entry)}>
+                        Read it
+                      </button>
+                    )}
                     {policyHref ? (
-                      <>
-                        <Separator aria-hidden="true">|</Separator>
-                        <PolicyLink
-                          href={policyHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          Open in new tab
-                          <NewTabIcon />
-                        </PolicyLink>
-                      </>
+                      <a href={policyHref} target="_blank" rel="noopener noreferrer">
+                        Open in a new tab
+                      </a>
                     ) : typeof entry.policyURI === 'string' &&
                       entry.policyURI.trim() &&
                       !toGatewayUrl(entry.policyURI) ? (
-                      <>
-                        <Separator aria-hidden="true">|</Separator>
-                        <UnverifiedLink
-                          value={entry.policyURI}
-                          label="Policy"
-                        />
-                      </>
+                      <UnverifiedLink value={entry.policyURI} label="Policy" />
                     ) : null}
-                    <Separator aria-hidden="true">|</Separator>
-                    <TxLink to={`/tx/${entry.txHash}`}>
-                      tx: {truncateHash(entry.txHash)}
-                    </TxLink>
+                    <Link to={`/tx/${entry.txHash}`} title={entry.txHash}>
+                      Transaction
+                    </Link>
                   </ItemLinks>
                 </HistoryItem>
               )
@@ -369,7 +232,7 @@ const PolicyHistoryModal: React.FC<PolicyHistoryModalProps> = ({ onClose }) => {
 
           <FooterButtons>
             <ModalButton type="button" variant="secondary" onClick={onClose}>
-              Close
+              Done
             </ModalButton>
           </FooterButtons>
         </ModalContainer>

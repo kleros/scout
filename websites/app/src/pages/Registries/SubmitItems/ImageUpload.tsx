@@ -174,28 +174,28 @@ const ImageUpload: React.FC<{
       <FieldLabel help={tooltip}>{label}</FieldLabel>
       {fullHint ? <Hint id={hintId}>{fullHint}</Hint> : null}
       <Row>
-      <StyledLabel>
-        <StyledUploadIcon aria-hidden="true" />
-        {value ? 'Choose another' : buttonLabel}
-        <StyledInput
-          type="file"
-          onChange={handleFileChange}
-          aria-describedby={describedBy || undefined}
-          aria-invalid={errorId ? true : undefined}
-          accept={
-            registry === 'tokens'
-              ? '.png'
-              : (restriction?.allowedMimeTypes.join(',') ?? 'image/*')
-          }
-        />
-      </StyledLabel>
-      {previewUrl && !previewFailed && (
-        <img
-          src={previewUrl}
-          alt={`Selected ${label.toLowerCase()}`}
-          onError={() => setPreviewFailed(true)}
-        />
-      )}
+        <StyledLabel>
+          <StyledUploadIcon aria-hidden="true" />
+          {value ? 'Choose another' : buttonLabel}
+          <StyledInput
+            type="file"
+            onChange={handleFileChange}
+            aria-describedby={describedBy || undefined}
+            aria-invalid={errorId ? true : undefined}
+            accept={
+              registry === 'tokens'
+                ? '.png'
+                : (restriction?.allowedMimeTypes.join(',') ?? 'image/*')
+            }
+          />
+        </StyledLabel>
+        {previewUrl && !previewFailed && (
+          <img
+            src={previewUrl}
+            alt={`Selected ${label.toLowerCase()}`}
+            onError={() => setPreviewFailed(true)}
+          />
+        )}
       </Row>
     </>
   )

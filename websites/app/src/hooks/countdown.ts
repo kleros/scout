@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { registryMap } from 'utils/items';
-import { useRegistryParameters } from './useRegistryParameters';
+import { registryMap } from 'utils/items'
+import { useRegistryParameters } from './useRegistryParameters'
 
-const KNOWN_REGISTRIES = new Set(Object.values(registryMap));
+const KNOWN_REGISTRIES = new Set(Object.values(registryMap))
 
 /**
  * A registry's challenge period in seconds, with the state of its read. It comes from the shared
@@ -14,27 +14,30 @@ const KNOWN_REGISTRIES = new Set(Object.values(registryMap));
  * - `isError`: the read failed and there is no value to show (drop the placeholder).
  */
 export const useChallengePeriodDurationQuery = (registryAddress: string) => {
-  const known = KNOWN_REGISTRIES.has(registryAddress);
-  const query = useRegistryParameters(known ? registryAddress : '');
-  const duration = query.data ? Number(query.data.challengePeriodDuration) : null;
+  const known = KNOWN_REGISTRIES.has(registryAddress)
+  const query = useRegistryParameters(known ? registryAddress : '')
+  const duration = query.data
+    ? Number(query.data.challengePeriodDuration)
+    : null
   return {
     duration,
     isLoading: known && duration === null && !query.isError,
     isError: known && duration === null && query.isError,
     refetch: query.refetch,
-  };
-};
+  }
+}
 
 /** A registry's challenge period in seconds, or null until it is known (see useChallengePeriodDurationQuery). */
-export const useChallengePeriodDuration = (registryAddress: string): number | null =>
-  useChallengePeriodDurationQuery(registryAddress).duration;
+export const useChallengePeriodDuration = (
+  registryAddress: string,
+): number | null => useChallengePeriodDurationQuery(registryAddress).duration
 
 export const useChallengeRemainingTime = (
   submissionTime: string | undefined,
   disputed: boolean | undefined,
-  challengePeriodDuration: number | null
+  challengePeriodDuration: number | null,
 ) => {
-  const [remainingTime, setRemainingTime] = useState<number | null>(null);
+  const [remainingTime, setRemainingTime] = useState<number | null>(null)
 
   useEffect(() => {
     if (
@@ -103,7 +106,10 @@ const useSecondTicker = (until: number | null) => {
  * and the clock is read on every tick, so a throttled or sleeping tab never drifts from it.
  * Returns "3d 11h" (see formatTimeLeft), "Ended" at zero, or null without a duration.
  */
-const useHumanizedCountdown = (duration: number | null, largest: number): string | null => {
+const useHumanizedCountdown = (
+  duration: number | null,
+  largest: number,
+): string | null => {
   const [deadline, setDeadline] = useState<number | null>(() =>
     duration === null ? null : Date.now() + duration,
   )
@@ -125,13 +131,16 @@ const useHumanizedCountdown = (duration: number | null, largest: number): string
   if (deadline === null) return null
   const remaining = deadline - Date.now()
   return remaining > 0 ? formatTimeLeft(remaining, largest) : 'Ended'
-};
+}
 
 /**
  * Time left until `deadline` (unix seconds), updated every second: "3d 11h", "less than 1min",
  * "Ended" once it has passed, or null without a deadline.
  */
-export const useTimeLeft = (deadline: number | null | undefined, largest = 2): string | null => {
+export const useTimeLeft = (
+  deadline: number | null | undefined,
+  largest = 2,
+): string | null => {
   const until = deadline ? deadline * 1000 : null
   useSecondTicker(until)
   if (until === null) return null
@@ -147,19 +156,26 @@ const MAX_TIMEOUT_MS = 2_147_483_647
  * deadlines (end of a challenge period, half and end of an appeal period) without re-rendering
  * every second.
  */
-export const useClockAt = (moments: Array<number | null | undefined>): number => {
+export const useClockAt = (
+  moments: Array<number | null | undefined>,
+): number => {
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000))
   const key = moments.filter((moment): moment is number => !!moment).join(',')
 
   useEffect(() => {
-    const targets = key ? key.split(',').map((moment) => (Number(moment) + 1) * 1000) : []
+    const targets = key
+      ? key.split(',').map((moment) => (Number(moment) + 1) * 1000)
+      : []
     let timer: ReturnType<typeof setTimeout> | undefined
     const update = () => {
       clearTimeout(timer)
       const current = Date.now()
       setNow(Math.floor(current / 1000))
-      const next = targets.filter((target) => target > current).sort((a, b) => a - b)[0]
-      if (next !== undefined) timer = setTimeout(update, Math.min(next - current, MAX_TIMEOUT_MS))
+      const next = targets
+        .filter((target) => target > current)
+        .sort((a, b) => a - b)[0]
+      if (next !== undefined)
+        timer = setTimeout(update, Math.min(next - current, MAX_TIMEOUT_MS))
     }
     update()
     const onVisible = () => {

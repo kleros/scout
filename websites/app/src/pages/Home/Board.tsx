@@ -1,11 +1,20 @@
 import React, { useState } from 'react'
 import styled from 'styled-components'
-import { useRegistryChallengePeriods } from 'components/Dashboard/itemRow'
+import { useRegistryChallengePeriods } from 'hooks/useRegistryChallengePeriods'
 import { EntryRow, getChallengeEnd, TimeAgo, TimeLeft } from 'components/Entry'
 import ErrorState from 'components/ErrorState'
-import { LoadingRows, Panel, PanelHeader, PanelNote, RowList } from 'components/Page'
+import {
+  LoadingRows,
+  Panel,
+  PanelHeader,
+  PanelNote,
+  RowList,
+} from 'components/Page'
 import { useItemsQuery } from 'hooks/queries/useItemsQuery'
-import { getDisputePeriodName, useKlerosDisputes } from 'hooks/useKlerosDisputes'
+import {
+  getDisputePeriodName,
+  useKlerosDisputes,
+} from 'hooks/useKlerosDisputes'
 import { getItemDisplayStatus, GraphItem, registryList } from 'utils/items'
 
 const ROWS = 7
@@ -59,7 +68,12 @@ const Empty = styled.p`
 `
 
 const Rows: React.FC<{
-  query: { data?: { items: GraphItem[] }; isError: boolean; isFetching: boolean; refetch: () => unknown }
+  query: {
+    data?: { items: GraphItem[] }
+    isError: boolean
+    isFetching: boolean
+    refetch: () => unknown
+  }
   what: string
   empty: string
   children: (item: GraphItem) => React.ReactNode
@@ -67,12 +81,21 @@ const Rows: React.FC<{
   const items = query.data?.items.slice(0, ROWS)
   if (query.isError && !items)
     return (
-      <ErrorState compact title={`${what} did not load.`} onRetry={() => query.refetch()} retrying={query.isFetching} />
+      <ErrorState
+        compact
+        title={`${what} did not load.`}
+        onRetry={() => query.refetch()}
+        retrying={query.isFetching}
+      />
     )
   if (items?.length === 0) return <Empty>{empty}</Empty>
   return (
     <RowList>
-      {items ? items.map((item) => <li key={item.id}>{children(item)}</li>) : <LoadingRows count={ROWS} />}
+      {items ? (
+        items.map((item) => <li key={item.id}>{children(item)}</li>)
+      ) : (
+        <LoadingRows count={ROWS} />
+      )}
     </RowList>
   )
 }
@@ -94,17 +117,32 @@ const OpenEntries: React.FC = () => {
       <PanelHeader>
         <h2 id="home-open">Open to challenge</h2>
         <Switch role="group" aria-label="Order">
-          <button type="button" aria-pressed={order === 'asc'} onClick={() => setOrder('asc')}>
+          <button
+            type="button"
+            aria-pressed={order === 'asc'}
+            onClick={() => setOrder('asc')}
+          >
             Closing soon
           </button>
-          <button type="button" aria-pressed={order === 'desc'} onClick={() => setOrder('desc')}>
+          <button
+            type="button"
+            aria-pressed={order === 'desc'}
+            onClick={() => setOrder('desc')}
+          >
             Newest
           </button>
         </Switch>
       </PanelHeader>
-      <Rows query={query} what="The open entries" empty="Nothing is open to challenge right now.">
+      <Rows
+        query={query}
+        what="The open entries"
+        empty="Nothing is open to challenge right now."
+      >
         {(item) => {
-          const end = getChallengeEnd(item, periods.byRegistry[item.registryAddress])
+          const end = getChallengeEnd(
+            item,
+            periods.byRegistry[item.registryAddress],
+          )
           return (
             <EntryRow item={item}>
               {order === 'asc' && end ? (
@@ -112,7 +150,13 @@ const OpenEntries: React.FC = () => {
               ) : (
                 <TimeAgo at={Number(item.latestRequestSubmissionTime)} />
               )}
-              <small>{item.status === 'ClearingRequested' ? 'Removal' : order === 'asc' ? 'left' : 'Submitted'}</small>
+              <small>
+                {item.status === 'ClearingRequested'
+                  ? 'Removal'
+                  : order === 'asc'
+                    ? 'left'
+                    : 'Submitted'}
+              </small>
             </EntryRow>
           )
         }}
@@ -136,13 +180,23 @@ const InCourt: React.FC = () => {
         <h2 id="home-court">In court</h2>
         <PanelNote>Kleros jurors decide</PanelNote>
       </PanelHeader>
-      <Rows query={query} what="The cases" empty="No entry is in court right now.">
+      <Rows
+        query={query}
+        what="The cases"
+        empty="No entry is in court right now."
+      >
         {(item) => {
           const id = item.requests?.[0]?.disputeID
-          const dispute = disputes.data?.find((candidate) => candidate.disputeIDNumber === id)
+          const dispute = disputes.data?.find(
+            (candidate) => candidate.disputeIDNumber === id,
+          )
           return (
             <EntryRow item={item}>
-              <span>{dispute ? getDisputePeriodName(dispute.period) : getItemDisplayStatus(item)}</span>
+              <span>
+                {dispute
+                  ? getDisputePeriodName(dispute.period)
+                  : getItemDisplayStatus(item)}
+              </span>
               {id ? <small>Case {id}</small> : null}
             </EntryRow>
           )

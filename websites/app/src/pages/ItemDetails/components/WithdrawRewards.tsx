@@ -13,7 +13,8 @@ import { isUserRejection, parseWagmiError } from 'utils/parseWagmiError'
 import { GraphItemDetails } from 'utils/itemDetails'
 
 /** Kleros' LightGeneralizedTCRView on Gnosis (the contract Scout reads registry parameters from). */
-const LIGHT_GTCR_VIEW_ADDRESS = '0xB32e38B08FcC7b7610490f764b0F9bFd754dCE53' as const
+const LIGHT_GTCR_VIEW_ADDRESS =
+  '0xB32e38B08FcC7b7610490f764b0F9bFd754dCE53' as const
 
 const availableRewardsAbi = [
   {
@@ -56,7 +57,10 @@ const Text = styled.p`
   line-height: 21px;
 `
 
-const WithdrawButton = styled(StyledButton).attrs({ variant: 'primary', size: 'medium' })`
+const WithdrawButton = styled(StyledButton).attrs({
+  variant: 'primary',
+  size: 'medium',
+})`
   line-height: 1.2;
 `
 
@@ -71,7 +75,10 @@ interface WithdrawRewardsProps {
  * Shown only while there is something to withdraw. The amount is read from the chain, so it is
  * the wallet's own figure, and it is read again after the withdrawal.
  */
-const WithdrawRewards: React.FC<WithdrawRewardsProps> = ({ item, registryAddress }) => {
+const WithdrawRewards: React.FC<WithdrawRewardsProps> = ({
+  item,
+  registryAddress,
+}) => {
   const { address: account } = useAccount()
   const publicClient = usePublicClient({ chainId: gnosis.id })
   const { withdrawRewards, isLoading } = useCurateInteractions()
@@ -89,17 +96,32 @@ const WithdrawRewards: React.FC<WithdrawRewardsProps> = ({ item, registryAddress
   const everDisputed = requests.some((request) => request.disputed)
 
   const { data: rewards, refetch } = useQuery({
-    queryKey: ['availableRewards', registryAddress, item.itemID, account, requests.length, latestResolved],
+    queryKey: [
+      'availableRewards',
+      registryAddress,
+      item.itemID,
+      account,
+      requests.length,
+      latestResolved,
+    ],
     queryFn: async () => {
       if (!publicClient || !account) return 0n
       return publicClient.readContract({
         address: LIGHT_GTCR_VIEW_ADDRESS,
         abi: availableRewardsAbi,
         functionName: 'availableRewards',
-        args: [registryAddress as Address, item.itemID as `0x${string}`, account],
+        args: [
+          registryAddress as Address,
+          item.itemID as `0x${string}`,
+          account,
+        ],
       })
     },
-    enabled: !!account && !!publicClient && everDisputed && (latestResolved || requestCount > 0),
+    enabled:
+      !!account &&
+      !!publicClient &&
+      everDisputed &&
+      (latestResolved || requestCount > 0),
   })
 
   if (!account || !rewards || rewards <= 0n) return null
@@ -109,7 +131,11 @@ const WithdrawRewards: React.FC<WithdrawRewardsProps> = ({ item, registryAddress
   const handleWithdraw = async () => {
     if (busy) return
     try {
-      const result = await withdrawRewards(registryAddress as Address, item.itemID, requestCount)
+      const result = await withdrawRewards(
+        registryAddress as Address,
+        item.itemID,
+        requestCount,
+      )
       if (result?.status) {
         setRereading(true)
         try {
@@ -121,7 +147,10 @@ const WithdrawRewards: React.FC<WithdrawRewardsProps> = ({ item, registryAddress
     } catch (error) {
       console.error('Error withdrawing rewards:', error)
       // Declining in the wallet is a choice; anything else says what went wrong.
-      if (!isUserRejection(error)) errorToast(parseWagmiError(error) || 'The withdrawal failed. Try again.')
+      if (!isUserRejection(error))
+        errorToast(
+          parseWagmiError(error) || 'The withdrawal failed. Try again.',
+        )
     }
   }
 
@@ -129,8 +158,9 @@ const WithdrawRewards: React.FC<WithdrawRewardsProps> = ({ item, registryAddress
     <Box aria-labelledby="withdraw-rewards-heading">
       <Heading id="withdraw-rewards-heading">Your appeal rewards</Heading>
       <Text>
-        You funded appeals on this entry. {amount} is yours to withdraw: your share of the rewards if you backed
-        the side that won, and your contributions back if an appeal did not go ahead.
+        You funded appeals on this entry. {amount} is yours to withdraw: your
+        share of the rewards if you backed the side that won, and your
+        contributions back if an appeal did not go ahead.
       </Text>
       <EnsureChain>
         <WithdrawButton type="button" onClick={handleWithdraw} disabled={busy}>

@@ -1,6 +1,11 @@
 import React from 'react'
 import styled from 'styled-components'
-import { ALL_NETWORK_FILTERS, DATE_RANGE_PRESETS, FilterSlice, getListView } from 'context/FilterContext'
+import {
+  ALL_NETWORK_FILTERS,
+  DATE_RANGE_PRESETS,
+  FilterSlice,
+  getListView,
+} from 'context/FilterContext'
 import { getChainName } from 'utils/chains'
 import { readableStatusMap } from 'utils/items'
 
@@ -54,9 +59,13 @@ const Clear = styled.button`
   }
 `
 
-const networkName = (id: string) => (id === 'unknown' ? 'Unknown networks' : (getChainName(id) ?? `Chain ${id}`))
+const networkName = (id: string) =>
+  id === 'unknown' ? 'Unknown networks' : (getChainName(id) ?? `Chain ${id}`)
 
-const joined = (names: string[]) => (names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(', '))
+const joined = (names: string[]) =>
+  names.length > 3
+    ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`
+    : names.join(', ')
 
 /** The filters the dialog set, each named and each removable, so a short list never looks complete. */
 const AppliedFilters: React.FC<{ filters: FilterSlice }> = ({ filters }) => {
@@ -64,11 +73,26 @@ const AppliedFilters: React.FC<{ filters: FilterSlice }> = ({ filters }) => {
   const { status, disputed, chainFilters } = filters
   if (!getListView(filters)) {
     const names = status.map((value) => readableStatusMap[value] ?? value)
-    const kind = disputed.length === 1 ? (disputed[0] === 'true' ? ', challenged' : ', not challenged') : ''
-    chips.push({ label: `${joined(names) || 'No status'}${kind}`, remove: () => filters.setView({ status: ['Registered', 'RegistrationRequested', 'ClearingRequested'], disputed: ['true', 'false'] }) })
+    const kind =
+      disputed.length === 1
+        ? disputed[0] === 'true'
+          ? ', challenged'
+          : ', not challenged'
+        : ''
+    chips.push({
+      label: `${joined(names) || 'No status'}${kind}`,
+      remove: () =>
+        filters.setView({
+          status: ['Registered', 'RegistrationRequested', 'ClearingRequested'],
+          disputed: ['true', 'false'],
+        }),
+    })
   }
   if (filters.hasEverBeenDisputed)
-    chips.push({ label: 'Challenged before', remove: () => filters.toggleHasEverBeenDisputed() })
+    chips.push({
+      label: 'Challenged before',
+      remove: () => filters.toggleHasEverBeenDisputed(),
+    })
   if (filters.dateRange !== 'all') {
     const { customDateFrom: from, customDateTo: to } = filters
     const label =
@@ -80,24 +104,35 @@ const AppliedFilters: React.FC<{ filters: FilterSlice }> = ({ filters }) => {
             : to
               ? `Until ${to}`
               : 'Custom dates'
-        : (DATE_RANGE_PRESETS.find(({ value }) => value === filters.dateRange)?.label ?? 'Dates')
+        : (DATE_RANGE_PRESETS.find(({ value }) => value === filters.dateRange)
+            ?.label ?? 'Dates')
     chips.push({ label, remove: () => filters.setDateRange('all') })
   }
   if (chainFilters.length < ALL_NETWORK_FILTERS.length) {
-    const missing = ALL_NETWORK_FILTERS.filter((id) => !chainFilters.includes(id))
+    const missing = ALL_NETWORK_FILTERS.filter(
+      (id) => !chainFilters.includes(id),
+    )
     const label =
       chainFilters.length === 0
         ? 'No network'
         : missing.length < 3 && chainFilters.length > 3
           ? `Not ${missing.map(networkName).join(' or ')}`
           : joined(chainFilters.map(networkName))
-    chips.push({ label, remove: () => filters.setChainFilters(ALL_NETWORK_FILTERS) })
+    chips.push({
+      label,
+      remove: () => filters.setChainFilters(ALL_NETWORK_FILTERS),
+    })
   }
   if (chips.length === 0) return null
   return (
     <Row role="group" aria-label="Filters in use">
       {chips.map(({ label, remove }) => (
-        <Chip key={label} type="button" onClick={remove} aria-label={`Remove filter: ${label}`}>
+        <Chip
+          key={label}
+          type="button"
+          onClick={remove}
+          aria-label={`Remove filter: ${label}`}
+        >
           {label}
           <span aria-hidden="true">×</span>
         </Chip>

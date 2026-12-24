@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { Contract, JsonRpcProvider } from 'ethers'
+import { Contract } from 'ethers'
 import { useState, useEffect } from 'react'
-import { GNOSIS_RPC_URL } from 'consts/index'
+import { readGnosis } from 'utils/gnosisRpc'
 
 const ArbitratorABI = [
   {
@@ -102,21 +102,12 @@ export function useAppealCost(
         throw new Error('Missing required parameters')
       }
 
-      const provider = new JsonRpcProvider(GNOSIS_RPC_URL, 100)
-      const arbitratorContract = new Contract(arbitrator, ArbitratorABI, provider)
-
       try {
         const disputeIdBigInt = BigInt(disputeID)
 
-        // Add timeout to prevent indefinite hanging (30 seconds)
-        const timeoutPromise = new Promise((_, reject) => {
-          setTimeout(() => reject(new Error('Appeal cost fetch timed out after 30 seconds')), 30000)
-        })
-
-        const cost = await Promise.race([
-          arbitratorContract.appealCost(disputeIdBigInt, arbitratorExtraData),
-          timeoutPromise
-        ]) as bigint
+        const cost: bigint = await readGnosis((provider) =>
+          new Contract(arbitrator, ArbitratorABI, provider).appealCost(disputeIdBigInt, arbitratorExtraData)
+        )
 
         // Cache the result in localStorage with round count
         if (roundCount !== undefined) {

@@ -10,13 +10,12 @@ import { format } from "date-fns";
 import NewTabIcon from "svgs/icons/new-tab.svg";
 import WarningIcon from "svgs/icons/warning-outline.svg";
 
-import LoadingGif from 'gifs/loading-icosahedron.gif'
-
 import { registryAddresses, RegistryType } from "consts/contracts";
 import { KLEROS_CDN_BASE } from "consts/index";
 import { getAllowedAttachmentUrl } from "utils/url-validation";
 import { usePolicyHistory } from "hooks/usePolicyHistory";
 import ErrorState from "components/ErrorState";
+import { Placeholder } from "components/Page";
 
 import AttachmentPreview from "./AttachmentPreview";
 import Header from "./Header";
@@ -84,7 +83,9 @@ const LoaderContainer = styled.div`
 `;
 
 const NewTabInfo = styled.a`
-  align-self: flex-end;
+  align-self: flex-start;
+  min-height: 28px;
+  font-size: 14px;
   display: flex;
   gap: 8px;
   align-items: center;
@@ -108,10 +109,6 @@ const StyledNewTabIcon = styled(NewTabIcon)`
   }
 `;
 
-const LoadingImage = styled.img`
-  height: 90px;
-`
-
 const PastPolicyBanner = styled.div`
   display: flex;
   align-items: center;
@@ -131,7 +128,7 @@ const StyledWarningIcon = styled(WarningIcon)`
 const BannerText = styled.span`
   font-size: 13px;
   color: ${({ theme }) => theme.warning};
-  font-weight: 600;
+  font-weight: 500;
 `;
 
 const BannerDateRange = styled.span`
@@ -149,7 +146,7 @@ const ViewCurrentButton = styled.button`
   padding: 0;
   min-height: 24px;
   margin-left: auto;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   transition: color 0.1s ease;
 
@@ -179,7 +176,7 @@ const UnsafeUrlBox = styled.div`
   border-radius: 4px;
   background: ${({ theme }) => theme.backgroundFour};
   color: ${({ theme }) => theme.primaryText};
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 14px;
   word-break: break-all;
 `;
@@ -255,15 +252,15 @@ const EvidenceAttachmentDisplay: React.FC = () => {
         <PastPolicyBanner>
           <StyledWarningIcon />
           <div>
-            <BannerText>Past Policy</BannerText>
+            <BannerText>An earlier version</BannerText>
             {' '}
             <BannerDateRange>
-              ({pastPolicyInfo.startDate} — {pastPolicyInfo.endDate})
+              ({pastPolicyInfo.startDate} to {pastPolicyInfo.endDate})
             </BannerDateRange>
           </div>
           {pastPolicyInfo.currentPolicyURI && (
             <ViewCurrentButton type="button" onClick={handleViewCurrent}>
-              View Current Policy
+              Open the current one
             </ViewCurrentButton>
           )}
         </PastPolicyBanner>
@@ -271,7 +268,7 @@ const EvidenceAttachmentDisplay: React.FC = () => {
       {safeUrl ? (
         <>
           <NewTabInfo href={safeUrl} rel="noreferrer" target="_blank">
-            Open in new tab
+            Open in a new tab
             <StyledNewTabIcon />
           </NewTabInfo>
           {reachable.isError ? (
@@ -287,14 +284,16 @@ const EvidenceAttachmentDisplay: React.FC = () => {
               url={safeUrl}
               loading={
                 <LoaderContainer role="status">
-                  <LoadingImage src={LoadingGif} alt="Loading the file" />
+                  <span className="visually-hidden">Loading the file</span>
+                  <Placeholder $height={420} $radius={18} aria-hidden="true" />
                 </LoaderContainer>
               }
               viewer={
                 <Suspense
                   fallback={
                     <LoaderContainer role="status">
-                      <LoadingImage src={LoadingGif} alt="Loading the file" />
+                      <span className="visually-hidden">Loading the file</span>
+                      <Placeholder $height={420} $radius={18} aria-hidden="true" />
                     </LoaderContainer>
                   }
                 >

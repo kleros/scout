@@ -2,7 +2,13 @@ import React from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
 import ErrorState from 'components/ErrorState'
-import { formatNumber, Panel, PanelHeader, PanelNote, Placeholder } from 'components/Page'
+import {
+  formatNumber,
+  Panel,
+  PanelHeader,
+  PanelNote,
+  Placeholder,
+} from 'components/Page'
 import { useItemCountsQuery } from 'hooks/queries/useItemCountsQuery'
 import { openCount, courtCount, ItemCounts } from 'utils/itemCounts'
 import { formatXdai } from 'utils/formatXdai'
@@ -98,7 +104,8 @@ const Quiet = styled.span`
   color: var(--faint);
 `
 
-const count = (value: number) => (value > 0 ? formatNumber(value) : <Quiet>0</Quiet>)
+const count = (value: number) =>
+  value > 0 ? formatNumber(value) : <Quiet>0</Quiet>
 
 /** The four lists, with what each holds now and what adding to it takes. */
 export const Lists: React.FC = () => {
@@ -106,10 +113,17 @@ export const Lists: React.FC = () => {
   if (isError && !data)
     return (
       <Panel>
-        <ErrorState title="The lists did not load." onRetry={() => refetch()} retrying={isFetching} />
+        <ErrorState
+          title="The lists did not load."
+          onRetry={() => refetch()}
+          retrying={isFetching}
+        />
       </Panel>
     )
-  const cell = (read: (list: ItemCounts['tokens']) => React.ReactNode, key: string) =>
+  const cell = (
+    read: (list: ItemCounts['tokens']) => React.ReactNode,
+    key: string,
+  ) =>
     data ? read(data[key as keyof ItemCounts]) : <Placeholder $width="48px" />
   return (
     <Panel aria-labelledby="home-lists">
@@ -123,8 +137,12 @@ export const Lists: React.FC = () => {
             <th scope="col">List</th>
             <th scope="col">Registered</th>
             <th scope="col">Open</th>
-            <th scope="col" className="wide">In court</th>
-            <th scope="col" className="wide">Deposit to submit</th>
+            <th scope="col" className="wide">
+              In court
+            </th>
+            <th scope="col" className="wide">
+              Deposit to submit
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -134,14 +152,21 @@ export const Lists: React.FC = () => {
                 <ListLink to={`/${key}`}>{displayName}</ListLink>
                 <Description>{description}</Description>
               </td>
-              <td>{cell((list) => formatNumber(list.numberOfRegistered), key)}</td>
+              <td>
+                {cell((list) => formatNumber(list.numberOfRegistered), key)}
+              </td>
               <td>{cell((list) => count(openCount(list)), key)}</td>
-              <td className="wide">{cell((list) => count(courtCount(list)), key)}</td>
+              <td className="wide">
+                {cell((list) => count(courtCount(list)), key)}
+              </td>
               <td className="wide">
                 {cell(
                   (list) =>
                     list.deposits ? (
-                      formatXdai(list.deposits.submissionBaseDeposit + list.deposits.arbitrationCost)
+                      formatXdai(
+                        list.deposits.submissionBaseDeposit +
+                          list.deposits.arbitrationCost,
+                      )
                     ) : (
                       <Quiet title="The deposit did not load">–</Quiet>
                     ),

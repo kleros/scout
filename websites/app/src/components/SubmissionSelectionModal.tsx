@@ -1,6 +1,6 @@
-import React, { useId, useRef } from 'react';
-import styled, { css } from 'styled-components';
-import { Link } from 'react-router-dom';
+import React, { useId, useRef } from 'react'
+import styled from 'styled-components'
+import { Link } from 'react-router-dom'
 import {
   ModalOverlay,
   ModalWrapper,
@@ -8,240 +8,166 @@ import {
   ModalHeader,
   ModalTitle,
   CloseButton,
-} from './ModalComponents';
-import { landscapeStyle } from 'styles/landscapeStyle';
-import { useLockOverlayScroll } from 'hooks/useLockOverlayScroll';
-import { useDialog } from 'hooks/useDialog';
+} from './ModalComponents'
+import { useItemCountsQuery } from 'hooks/queries'
+import { useLockOverlayScroll } from 'hooks/useLockOverlayScroll'
+import { useDialog } from 'hooks/useDialog'
+import { formatXdai } from 'utils/formatXdai'
 
-import TokensIcon from 'assets/svgs/registries/tokens.svg';
-import CDNIcon from 'assets/svgs/registries/cdn.svg';
-import SingleTagsIcon from 'assets/svgs/registries/single-tags.svg';
-import QueryTagsIcon from 'assets/svgs/registries/query-tags.svg';
+import TokensIcon from 'assets/svgs/registries/tokens.svg'
+import CDNIcon from 'assets/svgs/registries/cdn.svg'
+import SingleTagsIcon from 'assets/svgs/registries/single-tags.svg'
+import QueryTagsIcon from 'assets/svgs/registries/query-tags.svg'
 
-const ModalDescription = styled.p`
-  color: ${({ theme }) => theme.secondaryText};
-  font-size: 14px;
-  margin: 2px 0 0 0;
-`;
+const Narrow = styled(ModalWrapper)`
+  max-width: 600px;
+`
 
-const OptionsContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 4px;
-`;
+const Options = styled.div`
+  padding-bottom: 16px;
+`
 
-const OptionDescription = styled.p`
-  color: ${({ theme }) => theme.secondaryText};
-  font-size: 14px;
-  margin: 0;
-  transition: color 0.4s ease;
-  width: 100%;
-
-  ${landscapeStyle(
-    () => css`
-      font-size: 16px;
-      width: auto;
-    `
-  )}
-`;
-
-/** Each option is a link to that registry's submit page, so it works with the keyboard too. */
-const OptionCard = styled(Link)`
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 12px;
-  background: ${({ theme }) => theme.gradientCard};
-  cursor: pointer;
-  transition: all 0.4s ease;
-  opacity: 0.7;
-  min-height: 100px;
-  text-decoration: none;
-
-  ${landscapeStyle(
-    () => css`
-      flex-direction: row;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      padding: 0 20px;
-      min-height: 114px;
-    `
-  )}
-
-  &:hover,
-  &:focus-visible {
-    opacity: 1;
-    background: ${({ theme }) => theme.gradientHover};
-    transform: translateX(2px);
-  }
-
-  &:hover ${OptionDescription}, &:focus-visible ${OptionDescription} {
-    color: ${({ theme }) => theme.primaryText};
-  }
-`;
-
-const OptionLeft = styled.div`
-  display: flex;
-  flex-direction: row;
+/** Each option is a link to that list's submit page, so it works with the keyboard too. */
+const Option = styled(Link)`
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px;
-  width: 100%;
-
-  ${landscapeStyle(
-    () => css`
-      flex-direction: column;
-      gap: 12px;
-      flex: 0 0 auto;
-      min-width: 200px;
-      margin-left: 32px;
-      width: auto;
-    `
-  )}
-`;
-
-const OptionTitle = styled.h3`
-  color: ${({ theme }) => theme.primaryText};
+  gap: 2px 16px;
+  margin: 0 -12px;
+  padding: 14px 12px;
+  border-radius: 14px;
+  color: var(--muted);
   font-size: 14px;
-  font-weight: 600;
-  margin: 0;
-  flex: 1;
-
-  ${landscapeStyle(
-    () => css`
-      font-size: 16px;
-      flex: initial;
-    `
-  )}
-`;
-
-const OptionIcon = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  flex-shrink: 0;
+  line-height: 20px;
 
   svg {
-    height: 48px;
-    width: auto;
     display: block;
+    width: 44px;
+    height: 44px;
   }
 
-  ${landscapeStyle(
-    () => css`
-      margin-bottom: -14px;
+  b {
+    display: block;
+    color: var(--text);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
 
-      svg {
-        height: 64px;
-      }
-    `
-  )}
-`;
+  > :last-child {
+    font-size: 13px;
+    white-space: nowrap;
+  }
 
-const OptionRight = styled.div`
-  flex: 1;
-`;
+  &:hover {
+    background: var(--raised);
+  }
 
-interface SubmissionOption {
-  title: string;
-  description: string;
-  registryKey: string;
-  icon: React.ComponentType;
-}
+  @media (max-width: 700px) {
+    align-items: start;
 
-const SUBMISSION_OPTIONS: SubmissionOption[] = [
+    > :last-child {
+      grid-column: 2;
+    }
+  }
+`
+
+const OPTIONS: {
+  registryKey: string
+  title: string
+  description: string
+  icon: React.ComponentType
+}[] = [
   {
-    title: 'Kleros Tokens',
-    description: 'Submit a token to verify its information and legitimacy.',
     registryKey: 'tokens',
+    title: 'A token',
+    description: 'Its contract, name, symbol and logo.',
     icon: TokensIcon,
   },
   {
-    title: 'Contract Domain Name',
-    description: 'Link a smart contract to a specific domain to prevent frontend attacks.',
     registryKey: 'cdn',
+    title: 'A domain',
+    description: 'A website that uses a contract, so that fakes stand out.',
     icon: CDNIcon,
   },
   {
-    title: 'Address tags',
-    description: 'Verify the ownership and purpose of a contract.',
     registryKey: 'single-tags',
+    title: 'An address tag',
+    description: 'What a contract is, and whose it is.',
     icon: SingleTagsIcon,
   },
   {
-    title: 'Tag queries',
-    description: 'Submit a GitHub repository whose code returns address tags in bulk for one chain.',
     registryKey: 'tags-queries',
+    title: 'A tag query',
+    description: 'Code that returns the tags of many contracts at once.',
     icon: QueryTagsIcon,
   },
-];
+]
 
 interface SubmissionSelectionModalProps {
-  isOpen: boolean;
-  onClose: () => void;
+  isOpen: boolean
+  onClose: () => void
 }
 
-export const SubmissionSelectionModal: React.FC<SubmissionSelectionModalProps> = ({
-  isOpen,
-  onClose,
-}) => {
-  useLockOverlayScroll(isOpen);
-  const titleId = useId();
-  const firstOption = useRef<HTMLAnchorElement>(null);
+export const SubmissionSelectionModal: React.FC<
+  SubmissionSelectionModalProps
+> = ({ isOpen, onClose }) => {
+  useLockOverlayScroll(isOpen)
+  const titleId = useId()
+  const { data: counts } = useItemCountsQuery()
+  const firstOption = useRef<HTMLAnchorElement>(null)
   // Focus moves to the first option, Tab stays inside, Escape closes, focus goes back to the opener.
-  const { dialogProps } = useDialog(isOpen, onClose, { initialFocus: firstOption });
+  const { dialogProps } = useDialog(isOpen, onClose, {
+    initialFocus: firstOption,
+  })
 
-  if (!isOpen) return null;
+  if (!isOpen) return null
 
   const handleOverlayClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) {
-      onClose();
+      onClose()
     }
-  };
+  }
 
   return (
     <ModalOverlay onClick={handleOverlayClick}>
-      <ModalWrapper>
+      <Narrow>
         <ModalContainer {...dialogProps} aria-labelledby={titleId}>
           <ModalHeader>
-            <div>
-              <ModalTitle id={titleId}>Submit to Scout</ModalTitle>
-              <ModalDescription>
-                Select what you would like to add to the registry.
-              </ModalDescription>
-            </div>
+            <ModalTitle id={titleId}>What do you want to submit?</ModalTitle>
             <CloseButton onClick={onClose}>×</CloseButton>
           </ModalHeader>
 
-          <OptionsContainer>
-            {SUBMISSION_OPTIONS.map((option, index) => {
-              const Icon = option.icon;
-              return (
-                <OptionCard
-                  key={option.registryKey}
-                  to={`/${option.registryKey}/submit`}
-                  ref={index === 0 ? firstOption : undefined}
-                  onClick={onClose}
-                >
-                  <OptionLeft>
-                    <OptionTitle>{option.title}</OptionTitle>
-                    <OptionIcon aria-hidden="true">
+          <Options>
+            {OPTIONS.map(
+              ({ registryKey, title, description, icon: Icon }, index) => {
+                const deposits = counts?.[registryKey]?.deposits
+                return (
+                  <Option
+                    key={registryKey}
+                    to={`/${registryKey}/submit`}
+                    ref={index === 0 ? firstOption : undefined}
+                    onClick={onClose}
+                  >
+                    <span aria-hidden="true">
                       <Icon />
-                    </OptionIcon>
-                  </OptionLeft>
-                  <OptionRight>
-                    <OptionDescription>{option.description}</OptionDescription>
-                  </OptionRight>
-                </OptionCard>
-              );
-            })}
-          </OptionsContainer>
+                    </span>
+                    <span>
+                      <b>{title}</b>
+                      {description}
+                    </span>
+                    <span>
+                      {deposits
+                        ? `${formatXdai(deposits.submissionBaseDeposit + deposits.arbitrationCost)} deposit`
+                        : null}
+                    </span>
+                  </Option>
+                )
+              },
+            )}
+          </Options>
         </ModalContainer>
-      </ModalWrapper>
+      </Narrow>
     </ModalOverlay>
-  );
-};
+  )
+}

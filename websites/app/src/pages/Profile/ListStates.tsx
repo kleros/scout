@@ -1,7 +1,6 @@
 import React from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
-import Skeleton from 'react-loading-skeleton'
 import ErrorState from 'components/ErrorState'
 import { StyledButton } from 'components/Button'
 import { commify } from 'utils/commify'
@@ -15,12 +14,6 @@ export interface ListCount {
 }
 export type ListReport = ListCount | 'failed' | null
 
-export const ListSkeleton: React.FC = () => (
-  <div aria-busy="true" aria-label="Loading">
-    <Skeleton height={100} style={{ marginBottom: 16 }} count={3} />
-  </div>
-)
-
 interface ListErrorProps {
   /** e.g. "The pending submissions did not load." */
   title: string
@@ -28,7 +21,11 @@ interface ListErrorProps {
   retrying: boolean
 }
 
-export const ListError: React.FC<ListErrorProps> = ({ title, onRetry, retrying }) => (
+export const ListError: React.FC<ListErrorProps> = ({
+  title,
+  onRetry,
+  retrying,
+}) => (
   <ErrorState
     title={title}
     message="The data service did not answer. Check your connection and try again."
@@ -42,7 +39,9 @@ const Empty = styled.div`
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  padding: 8px 0 24px;
+  padding: 16px 0 24px;
+  font-size: 15px;
+  line-height: 22px;
   color: ${({ theme }) => theme.secondaryText};
 
   p {
@@ -100,7 +99,8 @@ export const ListEmpty: React.FC<ListEmptyProps> = ({
         <p>{noRowsText}</p>
         {isOwnProfile && ownNextStep ? (
           <p>
-            Anyone can submit an entry with a deposit: <GuideLink to="/guide">read the guide</GuideLink>.
+            Anyone can submit an entry with a deposit:{' '}
+            <GuideLink to="/guide">read the guide</GuideLink>.
           </p>
         ) : null}
       </Empty>
@@ -108,7 +108,8 @@ export const ListEmpty: React.FC<ListEmptyProps> = ({
   }
 
   let text: string
-  if (search && filtersExcludeAll) text = `No ${noun} match “${search}” and the current filters.`
+  if (search && filtersExcludeAll)
+    text = `No ${noun} match “${search}” and the current filters.`
   else if (search) text = `No ${noun} match “${search}”.`
   else text = `No ${noun} match the current filters.`
 
@@ -117,12 +118,22 @@ export const ListEmpty: React.FC<ListEmptyProps> = ({
       <p>{text}</p>
       <Actions>
         {search ? (
-          <StyledButton type="button" variant="secondary" size="small" onClick={onClearSearch}>
+          <StyledButton
+            type="button"
+            variant="secondary"
+            size="small"
+            onClick={onClearSearch}
+          >
             Clear search
           </StyledButton>
         ) : null}
         {filtersExcludeAll || !search ? (
-          <StyledButton type="button" variant="secondary" size="small" onClick={onResetFilters}>
+          <StyledButton
+            type="button"
+            variant="secondary"
+            size="small"
+            onClick={onResetFilters}
+          >
             Reset filters
           </StyledButton>
         ) : null}
@@ -141,9 +152,12 @@ const Note = styled.p`
  * Says that a list was cut at the read limit (the newest rows are read first), so search, filters
  * and sorting only see these rows.
  */
-export const CappedNote: React.FC<{ count: number; noun: string }> = ({ count, noun }) => (
+export const CappedNote: React.FC<{ count: number; noun: string }> = ({
+  count,
+  noun,
+}) => (
   <Note>
-    Showing the newest {commify(count)} {noun} of this address. Search, filters and sorting apply
-    to these only.
+    Showing the newest {commify(count)} {noun} of this address. Search, filters
+    and sorting apply to these only.
   </Note>
 )

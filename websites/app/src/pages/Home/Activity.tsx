@@ -2,7 +2,13 @@ import React, { useState } from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
 import ErrorState from 'components/ErrorState'
-import { formatNumber, Panel, PanelHeader, PanelNote, Placeholder } from 'components/Page'
+import {
+  formatNumber,
+  Panel,
+  PanelHeader,
+  PanelNote,
+  Placeholder,
+} from 'components/Page'
 import { ScoutStats, useScoutStats } from 'hooks/useScoutStats'
 import { getChainIcon } from 'utils/chainIcons'
 import { getChainName } from 'utils/chains'
@@ -61,7 +67,11 @@ const Figures = styled.dl`
   }
 `
 
-const Figure: React.FC<{ label: string; value: number | null | undefined; isLoading: boolean }> = ({ label, value, isLoading }) => (
+const Figure: React.FC<{
+  label: string
+  value: number | null | undefined
+  isLoading: boolean
+}> = ({ label, value, isLoading }) => (
   <div>
     <dt>{label}</dt>
     <dd>
@@ -81,10 +91,26 @@ export const Totals: React.FC = () => {
   const { data, isLoading } = useScoutStats()
   return (
     <Figures aria-label="Scout in figures">
-      <Figure label="Registered entries" value={data?.registered} isLoading={isLoading} />
-      <Figure label="Open to challenge" value={data?.open} isLoading={isLoading} />
-      <Figure label="Cases ruled by jurors" value={data?.ruledCases} isLoading={isLoading} />
-      <Figure label="People taking part" value={data?.curators} isLoading={isLoading} />
+      <Figure
+        label="Registered entries"
+        value={data?.registered}
+        isLoading={isLoading}
+      />
+      <Figure
+        label="Open to challenge"
+        value={data?.open}
+        isLoading={isLoading}
+      />
+      <Figure
+        label="Cases ruled by jurors"
+        value={data?.ruledCases}
+        isLoading={isLoading}
+      />
+      <Figure
+        label="People taking part"
+        value={data?.curators}
+        isLoading={isLoading}
+      />
     </Figures>
   )
 }
@@ -154,7 +180,13 @@ const DailyChart: React.FC<{ days: ScoutStats['days'] }> = ({ days }) => {
               onMouseEnter={() => setActive(index)}
               onTouchStart={() => setActive(index)}
             >
-              <span style={{ height: day.submissions ? `max(2px, ${(day.submissions / highest) * 100}%)` : 0 }} />
+              <span
+                style={{
+                  height: day.submissions
+                    ? `max(2px, ${(day.submissions / highest) * 100}%)`
+                    : 0,
+                }}
+              />
             </Day>
           ))}
         </Plot>
@@ -225,7 +257,11 @@ export const Activity: React.FC = () => {
   if (isError && !data)
     return (
       <Panel>
-        <ErrorState title="The activity did not load." onRetry={() => refetch()} retrying={isFetching} />
+        <ErrorState
+          title="The activity did not load."
+          onRetry={() => refetch()}
+          retrying={isFetching}
+        />
       </Panel>
     )
   const top = data?.networks[0]?.count ?? 1
@@ -256,7 +292,11 @@ export const Activity: React.FC = () => {
                 const Icon = getChainIcon(chainId)
                 return (
                   <Network key={chainId}>
-                    {Icon ? <Icon aria-hidden="true" focusable="false" /> : <span />}
+                    {Icon ? (
+                      <Icon aria-hidden="true" focusable="false" />
+                    ) : (
+                      <span />
+                    )}
                     <span>{getChainName(chainId)}</span>
                     <Bar aria-hidden="true">
                       <span style={{ width: `${(count / top) * 100}%` }} />
@@ -314,7 +354,10 @@ export const RewardsNote: React.FC = () => (
   <RewardsLine aria-labelledby="home-rewards">
     <div>
       <h2 id="home-rewards">Good entries earn PNK every month</h2>
-      <p>Kleros shares a monthly pool among accepted tokens, domains and tags, and correct removals.</p>
+      <p>
+        Kleros shares a monthly pool among accepted tokens, domains and tags,
+        and correct removals.
+      </p>
     </div>
     <Link to="/rewards">See the current rewards</Link>
   </RewardsLine>

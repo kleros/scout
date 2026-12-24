@@ -3,52 +3,61 @@ import styled from 'styled-components';
 // Modal structure components
 export const ModalOverlay = styled.div`
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: ${({ theme }) => theme.modalOverlay};
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  inset: 0;
   z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: ${({ theme }) => theme.modalOverlay};
+
+  @media (max-width: 700px) {
+    align-items: flex-end;
+    padding: 32px 0 0;
+  }
 `;
 
 export const ModalWrapper = styled.div`
   position: relative;
-  width: 90vw;
-  max-width: 900px;
-  max-height: 90vh;
-  border-radius: var(--radius-lg);
+  display: flex;
+  width: 100%;
+  max-width: 880px;
+  max-height: 100%;
 `;
 
 export const ModalContainer = styled.div`
-  background: ${({ theme }) => theme.modalBackground};
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line-strong);
-  width: 100%;
-  height: 100%;
-  max-height: 90vh;
-  overflow-y: auto;
-  padding: 32px;
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 24px;
-  position: relative;
+  width: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px 28px 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
   box-shadow: ${({ theme }) => theme.shadowModal};
+
+  @media (max-width: 700px) {
+    padding: 20px 16px 0;
+    border-width: 1px 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
 `;
 
 export const ModalHeader = styled.div`
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  align-items: center;
+  gap: 16px;
 `;
 
 export const ModalTitle = styled.h2`
-  color: ${({ theme }) => theme.primaryText};
-  font-size: 20px;
-  font-weight: 600;
   margin: 0;
+  color: var(--text);
+  font-size: 22px;
+  line-height: 28px;
 `;
 
 export const CloseButton = styled.button.attrs((props: { 'aria-label'?: string }) => ({
@@ -62,12 +71,14 @@ export const CloseButton = styled.button.attrs((props: { 'aria-label'?: string }
   line-height: 1;
   cursor: pointer;
   padding: 4px;
-  min-width: 32px;
-  min-height: 32px;
-  border-radius: 6px;
+  width: 36px;
+  height: 36px;
+  margin: -4px -8px 0 0;
+  border-radius: 50%;
   transition: color 0.2s;
 
   &:hover {
+    background: var(--raised);
     color: ${({ theme }) => theme.primaryText};
   }
 `;
@@ -92,28 +103,21 @@ export const GroupHeader = styled.div`
 `;
 
 export const FilterGroupTitle = styled.h3`
-  color: ${({ theme }) => theme.secondaryBlue};
-  font-size: 14px;
-  font-weight: 600;
-  line-height: normal;
   margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  svg {
-    width: 14px;
-    height: 14px;
-    fill: ${({ theme }) => theme.secondaryBlue};
-  }
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: 0;
 `;
 
 export const ActionButton = styled.button.attrs({ type: 'button' })`
   background: none;
   border: none;
   color: ${({ theme }) => theme.accent};
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 400;
   cursor: pointer;
   padding: 2px 6px;
   min-height: 24px;
@@ -140,6 +144,7 @@ export const CheckboxItem = styled.div`
   justify-content: space-between;
   color: ${({ theme }) => theme.primaryText};
   font-size: 14px;
+  margin: 0 -8px;
   padding: 6px 8px;
   border-radius: 8px;
   transition: all 0.2s;
@@ -147,7 +152,6 @@ export const CheckboxItem = styled.div`
 
   &:hover {
     background: ${({ theme }) => theme.lightGrey};
-    color: ${({ theme }) => theme.accent};
 
     .only-button {
       opacity: 1;
@@ -169,8 +173,8 @@ export const OnlyButton = styled.button.attrs({ type: 'button' })`
   background: none;
   border: none;
   color: ${({ theme }) => theme.accent};
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 400;
   cursor: pointer;
   padding: 2px 6px;
   min-height: 24px;
@@ -196,11 +200,12 @@ export const OnlyButton = styled.button.attrs({ type: 'button' })`
 export const NetworkGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 0;
-  margin-top: -4px;
+  gap: 0 16px;
+  margin: -8px 0 0;
 `;
 
 export const NetworkItem = styled.div`
+  margin: 0 -8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -213,7 +218,6 @@ export const NetworkItem = styled.div`
 
   &:hover {
     background: ${({ theme }) => theme.lightGrey};
-    color: ${({ theme }) => theme.accent};
 
     .only-button {
       opacity: 1;
@@ -237,12 +241,23 @@ export const NetworkLabel = styled.label`
   }
 `;
 
+/* The way out stays in sight however long the dialog is. */
 export const FooterButtons = styled.div`
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  padding-top: 20px;
-  border-top: 1px solid ${({ theme }) => theme.stroke};
+  margin: 0 -28px;
+  padding: 16px 28px;
+  border-top: 1px solid var(--line);
+  background: var(--popover);
+
+  @media (max-width: 700px) {
+    margin: 0 -16px;
+    padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  }
 `;
 
 // Date range preset components
@@ -259,9 +274,9 @@ export const DateRangeChip = styled.button<{ $isSelected: boolean }>`
   border-radius: 9999px;
   border: 1px solid ${({ $isSelected, theme }) => ($isSelected ? theme.secondaryBlue : theme.stroke)};
   background: ${({ $isSelected, theme }) => ($isSelected ? theme.secondaryBlue + '18' : 'transparent')};
-  color: ${({ $isSelected, theme }) => ($isSelected ? theme.secondaryBlue : theme.secondaryText)};
-  font-size: 13px;
-  font-weight: ${({ $isSelected }) => ($isSelected ? 600 : 400)};
+  color: ${({ $isSelected, theme }) => ($isSelected ? theme.primaryText : theme.secondaryText)};
+  font-size: 13.5px;
+  font-weight: ${({ $isSelected }) => ($isSelected ? 500 : 400)};
   font-family: var(--font-sans);
   cursor: pointer;
   transition: all 0.2s ease;

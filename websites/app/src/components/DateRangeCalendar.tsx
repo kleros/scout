@@ -189,7 +189,7 @@ const DateRangeCalendar: React.FC<DateRangeCalendarProps> = ({ from, to, onChang
             '--rdp-day_button-width': '36px',
             color: theme.primaryText,
             fontSize: '14px',
-            fontFamily: '"Manrope", sans-serif',
+            fontFamily: 'var(--font-sans)',
           } as React.CSSProperties}
         />
       </StyledDayPickerWrapper>

@@ -5,9 +5,23 @@ export const getNamespaceForChainId = (chainId: string) => {
 
 export const GNOSIS_CHAIN_ID = '100';
 
-/** The chain's everyday name ("Ethereum", "Avalanche C-Chain") for a chain id, or undefined when Scout does not list it. */
-export const getChainName = (chainId?: string) =>
-  chainId ? chains.find((c) => c.id === chainId)?.name.replace(/ Mainnet$/, '') : undefined;
+// Formal names that say more than people do; the rest only lose " Mainnet".
+const EVERYDAY_NAMES: Record<string, string> = {
+  'Gnosis Chain': 'Gnosis',
+  'Binance Smart Chain': 'BNB Chain',
+  'Avalanche C-Chain': 'Avalanche',
+  'Arbitrum One': 'Arbitrum',
+  'Fantom Opera': 'Fantom',
+  'Harmony Shard 0': 'Harmony',
+};
+
+const toEverydayName = (name: string) => EVERYDAY_NAMES[name] ?? name.replace(/ Mainnet$/, '');
+
+/** The chain's everyday name ("Ethereum", "Avalanche") for a chain id, or undefined when Scout does not list it. */
+export const getChainName = (chainId?: string) => {
+  const chain = chainId ? chains.find((c) => c.id === chainId) : undefined;
+  return chain && toEverydayName(chain.name);
+};
 
 export const getExplorerBaseUrl = (chainId: string) => {
   const chain = chains.find((c) => c.id === chainId);

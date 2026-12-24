@@ -15,20 +15,26 @@ const Line = styled.span`
 
 /** What a successful challenge of the open request pays, while it can still be challenged. */
 export const getReward = (item: GraphItem): string | undefined => {
-  if (item.disputed || (item.status !== 'RegistrationRequested' && item.status !== 'ClearingRequested')) return undefined
+  if (
+    item.disputed ||
+    (item.status !== 'RegistrationRequested' &&
+      item.status !== 'ClearingRequested')
+  )
+    return undefined
   const deposit = item.requests?.[0]?.deposit
   return deposit && deposit !== '0' ? formatXdai(BigInt(deposit)) : undefined
 }
 
 /** The line under a status: how long is left and what is at stake, or the day it was decided. */
-export const EntryMoment: React.FC<{ item: GraphItem; period: number | null; reward?: boolean }> = ({
-  item,
-  period,
-  reward = true,
-}) => {
+export const EntryMoment: React.FC<{
+  item: GraphItem
+  period: number | null
+  reward?: boolean
+}> = ({ item, period, reward = true }) => {
   const event = useItemEvent(item, period)
   const stake = reward && event.kind !== 'over' ? getReward(item) : undefined
-  if (event.kind === 'loading') return <Placeholder $width="96px" $height={11} />
+  if (event.kind === 'loading')
+    return <Placeholder $width="96px" $height={11} />
   if (event.kind === 'none') return null
   const when =
     event.kind === 'countdown'
@@ -42,7 +48,9 @@ export const EntryMoment: React.FC<{ item: GraphItem; period: number | null; rew
     <Line>
       {event.timestamp ? (
         <time dateTime={toIsoString(event.timestamp)} title={event.title}>
-          {event.srPrefix && event.kind === 'date' ? <span className="visually-hidden">{event.srPrefix} </span> : null}
+          {event.srPrefix && event.kind === 'date' ? (
+            <span className="visually-hidden">{event.srPrefix} </span>
+          ) : null}
           {when}
         </time>
       ) : (

@@ -1,4 +1,6 @@
-import useHumanizedCountdown, { useChallengeRemainingTime } from 'hooks/countdown'
+import useHumanizedCountdown, {
+  useChallengeRemainingTime,
+} from 'hooks/countdown'
 import { getItemDisplayStatus } from 'utils/items'
 import { formatTimestamp } from 'utils/formatTimestamp'
 
@@ -33,28 +35,51 @@ export interface ItemEvent {
   title?: string
 }
 
-export const toIsoString = (unixSeconds: number) => new Date(unixSeconds * 1000).toISOString()
+export const toIsoString = (unixSeconds: number) =>
+  new Date(unixSeconds * 1000).toISOString()
 
-export const useItemEvent = (item: EventItem, challengePeriodDuration: number | null): ItemEvent => {
+export const useItemEvent = (
+  item: EventItem,
+  challengePeriodDuration: number | null,
+): ItemEvent => {
   const latest = item.requests?.[0]
-  const remaining = useChallengeRemainingTime(latest?.submissionTime, item.disputed, challengePeriodDuration)
+  const remaining = useChallengeRemainingTime(
+    latest?.submissionTime,
+    item.disputed,
+    challengePeriodDuration,
+  )
   const countdown = useHumanizedCountdown(remaining, 2)
 
   if (item.status === 'Registered') {
     // The successful registration (requests[0] may be a removal request that failed).
     const registration = (item.requests || []).find(
-      (req) => req.requestType?.toLowerCase() === 'registrationrequested' && req.resolved,
+      (req) =>
+        req.requestType?.toLowerCase() === 'registrationrequested' &&
+        req.resolved,
     )
     const ts = Number(registration?.resolutionTime || 0)
     if (!ts) return { kind: 'none', text: '' }
-    return { kind: 'date', text: formatTimestamp(ts, false), srPrefix: 'Included on', timestamp: ts, title: `Included on ${formatTimestamp(ts, true)}` }
+    return {
+      kind: 'date',
+      text: formatTimestamp(ts, false),
+      srPrefix: 'Included on',
+      timestamp: ts,
+      title: `Included on ${formatTimestamp(ts, true)}`,
+    }
   }
 
   if (item.status === 'Absent') {
     const ts = Number(latest?.resolutionTime || 0)
     if (!ts) return { kind: 'none', text: '' }
-    const verb = getItemDisplayStatus(item) === 'Rejected' ? 'Rejected' : 'Removed'
-    return { kind: 'date', text: formatTimestamp(ts, false), srPrefix: `${verb} on`, timestamp: ts, title: `${verb} on ${formatTimestamp(ts, true)}` }
+    const verb =
+      getItemDisplayStatus(item) === 'Rejected' ? 'Rejected' : 'Removed'
+    return {
+      kind: 'date',
+      text: formatTimestamp(ts, false),
+      srPrefix: `${verb} on`,
+      timestamp: ts,
+      title: `${verb} on ${formatTimestamp(ts, true)}`,
+    }
   }
 
   if (item.disputed) return { kind: 'dispute', text: 'In dispute' }
@@ -65,7 +90,12 @@ export const useItemEvent = (item: EventItem, challengePeriodDuration: number | 
   if (!submissionTime) return { kind: 'none', text: '' }
   const deadline = submissionTime + challengePeriodDuration
   if (deadline * 1000 <= Date.now()) {
-    return { kind: 'over', text: 'Challenge period over', timestamp: deadline, title: `Challenge period ended ${formatTimestamp(deadline, true)}` }
+    return {
+      kind: 'over',
+      text: 'Challenge period over',
+      timestamp: deadline,
+      title: `Challenge period ended ${formatTimestamp(deadline, true)}`,
+    }
   }
   return {
     kind: 'countdown',

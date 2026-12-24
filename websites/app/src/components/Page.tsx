@@ -74,7 +74,11 @@ const breathe = keyframes`
 `
 
 /** A quiet block in the place of something still loading. */
-export const Placeholder = styled.span<{ $width?: string; $height?: number; $radius?: number }>`
+export const Placeholder = styled.span<{
+  $width?: string
+  $height?: number
+  $radius?: number
+}>`
   display: inline-block;
   width: ${({ $width = '100%' }) => $width};
   max-width: 100%;

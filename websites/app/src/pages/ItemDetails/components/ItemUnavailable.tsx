@@ -1,7 +1,11 @@
 import React from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
-import { StyledButton, baseButtonStyles, primaryButtonStyles } from 'components/Button'
+import {
+  StyledButton,
+  baseButtonStyles,
+  primaryButtonStyles,
+} from 'components/Button'
 
 const Container = styled.div`
   display: flex;
@@ -75,18 +79,31 @@ const ItemUnavailable: React.FC<ItemUnavailableProps> = ({
   <Container role={kind === 'error' ? 'alert' : undefined}>
     <h1>{kind === 'error' ? 'The entry did not load' : 'Entry not found'}</h1>
     {kind === 'invalid' && (
-      <p>This link does not contain a valid entry ID. Check that it was copied in full.</p>
+      <p>
+        This link does not contain a valid entry ID. Check that it was copied in
+        full.
+      </p>
     )}
     {kind === 'not-found' && (
       <p>
-        {registryName} has no entry with this ID. If it was submitted a moment ago, it may not be indexed yet:
-        this page keeps checking and shows it as soon as it is.
+        {registryName} has no entry with this ID. If it was submitted a moment
+        ago, it may not be indexed yet: this page keeps checking and shows it as
+        soon as it is.
       </p>
     )}
-    {kind === 'error' && <p>The data service did not answer. Check your connection and try again.</p>}
+    {kind === 'error' && (
+      <p>
+        The data service did not answer. Check your connection and try again.
+      </p>
+    )}
     <Actions>
       {onRetry && kind === 'error' && (
-        <RetryButton type="button" variant="secondary" onClick={onRetry} disabled={retrying}>
+        <RetryButton
+          type="button"
+          variant="secondary"
+          onClick={onRetry}
+          disabled={retrying}
+        >
           {retrying ? 'Trying again...' : 'Try again'}
         </RetryButton>
       )}

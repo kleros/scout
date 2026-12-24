@@ -1,6 +1,11 @@
 import React, { useMemo, useRef, useState } from 'react'
 import styled from 'styled-components'
-import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
+import {
+  useParams,
+  useNavigate,
+  useSearchParams,
+  useLocation,
+} from 'react-router-dom'
 import { useAccount } from 'wagmi'
 import { useAppKit } from '@reown/appkit/react'
 import { useItemDetailsQuery } from 'hooks/queries'
@@ -15,7 +20,12 @@ import useAppealCost from 'hooks/useAppealCost'
 import useRegistryParameters from 'hooks/useRegistryParameters'
 import { itemToStatusCode, STATUS_CODE } from 'utils/itemStatus'
 import { formatXdai } from 'utils/formatXdai'
-import { GraphItem, registryMap, revRegistryMap, registryDisplayNames } from 'utils/items'
+import {
+  GraphItem,
+  registryMap,
+  revRegistryMap,
+  registryDisplayNames,
+} from 'utils/items'
 import { getAppealInfo, isRemovalRequest } from 'utils/itemDetails'
 import ActionPanel from './components/ActionPanel'
 import EntryHead from './components/EntryHead'
@@ -160,12 +170,15 @@ const IpfsActions = styled.div`
 `
 
 const ItemDetails: React.FC = () => {
-  const { registryName: registryNameParam = '', itemID = '' } = useParams<{ registryName: string; itemID: string }>()
+  const { registryName: registryNameParam = '', itemID = '' } = useParams<{
+    registryName: string
+    itemID: string
+  }>()
   const registryAddress = registryMap[registryNameParam] || registryNameParam
   // A raw registry address in the link still names its registry, and links back to its list.
   const registrySlug = registryMap[registryNameParam]
     ? registryNameParam
-    : revRegistryMap[registryNameParam.toLowerCase()] ?? registryNameParam
+    : (revRegistryMap[registryNameParam.toLowerCase()] ?? registryNameParam)
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -178,7 +191,10 @@ const ItemDetails: React.FC = () => {
 
   // Reconstruct composite ID for GraphQL query (subgraph format: itemID@registryAddress).
   // The indexer stores both in lower case, so a link typed in mixed case still finds the item.
-  const itemId = registryAddress && isValidItemId ? `${itemID}@${registryAddress}`.toLowerCase() : ''
+  const itemId =
+    registryAddress && isValidItemId
+      ? `${itemID}@${registryAddress}`.toLowerCase()
+      : ''
 
   const isAttachmentOpen = useMemo(
     () => !!searchParams.get('attachment'),
@@ -197,15 +213,24 @@ const ItemDetails: React.FC = () => {
 
   const { executeRequest, isLoading: isExecuting } = useCurateInteractions()
 
-  const registryName = registryDisplayNames[registrySlug] || registrySlug || 'Unknown'
+  const registryName =
+    registryDisplayNames[registrySlug] || registrySlug || 'Unknown'
 
   const displayName = useMemo(() => {
     if (!detailsData) return ''
     const name = detailsData.props?.find((prop) => prop.label === 'Name')?.value
-    const symbol = detailsData.props?.find((prop) => prop.label === 'Symbol')?.value
-    const domain = detailsData.props?.find((prop) => prop.label === 'Domain name')?.value
-    const tag = detailsData.props?.find((prop) => prop.label === 'Public Name Tag')?.value
-    const desc = detailsData.props?.find((prop) => prop.label === 'Description')?.value
+    const symbol = detailsData.props?.find(
+      (prop) => prop.label === 'Symbol',
+    )?.value
+    const domain = detailsData.props?.find(
+      (prop) => prop.label === 'Domain name',
+    )?.value
+    const tag = detailsData.props?.find(
+      (prop) => prop.label === 'Public Name Tag',
+    )?.value
+    const desc = detailsData.props?.find(
+      (prop) => prop.label === 'Description',
+    )?.value
     return name || symbol || domain || tag || desc || 'Item'
   }, [detailsData])
 
@@ -227,10 +252,13 @@ const ItemDetails: React.FC = () => {
     refetch: refetchRegistryParameters,
   } = useRegistryParameters(registryAddress)
   // Deposits and the challenge period are read from Gnosis; with no copy cached, a failed read is an error.
-  const registryParametersFailed = registryParametersError && !registryParameters
+  const registryParametersFailed =
+    registryParametersError && !registryParameters
 
   const challengePeriodDuration = useMemo(() => {
-    return registryParameters ? Number(registryParameters.challengePeriodDuration) : null
+    return registryParameters
+      ? Number(registryParameters.challengePeriodDuration)
+      : null
   }, [registryParameters])
 
   const latestRequest = detailsData?.requests?.[0]
@@ -241,7 +269,8 @@ const ItemDetails: React.FC = () => {
     latestRequest &&
     challengePeriodDuration !== null &&
     !detailsData?.disputed &&
-    (detailsData?.status === 'RegistrationRequested' || detailsData?.status === 'ClearingRequested')
+    (detailsData?.status === 'RegistrationRequested' ||
+      detailsData?.status === 'ClearingRequested')
       ? Number(latestRequest.submissionTime) + challengePeriodDuration
       : null
 
@@ -262,8 +291,10 @@ const ItemDetails: React.FC = () => {
     return {
       submissionBaseDeposit: registryParameters.submissionBaseDeposit,
       removalBaseDeposit: registryParameters.removalBaseDeposit,
-      submissionChallengeBaseDeposit: registryParameters.submissionChallengeBaseDeposit,
-      removalChallengeBaseDeposit: registryParameters.removalChallengeBaseDeposit,
+      submissionChallengeBaseDeposit:
+        registryParameters.submissionChallengeBaseDeposit,
+      removalChallengeBaseDeposit:
+        registryParameters.removalChallengeBaseDeposit,
     }
   }, [registryParameters])
 
@@ -309,7 +340,9 @@ const ItemDetails: React.FC = () => {
           const party = evidence.party?.toLowerCase()
           const partyRole =
             party && party === requester
-              ? isRemovalRequest(request) ? 'Remover' : 'Submitter'
+              ? isRemovalRequest(request)
+                ? 'Remover'
+                : 'Submitter'
               : party && party === challenger
                 ? 'Challenger'
                 : undefined
@@ -322,16 +355,23 @@ const ItemDetails: React.FC = () => {
   const statusCode = useMemo(() => {
     if (!detailsData) return null
     // A dispute's state does not depend on the challenge period; a pending request's does.
-    if (!detailsData.requests?.[0]?.disputed && !challengePeriodDuration) return null
-    return itemToStatusCode(detailsData as any, now, challengePeriodDuration ?? 0)
+    if (!detailsData.requests?.[0]?.disputed && !challengePeriodDuration)
+      return null
+    return itemToStatusCode(
+      detailsData as any,
+      now,
+      challengePeriodDuration ?? 0,
+    )
   }, [detailsData, challengePeriodDuration, now])
 
   const shouldShowCrowdfunding =
     !!detailsData?.disputed &&
     !latestRequest?.resolved &&
-    (statusCode === STATUS_CODE.CROWDFUNDING || statusCode === STATUS_CODE.CROWDFUNDING_WINNER)
+    (statusCode === STATUS_CODE.CROWDFUNDING ||
+      statusCode === STATUS_CODE.CROWDFUNDING_WINNER)
 
-  const appealDataFailed = shouldShowCrowdfunding && (registryParametersFailed || appealCostFailed)
+  const appealDataFailed =
+    shouldShowCrowdfunding && (registryParametersFailed || appealCostFailed)
   const retryAppealData = () => {
     if (registryParametersFailed) refetchRegistryParameters()
     if (appealCostFailed) refetchAppealCost()
@@ -342,7 +382,12 @@ const ItemDetails: React.FC = () => {
   // attachment), so we snapshot it in a ref to keep it stable.
   // profileSearch: the profile's query string ("?address=0x…&page=2"), so Return goes back to the
   // same profile, tab and page.
-  type NavState = { fromApp?: boolean; from?: string; profileTab?: string; profileSearch?: string }
+  type NavState = {
+    fromApp?: boolean
+    from?: string
+    profileTab?: string
+    profileSearch?: string
+  }
   const navStateRef = useRef<NavState | null>(location.state as NavState | null)
   const navState = navStateRef.current
   const cameFromApp = !!navState?.fromApp
@@ -354,10 +399,14 @@ const ItemDetails: React.FC = () => {
 
     if (navState?.from === 'profile' && navState.profileTab) {
       const search =
-        typeof navState.profileSearch === 'string' && navState.profileSearch.startsWith('?')
+        typeof navState.profileSearch === 'string' &&
+        navState.profileSearch.startsWith('?')
           ? navState.profileSearch
           : ''
-      return { registryUrl: `/profile/${navState.profileTab}${search}`, breadcrumbName: 'Profile' }
+      return {
+        registryUrl: `/profile/${navState.profileTab}${search}`,
+        breadcrumbName: 'Profile',
+      }
     }
 
     return { registryUrl: `/${registrySlug}`, breadcrumbName: registryName }
@@ -382,7 +431,7 @@ const ItemDetails: React.FC = () => {
     try {
       const result = await executeRequest(
         registryAddress as `0x${string}`,
-        detailsData.itemID
+        detailsData.itemID,
       )
       if (result?.status && result.result) {
         navigate(`/tx/${result.result.transactionHash}`)
@@ -390,7 +439,11 @@ const ItemDetails: React.FC = () => {
     } catch (error) {
       console.error('Error executing request:', error)
       // Declining in the wallet is a choice; anything else says what went wrong.
-      if (!isUserRejection(error)) errorToast(parseWagmiError(error) || 'Failed to execute request. Please try again.')
+      if (!isUserRejection(error))
+        errorToast(
+          parseWagmiError(error) ||
+            'Failed to execute request. Please try again.',
+        )
     }
   }
 
@@ -399,7 +452,9 @@ const ItemDetails: React.FC = () => {
     if (!deposits || arbitrationCostData === undefined) {
       if (registryParametersFailed) {
         refetchRegistryParameters()
-        infoToast('Loading the deposit from Gnosis again. Try again in a moment.')
+        infoToast(
+          'Loading the deposit from Gnosis again. Try again in a moment.',
+        )
       } else {
         infoToast('The deposit is still loading. Try again in a moment.')
       }
@@ -419,7 +474,12 @@ const ItemDetails: React.FC = () => {
   if (!isValidItemId) {
     return (
       <Page>
-        <ItemUnavailable kind="invalid" registryName={registryName} backUrl={backUrl} backLabel={backLabel} />
+        <ItemUnavailable
+          kind="invalid"
+          registryName={registryName}
+          backUrl={backUrl}
+          backLabel={backLabel}
+        />
       </Page>
     )
   }
@@ -446,7 +506,12 @@ const ItemDetails: React.FC = () => {
   if (detailsData === null) {
     return (
       <Page>
-        <ItemUnavailable kind="not-found" registryName={registryName} backUrl={backUrl} backLabel={backLabel} />
+        <ItemUnavailable
+          kind="not-found"
+          registryName={registryName}
+          backUrl={backUrl}
+          backLabel={backLabel}
+        />
       </Page>
     )
   }
@@ -485,7 +550,9 @@ const ItemDetails: React.FC = () => {
               itemId={itemId}
               refreshKey={
                 detailsData
-                  ? JSON.stringify(detailsData.requests?.[0]?.rounds?.[0] ?? null)
+                  ? JSON.stringify(
+                      detailsData.requests?.[0]?.rounds?.[0] ?? null,
+                    )
                   : undefined
               }
             />
@@ -494,19 +561,30 @@ const ItemDetails: React.FC = () => {
           <Columns>
             <HeadCell>
               <EntryHead item={detailsData as unknown as GraphItem} />
-              {(!detailsData.props || detailsData.props.length === 0) && detailsData.data && (
-                <IpfsWarning role="alert">
-                  <span>What this entry says could not be loaded from IPFS.</span>
-                  <IpfsActions>
-                    <button type="button" onClick={() => refetchDetails()} disabled={detailsFetching}>
-                      {detailsFetching ? 'Trying again...' : 'Try again'}
-                    </button>
-                    <a href={`${KLEROS_CDN_BASE}${detailsData.data}`} target="_blank" rel="noopener noreferrer">
-                      Open the raw file
-                    </a>
-                  </IpfsActions>
-                </IpfsWarning>
-              )}
+              {(!detailsData.props || detailsData.props.length === 0) &&
+                detailsData.data && (
+                  <IpfsWarning role="alert">
+                    <span>
+                      What this entry says could not be loaded from IPFS.
+                    </span>
+                    <IpfsActions>
+                      <button
+                        type="button"
+                        onClick={() => refetchDetails()}
+                        disabled={detailsFetching}
+                      >
+                        {detailsFetching ? 'Trying again...' : 'Try again'}
+                      </button>
+                      <a
+                        href={`${KLEROS_CDN_BASE}${detailsData.data}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Open the raw file
+                      </a>
+                    </IpfsActions>
+                  </IpfsWarning>
+                )}
             </HeadCell>
             <SideCell>
               <ActionCell>
@@ -523,7 +601,10 @@ const ItemDetails: React.FC = () => {
                   onExecute={handleExecuteRequest}
                   executing={isExecuting}
                 />
-                <WithdrawRewards item={detailsData} registryAddress={registryAddress} />
+                <WithdrawRewards
+                  item={detailsData}
+                  registryAddress={registryAddress}
+                />
               </ActionCell>
               <HistoryCell aria-labelledby="entry-history">
                 <h2 id="entry-history">History</h2>
@@ -542,7 +623,9 @@ const ItemDetails: React.FC = () => {
                 registryParameters={registryParameters}
                 registryAddress={registryAddress}
                 appealDataFailed={appealDataFailed}
-                retryingAppealData={registryParametersFetching || appealCostFetching}
+                retryingAppealData={
+                  registryParametersFetching || appealCostFetching
+                }
                 onRetryAppealData={retryAppealData}
                 evidences={evidences}
                 itemID={itemID}

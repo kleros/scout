@@ -11,7 +11,12 @@ import { getReward } from 'pages/Registries/ItemsList/EntryMoment'
 import { useTimeLeft } from 'hooks/countdown'
 import { formatTimestamp } from 'utils/formatTimestamp'
 import { GraphItemDetails, isRemovalRequest } from 'utils/itemDetails'
-import { getItemDisplayStatus, GraphItem, registryDisplayNames, registryNouns } from 'utils/items'
+import {
+  getItemDisplayStatus,
+  GraphItem,
+  registryDisplayNames,
+  registryNouns,
+} from 'utils/items'
 
 const Box = styled(Panel)`
   display: flex;
@@ -107,7 +112,9 @@ const Remaining: React.FC<{ at: number }> = ({ at }) => {
   const left = useTimeLeft(at)
   return (
     <Clock>
-      <time dateTime={new Date(at * 1000).toISOString()}>{left === 'Ended' ? 'Closing' : left}</time>
+      <time dateTime={new Date(at * 1000).toISOString()}>
+        {left === 'Ended' ? 'Closing' : left}
+      </time>
       <small>left to challenge · closes {formatTimestamp(at, true)}</small>
     </Clock>
   )
@@ -148,18 +155,25 @@ const ActionPanel: React.FC<Props> = ({
   const list = registryDisplayNames[registryName] ?? 'the list'
   const latest = item.requests[0]
   const removal = isRemovalRequest(latest, item.status)
-  const open = !item.disputed && (item.status === 'RegistrationRequested' || item.status === 'ClearingRequested')
+  const open =
+    !item.disputed &&
+    (item.status === 'RegistrationRequested' ||
+      item.status === 'ClearingRequested')
   const over = open && deadline !== null && now > deadline
   const reward = getReward(item as unknown as GraphItem)
   const status = getItemDisplayStatus(item)
   const registration = item.requests.find(
     ({ requestType, resolved, resolutionTime }) =>
-      requestType?.toLowerCase() === 'registrationrequested' && resolved && resolutionTime,
+      requestType?.toLowerCase() === 'registrationrequested' &&
+      resolved &&
+      resolutionTime,
   )
   // An entry turned down once can be submitted again, by somebody else.
   const submission =
-    item.requests.find(({ requestType }) => requestType?.toLowerCase() === 'registrationrequested') ??
-    item.requests[item.requests.length - 1]
+    item.requests.find(
+      ({ requestType }) =>
+        requestType?.toLowerCase() === 'registrationrequested',
+    ) ?? item.requests[item.requests.length - 1]
   const price = cost ?? '…'
 
   return (
@@ -171,7 +185,8 @@ const ActionPanel: React.FC<Props> = ({
             {status}
           </Lead>
           <Text>
-            Kleros jurors decide whether this {noun} {removal ? 'leaves' : 'belongs on'} the list. Anyone can still add
+            Kleros jurors decide whether this {noun}{' '}
+            {removal ? 'leaves' : 'belongs on'} the list. Anyone can still add
             evidence.
           </Text>
         </>
@@ -182,12 +197,17 @@ const ActionPanel: React.FC<Props> = ({
             Challenge period over
           </Lead>
           <Text>
-            Nobody challenged it in time. Anyone can now {removal ? 'take it off the list' : 'add it to the list'}, and
-            the {removal ? 'person who asked' : 'submitter'} gets the deposit back.
+            Nobody challenged it in time. Anyone can now{' '}
+            {removal ? 'take it off the list' : 'add it to the list'}, and the{' '}
+            {removal ? 'person who asked' : 'submitter'} gets the deposit back.
           </Text>
           <EnsureChain>
             <Act type="button" onClick={onExecute} disabled={executing}>
-              {executing ? 'Sending…' : removal ? 'Remove it from the list' : 'Add it to the list'}
+              {executing
+                ? 'Sending…'
+                : removal
+                  ? 'Remove it from the list'
+                  : 'Add it to the list'}
             </Act>
           </EnsureChain>
         </>
@@ -206,8 +226,11 @@ const ActionPanel: React.FC<Props> = ({
             </Clock>
           )}
           <Text>
-            {removal ? 'Challenge it if the entry follows the policy.' : 'Challenge it if it breaks the policy.'} If the
-            jurors agree, your deposit comes back{reward ? (
+            {removal
+              ? 'Challenge it if the entry follows the policy.'
+              : 'Challenge it if it breaks the policy.'}{' '}
+            If the jurors agree, your deposit comes back
+            {reward ? (
               <>
                 {' '}
                 with <b>{reward}</b> on top
@@ -226,10 +249,15 @@ const ActionPanel: React.FC<Props> = ({
             Registered
           </Lead>
           <Text>
-            It went through its challenge period and is on the list. If it breaks the policy, ask for its removal: the
-            deposit comes back if nobody objects, or if the jurors agree with you.
+            It went through its challenge period and is on the list. If it
+            breaks the policy, ask for its removal: the deposit comes back if
+            nobody objects, or if the jurors agree with you.
           </Text>
-          <Act type="button" variant="secondary" onClick={() => onAct(item.status)}>
+          <Act
+            type="button"
+            variant="secondary"
+            onClick={() => onAct(item.status)}
+          >
             Ask for its removal · {price}
           </Act>
         </>
@@ -281,7 +309,9 @@ const ActionPanel: React.FC<Props> = ({
         {item.status === 'Registered' && registration ? (
           <div>
             <dt>On the list since</dt>
-            <dd title={formatTimestamp(Number(registration.resolutionTime), true)}>
+            <dd
+              title={formatTimestamp(Number(registration.resolutionTime), true)}
+            >
               {formatTimestamp(Number(registration.resolutionTime), false)}
             </dd>
           </div>

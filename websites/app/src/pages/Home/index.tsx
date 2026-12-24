@@ -37,7 +37,10 @@ const Home: React.FC = () => {
       <Board />
       <Activity />
       <RewardsNote />
-      <SubmissionSelectionModal isOpen={isChoosing} onClose={() => setIsChoosing(false)} />
+      <SubmissionSelectionModal
+        isOpen={isChoosing}
+        onClose={() => setIsChoosing(false)}
+      />
     </HomePage>
   )
 }

@@ -34,10 +34,16 @@ interface Props {
 const ItemsList: React.FC<Props> = ({ list, items, viewMode }) => {
   const parameters = useRegistryParameters(registryMap[list])
   const isMobile = useIsMobile()
-  const period = parameters.data ? Number(parameters.data.challengePeriodDuration) : null
+  const period = parameters.data
+    ? Number(parameters.data.challengePeriodDuration)
+    : null
 
   if (viewMode === 'cards')
-    return items ? <EntryCards items={items} list={list} period={period} /> : <LoadingCards list={list} count={8} />
+    return items ? (
+      <EntryCards items={items} list={list} period={period} />
+    ) : (
+      <LoadingCards list={list} count={8} />
+    )
 
   if (isMobile)
     return (

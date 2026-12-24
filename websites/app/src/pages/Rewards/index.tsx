@@ -203,7 +203,11 @@ const Networks = styled.ul`
 
 /** "December 2026" for "2026-12". */
 const monthName = (month: string) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
 
 const Rewards: React.FC = () => {
   useDocumentTitle('Rewards')
@@ -220,16 +224,22 @@ const Rewards: React.FC = () => {
       <ScrollTop />
       <PageTitle>Rewards</PageTitle>
       <PageLead>
-        Every month Kleros shares PNK among the people whose entries were accepted, and those who got a wrong one removed.
+        Every month Kleros shares PNK among the people whose entries were
+        accepted, and those who got a wrong one removed.
       </PageLead>
       <Closing>
-        <strong>{monthName(month)}</strong> closes in {daysLeft === 1 ? 'less than a day' : `${daysLeft} days`}, at midnight
+        <strong>{monthName(month)}</strong> closes in{' '}
+        {daysLeft === 1 ? 'less than a day' : `${daysLeft} days`}, at midnight
         UTC.
         {month !== REWARD_RULES.month ? (
           <>
             {' '}
             The figures below are from {monthName(REWARD_RULES.month)}: check{' '}
-            <a href="https://blog.kleros.io/" target="_blank" rel="noopener noreferrer">
+            <a
+              href="https://blog.kleros.io/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Kleros’s blog
             </a>{' '}
             for this month’s.
@@ -246,24 +256,35 @@ const Rewards: React.FC = () => {
             </tr>
           </thead>
           <tbody>
-            {REWARD_POOLS.map(({ key, submissions, submissionCap, removals, removalCap, eligible }) => (
-              <tr key={key}>
-                <td>
-                  <div>
-                    <PoolLink to={`/${key}`}>{registryDisplayNames[key]}</PoolLink>
-                    <Eligible>{eligible}</Eligible>
-                  </div>
-                </td>
-                <td data-label="Accepted entries">
-                  <Amount>{formatNumber(submissions)} PNK</Amount>
-                  <Cap>up to {formatNumber(submissionCap)} each</Cap>
-                </td>
-                <td data-label="Removals">
-                  <Amount>{formatNumber(removals)} PNK</Amount>
-                  <Cap>up to {formatNumber(removalCap)} each</Cap>
-                </td>
-              </tr>
-            ))}
+            {REWARD_POOLS.map(
+              ({
+                key,
+                submissions,
+                submissionCap,
+                removals,
+                removalCap,
+                eligible,
+              }) => (
+                <tr key={key}>
+                  <td>
+                    <div>
+                      <PoolLink to={`/${key}`}>
+                        {registryDisplayNames[key]}
+                      </PoolLink>
+                      <Eligible>{eligible}</Eligible>
+                    </div>
+                  </td>
+                  <td data-label="Accepted entries">
+                    <Amount>{formatNumber(submissions)} PNK</Amount>
+                    <Cap>up to {formatNumber(submissionCap)} each</Cap>
+                  </td>
+                  <td data-label="Removals">
+                    <Amount>{formatNumber(removals)} PNK</Amount>
+                    <Cap>up to {formatNumber(removalCap)} each</Cap>
+                  </td>
+                </tr>
+              ),
+            )}
           </tbody>
         </Pools>
       </Panel>
@@ -271,9 +292,14 @@ const Rewards: React.FC = () => {
       <Section aria-labelledby="rewards-share">
         <h2 id="rewards-share">How a pool is shared</h2>
         <p>
-          For tokens, domains and tags, part of the pool follows how much the contract is used: naming a busy contract earns
-          more than naming a quiet one. Queries and removals share their pools equally.{' '}
-          <a href={REWARD_RULES.source} target="_blank" rel="noopener noreferrer">
+          For tokens, domains and tags, part of the pool follows how much the
+          contract is used: naming a busy contract earns more than naming a
+          quiet one. Queries and removals share their pools equally.{' '}
+          <a
+            href={REWARD_RULES.source}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             Read the full rules and formulas
           </a>
           .
@@ -282,7 +308,10 @@ const Rewards: React.FC = () => {
 
       <Section aria-labelledby="rewards-networks">
         <h2 id="rewards-networks">Networks that count</h2>
-        <p>For tokens, domains and tags. Queries and removals count on every network.</p>
+        <p>
+          For tokens, domains and tags. Queries and removals count on every
+          network.
+        </p>
         <Networks>
           {REWARDED_CHAIN_IDS.map((id) => {
             const Icon = getChainIcon(id)
@@ -301,11 +330,17 @@ const Rewards: React.FC = () => {
         <p>
           {last ? (
             <>
-              For {monthName(last.month)}, <strong>{formatNumber(last.paid)} PNK</strong> went to {formatNumber(last.people)}{' '}
-              people for {formatNumber(last.entries)} entries and removals.{' '}
+              For {monthName(last.month)},{' '}
+              <strong>{formatNumber(last.paid)} PNK</strong> went to{' '}
+              {formatNumber(last.people)} people for{' '}
+              {formatNumber(last.entries)} entries and removals.{' '}
             </>
           ) : null}
-          <a href="https://rewards.kleros.io" target="_blank" rel="noopener noreferrer">
+          <a
+            href="https://rewards.kleros.io"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             See every payout, by month and by address
           </a>
           .

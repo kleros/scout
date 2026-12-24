@@ -1,10 +1,11 @@
 import styled from 'styled-components'
 
 export const ModalButton = styled.button<{ variant?: 'primary' | 'secondary' }>`
-  padding: 12px 24px;
+  min-height: 42px;
+  padding: 10px 22px;
   border-radius: 9999px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   border: 1px solid;
   transition: all 0.2s;

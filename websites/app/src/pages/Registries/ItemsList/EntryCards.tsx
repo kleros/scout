@@ -7,7 +7,13 @@ import { ImageNotPreviewed } from 'components/ImageNotPreviewed'
 import { Placeholder } from 'components/Page'
 import SafeLink from 'components/SafeLink'
 import { getEntryName } from 'utils/entry'
-import { buildItemPath, getItemThumbnailUrl, getItemThumbnailValue, getPropText, GraphItem } from 'utils/items'
+import {
+  buildItemPath,
+  getItemThumbnailUrl,
+  getItemThumbnailValue,
+  getPropText,
+  GraphItem,
+} from 'utils/items'
 import { EntryMoment } from './EntryMoment'
 import { ListKey, siteName } from './EntryTable'
 
@@ -26,7 +32,9 @@ const Card = styled.article`
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: rgba(16, 16, 27, 0.72);
-  transition: border-color 0.18s var(--ease), background 0.18s var(--ease);
+  transition:
+    border-color 0.18s var(--ease),
+    background 0.18s var(--ease);
 
   &:hover {
     border-color: var(--line-strong);
@@ -141,7 +149,11 @@ const Foot = styled.div`
   padding-top: 14px;
 `
 
-const EntryCard: React.FC<{ item: GraphItem; list: ListKey; period: number | null }> = ({ item, list, period }) => {
+const EntryCard: React.FC<{
+  item: GraphItem
+  list: ListKey
+  period: number | null
+}> = ({ item, list, period }) => {
   const { title, detail } = getEntryName(item)
   const site =
     list === 'tokens'
@@ -160,18 +172,34 @@ const EntryCard: React.FC<{ item: GraphItem; list: ListKey; period: number | nul
             alt=""
             loading="lazy"
             placeholder={<span />}
-            fallback={getItemThumbnailValue(item) ? <ImageNotPreviewed width={120} height={60} /> : <span>No picture</span>}
+            fallback={
+              getItemThumbnailValue(item) ? (
+                <ImageNotPreviewed width={120} height={60} />
+              ) : (
+                <span>No picture</span>
+              )
+            }
           />
         </Shot>
       ) : null}
       <Body>
         <Head>
-          {list === 'tokens' ? <EntryLogo item={item} size={56} /> : <EntryLogo item={item} size={36} />}
+          {list === 'tokens' ? (
+            <EntryLogo item={item} size={56} />
+          ) : (
+            <EntryLogo item={item} size={36} />
+          )}
           <Names>
-            <Title to={buildItemPath(item.id)} state={{ fromApp: true }} title={title}>
+            <Title
+              to={buildItemPath(item.id)}
+              state={{ fromApp: true }}
+              title={title}
+            >
               {title}
             </Title>
-            {detail && list !== 'tags-queries' ? <Detail title={detail}>{detail}</Detail> : null}
+            {detail && list !== 'tags-queries' ? (
+              <Detail title={detail}>{detail}</Detail>
+            ) : null}
           </Names>
         </Head>
         <EntryFacts item={item} list={false} />
@@ -190,11 +218,11 @@ const EntryCard: React.FC<{ item: GraphItem; list: ListKey; period: number | nul
 }
 
 /** The same entries with their pictures large: the proof of a domain, the logo of a token. */
-export const EntryCards: React.FC<{ items: GraphItem[]; list: ListKey; period: number | null }> = ({
-  items,
-  list,
-  period,
-}) => (
+export const EntryCards: React.FC<{
+  items: GraphItem[]
+  list: ListKey
+  period: number | null
+}> = ({ items, list, period }) => (
   <Grid>
     {items.map((item) => (
       <EntryCard key={item.id} item={item} list={list} period={period} />
@@ -202,14 +230,21 @@ export const EntryCards: React.FC<{ items: GraphItem[]; list: ListKey; period: n
   </Grid>
 )
 
-export const LoadingCards: React.FC<{ list: ListKey; count: number }> = ({ list, count }) => (
+export const LoadingCards: React.FC<{ list: ListKey; count: number }> = ({
+  list,
+  count,
+}) => (
   <Grid aria-hidden="true">
     {Array.from({ length: count }, (_, index) => (
       <Card key={index}>
         {list === 'cdn' ? <Shot /> : null}
         <Body>
           <Head>
-            <Placeholder $width={list === 'tokens' ? '56px' : '36px'} $height={list === 'tokens' ? 56 : 36} $radius={12} />
+            <Placeholder
+              $width={list === 'tokens' ? '56px' : '36px'}
+              $height={list === 'tokens' ? 56 : 36}
+              $radius={12}
+            />
             <Placeholder $width="50%" />
           </Head>
           <Placeholder $width="70%" $height={11} />

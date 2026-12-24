@@ -4,7 +4,12 @@ import { Link } from 'react-router-dom'
 import CheckedImage from 'components/CheckedImage'
 import { useTimeLeft } from 'hooks/countdown'
 import { getChainIcon } from 'utils/chainIcons'
-import { getEntryChain, getEntryContract, getEntryName, shortAddress } from 'utils/entry'
+import {
+  getEntryChain,
+  getEntryContract,
+  getEntryName,
+  shortAddress,
+} from 'utils/entry'
 import { formatTimestamp } from 'utils/formatTimestamp'
 import {
   buildItemPath,
@@ -84,23 +89,44 @@ const NetworkIcon: React.FC<{ chainId?: string }> = ({ chainId }) => {
  * The picture of an entry: a token's own logo with its network in the corner; for a tag, a domain
  * or a query, which have no logo, the network's. Decorative: the text beside it says both.
  */
-export const EntryLogo: React.FC<{ item: GraphItem; size?: number }> = ({ item, size = 36 }) => {
+export const EntryLogo: React.FC<{ item: GraphItem; size?: number }> = ({
+  item,
+  size = 36,
+}) => {
   const chain = getEntryChain(item)
   const isToken = revRegistryMap[item.registryAddress] === 'tokens'
   const { title } = getEntryName(item)
-  const letter = <span>{title.replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?'}</span>
+  const letter = (
+    <span>
+      {title
+        .replace(/[^\p{L}\p{N}]/gu, '')
+        .charAt(0)
+        .toUpperCase() || '?'}
+    </span>
+  )
 
   if (!isToken) {
     return (
       <Tile $size={size} aria-hidden="true">
-        <ChainPicture $size={size}>{getChainIcon(chain?.id ?? '') ? <NetworkIcon chainId={chain?.id} /> : letter}</ChainPicture>
+        <ChainPicture $size={size}>
+          {getChainIcon(chain?.id ?? '') ? (
+            <NetworkIcon chainId={chain?.id} />
+          ) : (
+            letter
+          )}
+        </ChainPicture>
       </Tile>
     )
   }
   return (
     <Tile $size={size} aria-hidden="true">
       <Picture $size={size}>
-        <CheckedImage url={getItemThumbnailUrl(item)} alt="" placeholder={<span />} fallback={letter} />
+        <CheckedImage
+          url={getItemThumbnailUrl(item)}
+          alt=""
+          placeholder={<span />}
+          fallback={letter}
+        />
       </Picture>
       {getChainIcon(chain?.id ?? '') ? (
         <Badge $size={size}>
@@ -115,8 +141,16 @@ export const EntryLogo: React.FC<{ item: GraphItem; size?: number }> = ({ item, 
 
 export type EntryTone = 'listed' | 'open' | 'court' | 'off'
 
-export const getEntryTone = (item: Pick<GraphItem, 'status' | 'disputed'>): EntryTone =>
-  item.disputed ? 'court' : item.status === 'Registered' ? 'listed' : item.status === 'Absent' ? 'off' : 'open'
+export const getEntryTone = (
+  item: Pick<GraphItem, 'status' | 'disputed'>,
+): EntryTone =>
+  item.disputed
+    ? 'court'
+    : item.status === 'Registered'
+      ? 'listed'
+      : item.status === 'Absent'
+        ? 'off'
+        : 'open'
 
 export const toneColor = css<{ $tone: EntryTone }>`
   ${({ $tone }) => `var(--${$tone})`}
@@ -142,7 +176,10 @@ const StatusLine = styled.span`
 `
 
 /** A coloured dot and one word. Colour never says it alone. */
-export const EntryStatus: React.FC<{ item: GraphItem; className?: string }> = ({ item, className }) => {
+export const EntryStatus: React.FC<{ item: GraphItem; className?: string }> = ({
+  item,
+  className,
+}) => {
   const status = getItemDisplayStatus(item)
   return (
     <StatusLine className={className} title={statusDescriptionMap[status]}>
@@ -157,24 +194,43 @@ export const getChallengeEnd = (
   item: Pick<GraphItem, 'status' | 'disputed' | 'requests'>,
   period: number | null | undefined,
 ): number | undefined => {
-  if (item.disputed || (item.status !== 'RegistrationRequested' && item.status !== 'ClearingRequested')) return undefined
+  if (
+    item.disputed ||
+    (item.status !== 'RegistrationRequested' &&
+      item.status !== 'ClearingRequested')
+  )
+    return undefined
   const submitted = Number(item.requests?.[0]?.submissionTime)
   return period && submitted ? submitted + period : undefined
 }
 
 /** "3d 8h", with the exact end on hover; "Period over" once it has passed. */
-export const TimeLeft: React.FC<{ until: number; className?: string }> = ({ until, className }) => {
+export const TimeLeft: React.FC<{ until: number; className?: string }> = ({
+  until,
+  className,
+}) => {
   const left = useTimeLeft(until)
   return (
-    <time className={className} dateTime={new Date(until * 1000).toISOString()} title={`Closes ${formatTimestamp(until, true)}`}>
+    <time
+      className={className}
+      dateTime={new Date(until * 1000).toISOString()}
+      title={`Closes ${formatTimestamp(until, true)}`}
+    >
       {left === 'Ended' ? 'Period over' : left}
     </time>
   )
 }
 
 /** "4h ago", with the exact moment on hover. */
-export const TimeAgo: React.FC<{ at: number; className?: string }> = ({ at, className }) => (
-  <time className={className} dateTime={new Date(at * 1000).toISOString()} title={formatTimestamp(at, true)}>
+export const TimeAgo: React.FC<{ at: number; className?: string }> = ({
+  at,
+  className,
+}) => (
+  <time
+    className={className}
+    dateTime={new Date(at * 1000).toISOString()}
+    title={formatTimestamp(at, true)}
+  >
     {timeAgo(at)}
   </time>
 )
@@ -191,7 +247,9 @@ export const timeAgo = (at: number, now = Date.now() / 1000): string => {
   const months = Math.floor(days / 30.44)
   if (months < 12) return `${months} ${months === 1 ? 'month' : 'months'} ago`
   const years = Math.floor(days / 365.25)
-  return years < 1 ? '1 year ago' : `${years} ${years === 1 ? 'year' : 'years'} ago`
+  return years < 1
+    ? '1 year ago'
+    : `${years} ${years === 1 ? 'year' : 'years'} ago`
 }
 
 /* ------------------------------------------------------------------- row */
@@ -273,13 +331,20 @@ const Side = styled.span`
 `
 
 /** Network · address · list, in that order everywhere. */
-export const EntryFacts: React.FC<{ item: GraphItem; list?: boolean }> = ({ item, list = true }) => {
+export const EntryFacts: React.FC<{ item: GraphItem; list?: boolean }> = ({
+  item,
+  list = true,
+}) => {
   const chain = getEntryChain(item)
   const contract = getEntryContract(item)
   const parts: React.ReactNode[] = []
   if (chain) parts.push(chain.name)
   if (contract) parts.push(<Mono>{shortAddress(contract)}</Mono>)
-  if (list) parts.push(registryDisplayNames[revRegistryMap[item.registryAddress]] ?? 'Unknown list')
+  if (list)
+    parts.push(
+      registryDisplayNames[revRegistryMap[item.registryAddress]] ??
+        'Unknown list',
+    )
   return (
     <Facts>
       {parts.map((part, index) => (
@@ -303,17 +368,38 @@ export const EntryRow: React.FC<{
   onClick?: () => void
   className?: string
   size?: number
-}> = ({ item, children, list = true, facts, onClick, className, size, ...rest }) => {
+}> = ({
+  item,
+  children,
+  list = true,
+  facts,
+  onClick,
+  className,
+  size,
+  ...rest
+}) => {
   const { title, detail } = getEntryName(item)
   return (
-    <Row to={buildItemPath(item.id)} state={{ fromApp: true }} onClick={onClick} className={className} {...rest}>
+    <Row
+      to={buildItemPath(item.id)}
+      state={{ fromApp: true }}
+      onClick={onClick}
+      className={className}
+      {...rest}
+    >
       <EntryLogo item={item} size={size} />
       <Text>
         <Name>
           <span title={title}>{title}</span>
-          {detail && revRegistryMap[item.registryAddress] !== 'tags-queries' ? <span title={detail}>{detail}</span> : null}
+          {detail && revRegistryMap[item.registryAddress] !== 'tags-queries' ? (
+            <span title={detail}>{detail}</span>
+          ) : null}
         </Name>
-        {facts ? <Facts>{facts}</Facts> : <EntryFacts item={item} list={list} />}
+        {facts ? (
+          <Facts>{facts}</Facts>
+        ) : (
+          <EntryFacts item={item} list={list} />
+        )}
       </Text>
       <Side>{children}</Side>
     </Row>

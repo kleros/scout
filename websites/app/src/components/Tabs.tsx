@@ -36,7 +36,9 @@ const Tab = styled.button`
   line-height: 20px;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.18s var(--ease), border-color 0.18s var(--ease);
+  transition:
+    color 0.18s var(--ease),
+    border-color 0.18s var(--ease);
 
   small {
     color: var(--faint);
@@ -83,9 +85,16 @@ export function Tabs<Key extends string>({
   return (
     <Strip role="group" aria-label={label} className={className}>
       {items.map((item) => (
-        <Tab key={item.key} type="button" aria-pressed={item.key === value} onClick={() => onChange(item.key)}>
+        <Tab
+          key={item.key}
+          type="button"
+          aria-pressed={item.key === value}
+          onClick={() => onChange(item.key)}
+        >
           {item.label}
-          {item.count === undefined ? null : <small>{formatNumber(item.count)}</small>}
+          {item.count === undefined ? null : (
+            <small>{formatNumber(item.count)}</small>
+          )}
         </Tab>
       ))}
     </Strip>

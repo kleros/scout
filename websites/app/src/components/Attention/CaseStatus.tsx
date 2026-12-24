@@ -1,5 +1,5 @@
 import React from 'react'
-import styled, { css } from 'styled-components'
+import styled from 'styled-components'
 import { Link } from 'react-router-dom'
 import { useAccount } from 'wagmi'
 import { useAttention, useNow } from 'hooks/useAttention'
@@ -8,30 +8,9 @@ import { timeLeft } from 'utils/timeLeft'
 import { unreadEvidence, type AttentionLevel } from 'utils/cases/attention'
 import { describeAttention } from './describe'
 
-const Pill = styled(Link)<{ $new: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
+const EvidenceLink = styled(Link)<{ $new: boolean }>`
+  color: ${({ $new }) => ($new ? 'var(--open)' : 'var(--accent)')};
   white-space: nowrap;
-  ${({ theme, $new }) =>
-    $new
-      ? css`
-          background: ${theme.warning}30;
-          color: ${theme.warning};
-        `
-      : css`
-          background: ${theme.subtleBackground};
-          color: ${theme.secondaryText};
-        `}
-
-  &:hover {
-    filter: brightness(1.15);
-  }
 `
 
 /**
@@ -58,7 +37,7 @@ export const EvidenceCount: React.FC<{
         ).length
       : 0
   return (
-    <Pill
+    <EvidenceLink
       to={`${itemPath}?tab=evidence`}
       $new={unread > 0}
       title={
@@ -68,34 +47,19 @@ export const EvidenceCount: React.FC<{
       }
     >
       Evidence {total}
-      {unread > 0 ? ` · ${unread} new` : null}
-    </Pill>
+      {unread > 0 ? `, ${unread} new` : null}
+    </EvidenceLink>
   )
 }
 
 const Line = styled.div<{ $level: AttentionLevel }>`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-  font-size: 14px;
-  color: ${({ theme }) => theme.primaryText};
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--text);
 
-  span:first-child {
-    padding: 2px 8px;
-    border: 1px solid currentColor;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: ${({ theme, $level }) =>
-      $level === 'urgent'
-        ? theme.error
-        : $level === 'action'
-          ? theme.warning
-          : theme.secondaryText};
+  b {
+    font-weight: 500;
+    color: ${({ theme, $level }) => ($level === 'urgent' ? theme.error : 'var(--open)')};
   }
 `
 
@@ -117,11 +81,8 @@ export const CaseStatusLine: React.FC<{ itemId: string }> = ({ itemId }) => {
   const left = entry.deadline ? timeLeft(entry.deadline, now) : null
   return (
     <Line $level={entry.level}>
-      <span>{entry.newEvidence ? 'New evidence' : TAG[entry.level]}</span>
-      <span>
-        {describeAttention(entry).title}
-        {left ? ` · ${left} left` : ''}
-      </span>
+      <b>{entry.newEvidence ? 'New evidence' : TAG[entry.level]}.</b> {describeAttention(entry).title}
+      {left ? ` · ${left} left` : ''}
     </Line>
   )
 }

@@ -1,7 +1,7 @@
-import styled from "styled-components";
+import styled from 'styled-components'
 
 /** The header's round controls. Each needs an aria-label. */
-const IconButton = styled.button.attrs({ type: "button" })`
+const IconButton = styled.button.attrs({ type: 'button' })`
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -15,7 +15,9 @@ const IconButton = styled.button.attrs({ type: "button" })`
   background: none;
   color: var(--muted);
   cursor: pointer;
-  transition: background 0.18s var(--ease), color 0.18s var(--ease);
+  transition:
+    background 0.18s var(--ease),
+    color 0.18s var(--ease);
 
   svg {
     width: 16px;
@@ -32,10 +34,10 @@ const IconButton = styled.button.attrs({ type: "button" })`
   }
 
   &:hover,
-  &[aria-expanded="true"] {
+  &[aria-expanded='true'] {
     background: rgba(255, 255, 255, 0.08);
     color: var(--text);
   }
-`;
+`
 
-export default IconButton;
+export default IconButton

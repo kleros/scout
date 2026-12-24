@@ -1,668 +1,472 @@
-import React, { useEffect, useRef, useState } from "react";
-import styled, { css } from "styled-components";
-import { Link } from "react-router-dom";
-import { landscapeStyle, MAX_WIDTH_LANDSCAPE } from "styles/landscapeStyle";
-import { responsiveSize } from "styles/responsiveSize";
+import React, { useEffect, useRef, useState } from 'react'
+import styled from 'styled-components'
+import { Link } from 'react-router-dom'
+import { StyledButton } from 'components/Button'
+import { StatusDot, type EntryTone } from 'components/Entry'
+import { Page, PageLead, PageTitle } from 'components/Page'
+import ScrollTop from 'components/ScrollTop'
+import { Tabs } from 'components/Tabs'
+import { useDocumentTitle } from 'hooks/useDocumentTitle'
 
-import BookCircleIcon from "svgs/icons/book-circle.svg";
-import BountiesIcon from "svgs/icons/bounties.svg";
-import RewardsIcon from "svgs/icons/rewards.svg";
-import DocumentationIcon from "svgs/icons/documentation.svg";
-import WarningOutlineIcon from "svgs/icons/warning-outline.svg";
-import { hoverShortTransitionTiming } from "styles/commonStyles";
-import ScrollTop from "components/ScrollTop";
-import { useDocumentTitle } from "hooks/useDocumentTitle";
+const SCOUT_AGENT_ENTRY_URL = 'https://scout-app.kleros.io/llms-full.txt'
+const SCOUT_AGENT_PROMPT = `Read ${SCOUT_AGENT_ENTRY_URL} and follow it before interacting with Kleros Scout.`
 
-const SCOUT_AGENT_ENTRY_URL = "https://scout-app.kleros.io/llms-full.txt";
-const SCOUT_AGENT_PROMPT = `Read ${SCOUT_AGENT_ENTRY_URL} and follow it before interacting with Kleros Scout.`;
+const Lead = styled(PageLead)`
+  margin-bottom: 24px;
+`
 
-const Container = styled.div`
-  color: ${({ theme }) => theme.primaryText};
-  padding: 32px 16px 64px;
-  font-family: var(--font-sans);
-  background: ${({ theme }) => theme.lightBackground};
-  width: 100%;
-  max-width: ${MAX_WIDTH_LANDSCAPE};
-  margin: 0 auto;
+/* The heading stays beside its text, so the page can be scanned down its left edge. */
+const Section = styled.section`
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 12px 40px;
+  padding: 36px 0;
 
-  ${landscapeStyle(
-    () => css`
-      padding: 48px var(--page-padding) 60px;
-    `
-  )}
-`;
-
-const Header = styled.div`
-  display: flex;
-  align-items: center;
-  margin-bottom: 32px;
-  gap: 16px;
-
-  svg {
-    min-width: 64px;
-    min-height: 64px;
-    width: 64px;
-    height: 64px;
-    flex-shrink: 0;
+  & + & {
+    border-top: 1px solid var(--line);
   }
-`;
 
-const Title = styled.h1`
-  font-size: 24px;
-  margin: 0;
-`;
+  h2 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 28px;
+  }
 
-const Subtitle = styled.p`
-  margin: 4px 0 0 0;
-  color: ${({ theme }) => theme.secondaryText};
-`;
+  h2 + div {
+    max-width: 68ch;
+  }
 
-const AudienceSelector = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  p {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-size: 15.5px;
+    line-height: 25px;
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+
+  b {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 28px 0;
+  }
+`
+
+// A real numbered list: screen readers announce "list, 5 items" and each step's number.
+const Steps = styled.ol`
+  display: grid;
   gap: 12px;
-  flex-wrap: wrap;
-  margin: 0 0 32px;
-`;
+  margin: 0 0 18px;
+  padding: 0 0 0 26px;
+  color: var(--muted);
+  font-size: 15.5px;
+  line-height: 25px;
 
-const SelectorLabel = styled.span`
-  color: ${({ theme }) => theme.secondaryText};
-  font-size: 14px;
-`;
-
-const SelectorOptions = styled.div`
-  display: flex;
-  gap: 8px;
-`;
-
-const SelectorButton = styled.button<{ $isSelected: boolean }>`
-  ${hoverShortTransitionTiming}
-  min-width: 86px;
-  min-height: 36px;
-  padding: 8px 14px;
-  border-radius: 7px;
-  border: 1px solid ${({ $isSelected, theme }) => ($isSelected ? theme.primaryBlue : theme.stroke)};
-  background: ${({ $isSelected, theme }) => ($isSelected ? `${theme.primaryBlue}1F` : "transparent")};
-  color: ${({ $isSelected, theme }) => ($isSelected ? theme.primaryText : theme.secondaryText)};
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-
-  &:hover {
-    color: ${({ theme }) => theme.primaryText};
-    border-color: ${({ theme }) => theme.primaryText};
-  }
-`;
-
-const CardRow = styled.div`
-  display: flex;
-  flex-direction: row;
-  gap: 16px;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-`;
-
-// The cards are real links: reachable by keyboard, and they can be opened in a new tab.
-const infoCardStyles = css`
-  display: flex;
-  padding: 24px;
-  align-items: center;
-  max-width: 600px;
-  background: transparent;
-  border-radius: 12px;
-  border: 1px solid ${({ theme }) => theme.stroke};
-  flex-direction: row;
-  gap: 16px;
-  box-shadow: ${({ theme }) => theme.shadowCard};
-  color: inherit;
-  text-decoration: none;
-  cursor: pointer;
-
-  svg {
-    min-width: 64px;
-    min-height: 64px;
-    width: 64px;
-    height: 64px;
-    flex-shrink: 0;
+  li {
+    padding-left: 6px;
   }
 
-  ${hoverShortTransitionTiming}
-
-  &:hover {
-    transform: scale(1.02);
-    border-color: ${({ theme }) => theme.secondaryBlue};
-    box-shadow: ${({ theme }) => theme.shadowDropdown};
+  li::marker {
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
   }
-`;
+`
 
-const InfoCardLink = styled(Link)`
-  ${infoCardStyles}
-`;
-
-const InfoCardExternalLink = styled.a`
-  ${infoCardStyles}
-`;
-
-const CardTitleAndDescription = styled.div`
-  display: flex;
-  flex-direction: column;
-`;
-
-const CardTitle = styled.h2`
-  font-size: 16px;
+const Statuses = styled.dl`
   margin: 0;
-  color: ${({ theme }) => theme.secondaryText};
-`;
 
-const CardDescription = styled.p`
-  color: ${({ theme }) => theme.tertiaryText};
-  margin: 0;
-  font-size: 14px;
-`;
-
-const Frame = styled.div`
-  margin-bottom: 16px;
-`;
-
-const SectionContainer = styled.div`
-  margin-bottom: 32px;
-`;
-
-// h2 right under the page's h1 (same look as before).
-const SectionHeader = styled.h2`
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
-  margin: 0 0 16px 0;
-`;
-
-// A real numbered list: screen readers announce "list, 6 items" and each step's number.
-const SectionSteps = styled.ol`
-  margin: 0 0 16px 0;
-  padding: 0;
-  list-style: decimal inside;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-`;
-
-const FooterText = styled.p`
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
-  color: ${({ theme }) => theme.tertiaryText};
-`;
-
-const StepItem = styled.li`
-  font-size: 14px;
-  line-height: 1.4;
-  color: ${({ theme }) => theme.secondaryText};
-`;
-
-const InlineLink = styled(Link)`
-  font-size: inherit;
-  color: ${({ theme }) => theme.primaryBlue};
-  text-decoration: underline;
-  text-underline-offset: 2px;
-`;
-
-const AttentionContainer = styled.p`
-  display: flex;
-  color: ${({ theme }) => theme.tintYellow};
-  font-size: 14px;
-  line-height: 1.4;
-  margin: 0 0 16px 0;
-  gap: 8px;
-
-  svg {
-    min-width: 16px;
-    min-height: 16px;
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-    margin-top: 1px;
+  > div {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 2px 20px;
+    padding: 12px 0;
+    font-size: 15px;
+    line-height: 23px;
   }
-`;
+
+  > div + div {
+    border-top: 1px solid var(--line);
+  }
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  @media (max-width: 700px) {
+    > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+`
 
 const copyTextToClipboard = async (text: string) => {
   try {
     if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
+      await navigator.clipboard.writeText(text)
+      return true
     }
   } catch {
     // Fall back below when clipboard permission is blocked.
   }
 
-  let didCopy = false;
+  let didCopy = false
   const handleCopy = (event: ClipboardEvent) => {
-    event.clipboardData?.setData("text/plain", text);
-    event.preventDefault();
-    didCopy = true;
-  };
-
-  document.addEventListener("copy", handleCopy);
-  try {
-    didCopy = document.execCommand("copy") || didCopy;
-  } finally {
-    document.removeEventListener("copy", handleCopy);
+    event.clipboardData?.setData('text/plain', text)
+    event.preventDefault()
+    didCopy = true
   }
 
-  if (didCopy) return true;
+  document.addEventListener('copy', handleCopy)
+  try {
+    didCopy = document.execCommand('copy') || didCopy
+  } finally {
+    document.removeEventListener('copy', handleCopy)
+  }
 
-  const textArea = document.createElement("textarea");
-  textArea.value = text;
-  textArea.setAttribute("readonly", "");
-  textArea.style.position = "fixed";
-  textArea.style.top = "-1000px";
-  textArea.style.opacity = "0";
-  document.body.appendChild(textArea);
-  textArea.focus();
-  textArea.select();
+  if (didCopy) return true
+
+  const textArea = document.createElement('textarea')
+  textArea.value = text
+  textArea.setAttribute('readonly', '')
+  textArea.style.position = 'fixed'
+  textArea.style.top = '-1000px'
+  textArea.style.opacity = '0'
+  document.body.appendChild(textArea)
+  textArea.focus()
+  textArea.select()
 
   try {
-    return document.execCommand("copy");
+    return document.execCommand('copy')
   } finally {
-    document.body.removeChild(textArea);
+    document.body.removeChild(textArea)
   }
-};
+}
 
-const AgentPanel = styled.section`
+const PromptRow = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  max-width: 880px;
-  margin: 0 auto;
-`;
-
-const AgentPromptCard = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 24px;
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 8px;
-`;
-
-const AgentPromptHeader = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
   flex-wrap: wrap;
-`;
-
-const AgentPromptTitle = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  line-height: 1.4;
-  color: ${({ theme }) => theme.primaryBlue};
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 13px;
-  font-weight: 700;
-  text-transform: uppercase;
-`;
-
-const AgentPromptIntro = styled.p`
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: ${({ theme }) => theme.secondaryText};
-`;
-
-const AgentPromptMeta = styled.span`
-  color: ${({ theme }) => theme.secondaryText};
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 13px;
-`;
-
-const AgentPromptRow = styled.div`
-  display: flex;
   align-items: center;
   gap: 16px;
-  flex-wrap: wrap;
-  padding: 18px;
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 8px;
-  background: ${({ theme }) => theme.lightGrey};
+  margin: 18px 0 0;
+  padding: 18px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
 
-  ${landscapeStyle(
-    () => css`
-      padding: 20px;
-    `
-  )}
-`;
-
-// The 240px basis lets the button wrap under the prompt on phones instead of squeezing it.
-const AgentPromptText = styled.code`
-  flex: 1 1 240px;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: ${({ theme }) => theme.primaryText};
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 14px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-`;
-
-const AgentPromptMarker = styled.span`
-  color: ${({ theme }) => theme.primaryBlue};
-  font-weight: 700;
-`;
-
-const AgentCopyButton = styled.button`
-  ${hoverShortTransitionTiming}
-  min-height: 40px;
-  padding: 8px 12px;
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 7px;
-  background: transparent;
-  color: ${({ theme }) => theme.primaryText};
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex-shrink: 0;
+  /* The 240px basis lets the button wrap under the prompt on phones instead of squeezing it. */
+  code {
+    flex: 1 1 240px;
+    min-width: 0;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 22px;
+    overflow-wrap: anywhere;
+  }
 
   svg {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
   }
-
-  &:hover {
-    border-color: ${({ theme }) => theme.primaryBlue};
-    color: ${({ theme }) => theme.primaryBlue};
-  }
-`;
+`
 
 const CopyError = styled.p`
   margin: 0;
   font-size: 14px;
   line-height: 1.4;
   color: ${({ theme }) => theme.error};
-`;
+`
 
 const CheckIcon = () => (
   <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-    <path d="M3 8.5 6.5 12 13 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path
+      d="M3 8.5 6.5 12 13 4.5"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
-);
+)
 
 const CopyIcon = () => (
   <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-    <rect x="5.5" y="2.5" width="8" height="10" rx="1.5" stroke="currentColor" />
+    <rect
+      x="5.5"
+      y="2.5"
+      width="8"
+      height="10"
+      rx="1.5"
+      stroke="currentColor"
+    />
     <path
       d="M3.5 5.5H3A1.5 1.5 0 0 0 1.5 7v6A1.5 1.5 0 0 0 3 14.5h5A1.5 1.5 0 0 0 9.5 13v-.5"
       stroke="currentColor"
       strokeLinecap="round"
     />
   </svg>
-);
+)
 
-// The steps describe controls by what they do where their exact labels vary by registry
-// ("Submit Token", "Submit Tag"...) or by status, and quote only the fixed ones.
 const SIGN_IN_STEP =
-  "Tick “I confirm that I have read the Policy.” If Scout asks you to sign in, sign the message in your wallet: it is free and sends no transaction.";
+  'Tick “I have read the policy”. The first time, Scout asks you to sign a message to upload your files: it is free and sends no transaction.'
 
-const SubmittingItem = () => (
-  <SectionContainer>
-    <SectionHeader>Submitting an item</SectionHeader>
-    <SectionSteps>
-      <StepItem>
-        Connect your wallet with “Connect” at the top right (on a phone, in the
-        menu). Scout runs on Gnosis Chain, and deposits are paid in xDAI.
-      </StepItem>
-      <StepItem>
-        Open “Registries” in the header (on a phone, in the menu) and choose a
-        registry, for example “Tokens”.
-      </StepItem>
-      <StepItem>
-        Open the registry’s “Policy”, above the list, and check that your entry
-        meets every rule.
-      </StepItem>
-      <StepItem>Click “Submit item” and fill in the form.</StepItem>
-      <StepItem>{SIGN_IN_STEP}</StepItem>
-      <StepItem>
-        Press the submit button at the end of the form and confirm the transaction
-        in your wallet. It places the deposit that the form shows.
-      </StepItem>
-    </SectionSteps>
-    <AttentionContainer>
-      <WarningOutlineIcon aria-hidden="true" />
-      <span>
-        Attention: if your entry breaks the policy and someone challenges it, you
-        can lose your deposit.
-      </span>
-    </AttentionContainer>
-    <FooterText>
-      Your deposit comes back when the entry is accepted: after the challenge
-      period with no challenge, or by winning a dispute. Check{" "}
-      <InlineLink to="/rewards">Active Rewards</InlineLink> to see whether your
-      entry also earns a reward.
-    </FooterText>
-  </SectionContainer>
-);
+const STATUSES: { name: string; tone: EntryTone; text: string }[] = [
+  {
+    name: 'Submitted',
+    tone: 'open',
+    text: 'Waiting to join the list. Anyone can challenge it until its time runs out.',
+  },
+  {
+    name: 'Registered',
+    tone: 'listed',
+    text: 'On the list: nobody challenged it in time, or the jurors accepted it.',
+  },
+  {
+    name: 'Challenged',
+    tone: 'court',
+    text: 'Somebody says it breaks the policy. Kleros jurors decide.',
+  },
+  {
+    name: 'Removal requested',
+    tone: 'open',
+    text: 'Still on the list, but somebody asked to take it off. That can be challenged too.',
+  },
+  {
+    name: 'Rejected or removed',
+    tone: 'off',
+    text: 'Not on the list. Do not rely on what it says.',
+  },
+]
 
-const ChallengingSubmission = () => (
-  <SectionContainer>
-    <SectionHeader>Challenging a suspicious submission</SectionHeader>
-    <SectionSteps>
-      <StepItem>
-        Connect your wallet with “Connect” at the top right (on a phone, in the
-        menu).
-      </StepItem>
-      <StepItem>
-        In a registry, find a pending submission (status “Registration
-        Requested”) that breaks the registry’s policy, and open it. You can
-        challenge it until its challenge period ends.
-      </StepItem>
-      <StepItem>Press the challenge button on the entry. It shows the deposit.</StepItem>
-      <StepItem>
-        Describe what is wrong, for example data that does not match the policy,
-        and attach a file if it helps.
-      </StepItem>
-      <StepItem>{SIGN_IN_STEP}</StepItem>
-      <StepItem>
-        Press the challenge button at the bottom of the dialog and confirm the
-        transaction in your wallet to place the deposit.
-      </StepItem>
-    </SectionSteps>
-    <AttentionContainer>
-      <WarningOutlineIcon aria-hidden="true" />
-      <span>Attention: if the jurors rule for the submitter, you lose your deposit.</span>
-    </AttentionContainer>
-    <FooterText>
-      If they rule for you, you get your deposit back plus a bounty: the
-      submitter’s base deposit, shown next to the entry’s status.
-    </FooterText>
-  </SectionContainer>
-);
-
-const AddingEvidence = () => (
-  <SectionContainer>
-    <SectionHeader>Adding evidence to a dispute</SectionHeader>
-    <SectionSteps>
-      <StepItem>
-        Connect your wallet, open the challenged entry and go to its “Evidence”
-        tab.
-      </StepItem>
-      <StepItem>
-        Fill in the evidence form: a title, a description of your proof and, if
-        it helps, a file.
-      </StepItem>
-      <StepItem>
-        Sign in if Scout asks, then submit the evidence and confirm the
-        transaction in your wallet. Evidence needs no deposit, only the network
-        fee.
-      </StepItem>
-    </SectionSteps>
-  </SectionContainer>
-);
-
-type CopyState = "idle" | "copied" | "failed";
-
-const AgentGuide = () => {
-  const [copyState, setCopyState] = useState<CopyState>("idle");
-  const resetTimer = useRef<number>();
-
-  useEffect(() => () => window.clearTimeout(resetTimer.current), []);
-
-  const handleCopyAgentPrompt = async () => {
-    let copied = false;
-    try {
-      copied = await copyTextToClipboard(SCOUT_AGENT_PROMPT);
-    } catch {
-      copied = false;
-    }
-    window.clearTimeout(resetTimer.current);
-    setCopyState(copied ? "copied" : "failed");
-    // "Copied" stays long enough to be seen, then the button reads "Copy prompt" again.
-    if (copied) resetTimer.current = window.setTimeout(() => setCopyState("idle"), 2000);
-  };
-
-  return (
-    <AgentPanel>
-      <AgentPromptCard>
-        <AgentPromptHeader>
-          <AgentPromptTitle as="h2">Give your AI agent the Scout skill</AgentPromptTitle>
-          <AgentPromptMeta>One line · works in any agent</AgentPromptMeta>
-        </AgentPromptHeader>
-        <AgentPromptIntro>
-          A skill is a set of instructions an AI agent reads before it acts. This
-          line sends your agent to Scout’s agent guide, which has it load the
-          Kleros Curate skill and Scout’s registry rules before it submits,
-          challenges or analyzes registry entries.
-        </AgentPromptIntro>
-
-        <AgentPromptRow>
-          <AgentPromptText>
-            <AgentPromptMarker aria-hidden="true">&gt;</AgentPromptMarker>
-            <span>{SCOUT_AGENT_PROMPT}</span>
-          </AgentPromptText>
-          <AgentCopyButton
-            type="button"
-            data-agent-instructions-url={SCOUT_AGENT_ENTRY_URL}
-            data-agent-prompt={SCOUT_AGENT_PROMPT}
-            onClick={handleCopyAgentPrompt}
-          >
-            {copyState === "copied" ? <CheckIcon /> : <CopyIcon />}
-            {copyState === "copied" ? "Copied" : "Copy prompt"}
-          </AgentCopyButton>
-        </AgentPromptRow>
-        <span className="visually-hidden" aria-live="polite">
-          {copyState === "copied" ? "Prompt copied to the clipboard." : ""}
-        </span>
-        {copyState === "failed" && (
-          <CopyError role="alert">
-            The prompt could not be copied. Select the text and copy it instead.
-          </CopyError>
-        )}
-      </AgentPromptCard>
-    </AgentPanel>
-  );
-};
-
-const QuickGuidePage: React.FC = () => {
-  const [audience, setAudience] = useState<'human' | 'agent'>('human');
-  useDocumentTitle("Guide & Skills");
-
-  return (
-    <Container>
-      <ScrollTop />
-      <Header>
-        <BookCircleIcon />
-        <div>
-          <Title>Guide & Skills</Title>
-          <Subtitle>
-            Keep the community safe, earn bounties, and have fun in Kleros Scout!
-          </Subtitle>
-        </div>
-      </Header>
-
-      <AudienceSelector role="group" aria-label="Choose guide audience">
-        <SelectorLabel>I am:</SelectorLabel>
-        <SelectorOptions>
-          <SelectorButton
-            type="button"
-            $isSelected={audience === 'human'}
-            onClick={() => setAudience('human')}
-            aria-pressed={audience === 'human'}
-          >
-            Human
-          </SelectorButton>
-          <SelectorButton
-            type="button"
-            $isSelected={audience === 'agent'}
-            onClick={() => setAudience('agent')}
-            aria-pressed={audience === 'agent'}
-          >
-            Agent
-          </SelectorButton>
-        </SelectorOptions>
-      </AudienceSelector>
-
-      {audience === 'agent' ? (
-        <AgentGuide />
-      ) : (
-        <>
-          <Frame>
-            <SubmittingItem />
-            <ChallengingSubmission />
-            <AddingEvidence />
-          </Frame>
-
-          <CardRow>
-            {/* Tokens: the registry with the most pending submissions, each listed with its bounty. */}
-            <InfoCardLink to="/tokens">
-              <BountiesIcon aria-hidden="true" />
-              <CardTitleAndDescription>
-                <CardTitle>Bounties</CardTitle>
-                <CardDescription>
-                  Find and challenge suspicious submissions. If you win the challenge,
-                  you'll always earn a bounty!
-                </CardDescription>
-              </CardTitleAndDescription>
-            </InfoCardLink>
-            <InfoCardLink to="/rewards">
-              <RewardsIcon aria-hidden="true" />
-              <CardTitleAndDescription>
-                <CardTitle>Rewards</CardTitle>
-                <CardDescription>
-                  Explore active reward plans and submit compliant items to earn
-                  rewards.
-                </CardDescription>
-              </CardTitleAndDescription>
-            </InfoCardLink>
-          </CardRow>
-
-          <InfoCardExternalLink
+const HumanGuide = () => (
+  <>
+    <Section>
+      <h2>How it works</h2>
+      <div>
+        <p>
+          Scout keeps four public lists: tokens, the domains that contracts are
+          used on, name tags for contracts, and queries that return many tags at
+          once. Wallets and explorers read them to tell people what they are
+          dealing with.
+        </p>
+        <p>
+          Anybody can add an entry by leaving a deposit. For a few days, anybody
+          else can challenge it by leaving one too. If nobody does, the entry
+          joins the list and the deposit goes back. If somebody does,{' '}
+          <b>
+            Kleros jurors decide, and whoever was right gets paid by whoever was
+            wrong
+          </b>
+          .
+        </p>
+      </div>
+    </Section>
+    <Section>
+      <h2>Submit an entry</h2>
+      <div>
+        <Steps>
+          <li>
+            Connect your wallet. Scout runs on Gnosis Chain, and deposits are
+            paid in xDAI.
+          </li>
+          <li>
+            Open a list, for example <Link to="/tokens">Tokens</Link>, and read
+            its policy, linked under the list’s name.
+          </li>
+          <li>
+            Press the submit button and fill in the form. Scout checks what it
+            can while you type.
+          </li>
+          <li>{SIGN_IN_STEP}</li>
+          <li>Press “Submit” and confirm the deposit in your wallet.</li>
+        </Steps>
+        <p>
+          The deposit comes back when the entry is accepted.{' '}
+          <b>
+            If it breaks the policy and somebody challenges it, you can lose it.
+          </b>{' '}
+          Entries can also <Link to="/rewards">earn a monthly reward</Link>.
+        </p>
+      </div>
+    </Section>
+    <Section>
+      <h2>Challenge an entry</h2>
+      <div>
+        <Steps>
+          <li>
+            Open a list and choose “Open requests”. Each row says how long is
+            left and what a successful challenge pays.
+          </li>
+          <li>
+            Open an entry and compare it with the policy, the block explorer and
+            the website it names.
+          </li>
+          <li>
+            If something is wrong, press “Challenge”. The button shows the
+            deposit.
+          </li>
+          <li>
+            Say what is wrong, and attach a file if it helps: the jurors will
+            read it.
+          </li>
+          <li>{SIGN_IN_STEP}</li>
+          <li>Confirm the deposit in your wallet.</li>
+        </Steps>
+        <p>
+          If the jurors agree with you, your deposit comes back with the
+          submitter’s on top.{' '}
+          <b>If they side with the submitter, you lose yours.</b>
+        </p>
+      </div>
+    </Section>
+    <Section>
+      <h2>Add evidence</h2>
+      <div>
+        <p>
+          While a request is open, anybody can help the jurors. Open the entry,
+          go to its “Evidence” tab, and write what you know. Evidence needs no
+          deposit, only the network fee.
+        </p>
+      </div>
+    </Section>
+    <Section>
+      <h2>What the words mean</h2>
+      <Statuses>
+        {STATUSES.map(({ name, tone, text }) => (
+          <div key={name}>
+            <dt>
+              <StatusDot $tone={tone} aria-hidden="true" />
+              {name}
+            </dt>
+            <dd>{text}</dd>
+          </div>
+        ))}
+      </Statuses>
+    </Section>
+    <Section>
+      <h2>Read more</h2>
+      <div>
+        <p>
+          The{' '}
+          <a
             href="https://docs.kleros.io/products/scout"
             target="_blank"
             rel="noopener noreferrer"
           >
-            <DocumentationIcon aria-hidden="true" />
-            <CardTitleAndDescription>
-              <CardTitle>Documentation</CardTitle>
-              <CardDescription>
-                For more details check the full documentation.
-                <span className="visually-hidden"> (opens in a new tab)</span>
-              </CardDescription>
-            </CardTitleAndDescription>
-          </InfoCardExternalLink>
-        </>
-      )}
-    </Container>
-  );
-};
+            documentation
+          </a>{' '}
+          has the details. Questions are welcome in the{' '}
+          <a
+            href="https://t.me/KlerosCurate"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Telegram group
+          </a>
+          .
+        </p>
+      </div>
+    </Section>
+  </>
+)
 
-export default QuickGuidePage;
+type CopyState = 'idle' | 'copied' | 'failed'
+
+const AgentGuide = () => {
+  const [copyState, setCopyState] = useState<CopyState>('idle')
+  const resetTimer = useRef<number>()
+
+  useEffect(() => () => window.clearTimeout(resetTimer.current), [])
+
+  const handleCopyAgentPrompt = async () => {
+    let copied = false
+    try {
+      copied = await copyTextToClipboard(SCOUT_AGENT_PROMPT)
+    } catch {
+      copied = false
+    }
+    window.clearTimeout(resetTimer.current)
+    setCopyState(copied ? 'copied' : 'failed')
+    // "Copied" stays long enough to be seen, then the button reads "Copy prompt" again.
+    if (copied)
+      resetTimer.current = window.setTimeout(() => setCopyState('idle'), 2000)
+  }
+
+  return (
+    <Section>
+      <h2>Give your agent the Scout skill</h2>
+      <div>
+        <p>
+          A skill is a set of instructions an AI agent reads before it acts.
+          This line sends yours to Scout’s agent guide, which has it load the
+          Kleros Curate skill and the rules of each list before it submits,
+          challenges or studies an entry. It works in any agent.
+        </p>
+        <PromptRow>
+          <code>{SCOUT_AGENT_PROMPT}</code>
+          <StyledButton
+            type="button"
+            variant="secondary"
+            data-agent-instructions-url={SCOUT_AGENT_ENTRY_URL}
+            data-agent-prompt={SCOUT_AGENT_PROMPT}
+            onClick={handleCopyAgentPrompt}
+          >
+            {copyState === 'copied' ? <CheckIcon /> : <CopyIcon />}
+            {copyState === 'copied' ? 'Copied' : 'Copy'}
+          </StyledButton>
+        </PromptRow>
+        <span className="visually-hidden" aria-live="polite">
+          {copyState === 'copied' ? 'Copied to the clipboard.' : ''}
+        </span>
+        {copyState === 'failed' && (
+          <CopyError role="alert">
+            It could not be copied. Select the text and copy it instead.
+          </CopyError>
+        )}
+      </div>
+    </Section>
+  )
+}
+
+type Audience = 'human' | 'agent'
+
+const QuickGuidePage: React.FC = () => {
+  const [audience, setAudience] = useState<Audience>('human')
+  useDocumentTitle('Guide')
+
+  return (
+    <Page>
+      <ScrollTop />
+      <PageTitle>Guide</PageTitle>
+      <Lead>
+        How to add to Scout’s lists, how to catch what does not belong, and what
+        each pays.
+      </Lead>
+      <Tabs<Audience>
+        label="Who is reading"
+        items={[
+          { key: 'human', label: 'For people' },
+          { key: 'agent', label: 'For AI agents' },
+        ]}
+        value={audience}
+        onChange={setAudience}
+      />
+      {audience === 'agent' ? <AgentGuide /> : <HumanGuide />}
+    </Page>
+  )
+}
+
+export default QuickGuidePage

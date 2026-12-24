@@ -1,10 +1,13 @@
-import React from "react";
-import styled from "styled-components";
-import { Link } from "react-router-dom";
-import { useAccount } from "wagmi";
+import React from 'react'
+import styled from 'styled-components'
+import { Link } from 'react-router-dom'
+import { useAccount } from 'wagmi'
 
-import { AddressOrName, IdenticonOrAvatar } from "components/ConnectWallet/AccountDisplay";
-import { ISettings } from "../../../types";
+import {
+  AddressOrName,
+  IdenticonOrAvatar,
+} from 'components/ConnectWallet/AccountDisplay'
+import { ISettings } from '../../../types'
 
 const Container = styled.div`
   display: flex;
@@ -26,21 +29,25 @@ const Container = styled.div`
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-`;
+`
 
 const WalletAndProfile: React.FC<ISettings> = ({ toggleIsSettingsOpen }) => {
-  const { address } = useAccount();
+  const { address } = useAccount()
   return (
     <Container>
       <IdenticonOrAvatar size="28" />
       <AddressOrName />
       <Link
-        to={address ? `/profile/pending?address=${address.toLowerCase()}` : "/profile"}
+        to={
+          address
+            ? `/profile/pending?address=${address.toLowerCase()}`
+            : '/profile'
+        }
         onClick={() => toggleIsSettingsOpen(false)}
       >
         View profile
       </Link>
     </Container>
-  );
-};
-export default WalletAndProfile;
+  )
+}
+export default WalletAndProfile

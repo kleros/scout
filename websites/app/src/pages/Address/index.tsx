@@ -3,9 +3,22 @@ import styled from 'styled-components'
 import { Link, useParams } from 'react-router-dom'
 import { StyledButton } from 'components/Button'
 import Copyable from 'components/Copyable'
-import { EntryRow, EntryStatus, getEntryTone, StatusDot } from 'components/Entry'
+import {
+  EntryRow,
+  EntryStatus,
+  getEntryTone,
+  StatusDot,
+} from 'components/Entry'
 import ErrorState from 'components/ErrorState'
-import { LoadingRows, Page, PageLead, PageTitle, Panel, Placeholder, RowList } from 'components/Page'
+import {
+  LoadingRows,
+  Page,
+  PageLead,
+  PageTitle,
+  Panel,
+  Placeholder,
+  RowList,
+} from 'components/Page'
 import { SubmissionSelectionModal } from 'components/SubmissionSelectionModal'
 import { useAddressEntries } from 'hooks/queries/useAddressEntries'
 import { useDocumentTitle } from 'hooks/useDocumentTitle'
@@ -13,7 +26,12 @@ import NotFound from 'pages/NotFound'
 import { getChainIcon } from 'utils/chainIcons'
 import { getAddressExplorerUrl, getChainName } from 'utils/chains'
 import { getEntryChain, getEntryName, shortAddress } from 'utils/entry'
-import { buildItemPath, getItemDisplayStatus, GraphItem, revRegistryMap } from 'utils/items'
+import {
+  buildItemPath,
+  getItemDisplayStatus,
+  GraphItem,
+  revRegistryMap,
+} from 'utils/items'
 
 const EVM = /^0x[0-9a-fA-F]{40}$/
 const SOLANA = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
@@ -123,23 +141,32 @@ const Past = styled.div`
 `
 
 const ORDER = ['single-tags', 'tokens', 'cdn']
-const rank = (item: GraphItem) => ORDER.indexOf(revRegistryMap[item.registryAddress])
+const rank = (item: GraphItem) =>
+  ORDER.indexOf(revRegistryMap[item.registryAddress])
 
 /** "Uniswap V2: Router 2", as explorers write a tag; a token by its name. */
 const fullName = (item: GraphItem) => {
   const { title, detail } = getEntryName(item)
-  return revRegistryMap[item.registryAddress] === 'single-tags' && detail ? `${detail}: ${title}` : title
+  return revRegistryMap[item.registryAddress] === 'single-tags' && detail
+    ? `${detail}: ${title}`
+    : title
 }
 
 /** The name people know it by: a listed tag first, then a listed token; never a domain or an open request. */
 const findName = (items: GraphItem[]) => {
   const listed = items
-    .filter((item) => item.status === 'Registered' && revRegistryMap[item.registryAddress] !== 'cdn')
+    .filter(
+      (item) =>
+        item.status === 'Registered' &&
+        revRegistryMap[item.registryAddress] !== 'cdn',
+    )
     .sort((a, b) => rank(a) - rank(b))
   const names = [...new Set(listed.map(fullName))]
   // The same address can be a different contract on another network: only a name they share is the address's.
   const perNetwork = new Set(listed.map((item) => getEntryChain(item)?.id))
-  return names.length > 0 && (perNetwork.size === 1 || names.length === 1) ? names[0] : undefined
+  return names.length > 0 && (perNetwork.size === 1 || names.length === 1)
+    ? names[0]
+    : undefined
 }
 
 const groupByNetwork = (items: GraphItem[]) => {
@@ -148,7 +175,10 @@ const groupByNetwork = (items: GraphItem[]) => {
     const id = getEntryChain(item)?.id ?? ''
     groups.set(id, [...(groups.get(id) ?? []), item])
   }
-  return [...groups].map(([id, entries]) => ({ id, entries: entries.sort((a, b) => rank(a) - rank(b)) }))
+  return [...groups].map(([id, entries]) => ({
+    id,
+    entries: entries.sort((a, b) => rank(a) - rank(b)),
+  }))
 }
 
 const SITES_SHOWN = 24
@@ -156,29 +186,45 @@ const SITES_SHOWN = 24
 const Websites: React.FC<{ entries: GraphItem[] }> = ({ entries }) => {
   const [showAll, setShowAll] = useState(false)
   if (entries.length === 0) return null
-  const sorted = [...entries].sort((a, b) => Number(b.status === 'Registered') - Number(a.status === 'Registered'))
+  const sorted = [...entries].sort(
+    (a, b) =>
+      Number(b.status === 'Registered') - Number(a.status === 'Registered'),
+  )
   const shown = showAll ? sorted : sorted.slice(0, SITES_SHOWN)
   return (
     <>
       <SitesTitle>
-        {entries.length === 1 ? 'A website uses it' : `${entries.length} websites use it`}
+        {entries.length === 1
+          ? 'A website uses it'
+          : `${entries.length} websites use it`}
       </SitesTitle>
       <Sites>
         {shown.map((item) => {
           const { title } = getEntryName(item)
           return (
             <li key={item.id}>
-              <Link to={buildItemPath(item.id)} state={{ fromApp: true }} title={title}>
+              <Link
+                to={buildItemPath(item.id)}
+                state={{ fromApp: true }}
+                title={title}
+              >
                 <StatusDot $tone={getEntryTone(item)} aria-hidden="true" />
                 <span>{title}</span>
-                {item.status === 'Registered' && !item.disputed ? null : <small>{getItemDisplayStatus(item)}</small>}
+                {item.status === 'Registered' && !item.disputed ? null : (
+                  <small>{getItemDisplayStatus(item)}</small>
+                )}
               </Link>
             </li>
           )
         })}
       </Sites>
       {sorted.length > shown.length ? (
-        <ShowAll type="button" variant="secondary" size="small" onClick={() => setShowAll(true)}>
+        <ShowAll
+          type="button"
+          variant="secondary"
+          size="small"
+          onClick={() => setShowAll(true)}
+        >
           Show all {sorted.length}
         </ShowAll>
       ) : null}
@@ -186,12 +232,16 @@ const Websites: React.FC<{ entries: GraphItem[] }> = ({ entries }) => {
   )
 }
 
-const EntryPanel: React.FC<{ items: GraphItem[]; address: string }> = ({ items, address }) => (
+const EntryPanel: React.FC<{ items: GraphItem[]; address: string }> = ({
+  items,
+  address,
+}) => (
   <Groups>
     {groupByNetwork(items).map(({ id, entries }) => {
       const Icon = getChainIcon(id)
       const name = getChainName(id)
-      const isSite = (item: GraphItem) => revRegistryMap[item.registryAddress] === 'cdn'
+      const isSite = (item: GraphItem) =>
+        revRegistryMap[item.registryAddress] === 'cdn'
       const named = entries.filter((item) => !isSite(item))
       return (
         <Panel key={id} aria-label={`On ${name ?? `chain ${id}`}`}>
@@ -199,7 +249,11 @@ const EntryPanel: React.FC<{ items: GraphItem[]; address: string }> = ({ items, 
             {Icon ? <Icon aria-hidden="true" focusable="false" /> : null}
             <h2>{name ?? `Chain ${id}`}</h2>
             {name ? (
-              <a href={getAddressExplorerUrl(id, address)} target="_blank" rel="noopener noreferrer">
+              <a
+                href={getAddressExplorerUrl(id, address)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 View on explorer
               </a>
             ) : null}
@@ -210,7 +264,11 @@ const EntryPanel: React.FC<{ items: GraphItem[]; address: string }> = ({ items, 
                 <li key={item.id}>
                   <EntryRow
                     item={item}
-                    facts={revRegistryMap[item.registryAddress] === 'tokens' ? 'Token' : 'Address tag'}
+                    facts={
+                      revRegistryMap[item.registryAddress] === 'tokens'
+                        ? 'Token'
+                        : 'Address tag'
+                    }
                   >
                     <EntryStatus item={item} />
                   </EntryRow>
@@ -229,11 +287,19 @@ const EntryPanel: React.FC<{ items: GraphItem[]; address: string }> = ({ items, 
 const AddressPage: React.FC = () => {
   const { address = '' } = useParams<{ address: string }>()
   const isValid = EVM.test(address) || SOLANA.test(address)
-  const { data, isError, isFetching, refetch } = useAddressEntries(isValid ? address : undefined)
+  const { data, isError, isFetching, refetch } = useAddressEntries(
+    isValid ? address : undefined,
+  )
   const [isChoosing, setIsChoosing] = useState(false)
   const [showPast, setShowPast] = useState(false)
-  const current = useMemo(() => data?.filter((item) => item.status !== 'Absent') ?? [], [data])
-  const past = useMemo(() => data?.filter((item) => item.status === 'Absent') ?? [], [data])
+  const current = useMemo(
+    () => data?.filter((item) => item.status !== 'Absent') ?? [],
+    [data],
+  )
+  const past = useMemo(
+    () => data?.filter((item) => item.status === 'Absent') ?? [],
+    [data],
+  )
   const name = useMemo(() => findName(current), [current])
   useDocumentTitle(name ?? shortAddress(address))
 
@@ -242,7 +308,13 @@ const AddressPage: React.FC = () => {
     <Page>
       <Header>
         <PageTitle>
-          {data ? (name ?? `Address ${shortAddress(address)}`) : isError ? shortAddress(address) : <Placeholder $width="280px" $height={34} />}
+          {data ? (
+            (name ?? `Address ${shortAddress(address)}`)
+          ) : isError ? (
+            shortAddress(address)
+          ) : (
+            <Placeholder $width="280px" $height={34} />
+          )}
         </PageTitle>
         <Whole>
           <Copyable copyableContent={address} info="Copy address">
@@ -269,10 +341,15 @@ const AddressPage: React.FC = () => {
         <>
           <h2>Scout has no entry for this address</h2>
           <PageLead>
-            That says nothing about whether it is safe: most contracts have no entry yet. Check it on an explorer, and if you
-            know what it is, you can add it.
+            That says nothing about whether it is safe: most contracts have no
+            entry yet. Check it on an explorer, and if you know what it is, you
+            can add it.
           </PageLead>
-          <StyledButton type="button" style={{ marginTop: 20 }} onClick={() => setIsChoosing(true)}>
+          <StyledButton
+            type="button"
+            style={{ marginTop: 20 }}
+            onClick={() => setIsChoosing(true)}
+          >
             Submit an entry
           </StyledButton>
         </>
@@ -288,7 +365,8 @@ const AddressPage: React.FC = () => {
             aria-expanded={showPast}
             onClick={() => setShowPast(!showPast)}
           >
-            {showPast ? 'Hide' : 'Show'} {past.length} rejected or removed {past.length === 1 ? 'entry' : 'entries'}
+            {showPast ? 'Hide' : 'Show'} {past.length} rejected or removed{' '}
+            {past.length === 1 ? 'entry' : 'entries'}
           </StyledButton>
           {showPast ? (
             <div style={{ marginTop: 20 }}>
@@ -297,7 +375,10 @@ const AddressPage: React.FC = () => {
           ) : null}
         </Past>
       ) : null}
-      <SubmissionSelectionModal isOpen={isChoosing} onClose={() => setIsChoosing(false)} />
+      <SubmissionSelectionModal
+        isOpen={isChoosing}
+        onClose={() => setIsChoosing(false)}
+      />
     </Page>
   )
 }

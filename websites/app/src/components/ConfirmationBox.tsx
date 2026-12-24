@@ -341,19 +341,22 @@ const RemoveFileButton = styled.button`
 /** The base deposits the dialog needs (the item page reads them with the registry parameters). */
 type DepositAmounts = Pick<
   DepositParams,
-  'submissionBaseDeposit' | 'removalBaseDeposit' | 'submissionChallengeBaseDeposit' | 'removalChallengeBaseDeposit'
+  | 'submissionBaseDeposit'
+  | 'removalBaseDeposit'
+  | 'submissionChallengeBaseDeposit'
+  | 'removalChallengeBaseDeposit'
 >
 
 interface IConfirmationBox {
-  evidenceConfirmationType: string;
-  isConfirmationOpen: boolean;
-  setIsConfirmationOpen: (isOpen: boolean) => void;
-  detailsData: GraphItemDetails;
-  deposits: DepositAmounts | undefined;
-  arbitrationCostData: bigint | undefined;
-  registryName?: string;
+  evidenceConfirmationType: string
+  isConfirmationOpen: boolean
+  setIsConfirmationOpen: (isOpen: boolean) => void
+  detailsData: GraphItemDetails
+  deposits: DepositAmounts | undefined
+  arbitrationCostData: bigint | undefined
+  registryName?: string
   /** The registry's challenge period in seconds, to say when an unchallenged removal goes through. */
-  challengePeriodDuration?: number | null;
+  challengePeriodDuration?: number | null
 }
 
 const ConfirmationBox: React.FC<IConfirmationBox> = ({
@@ -374,9 +377,15 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
     attachedFileName: null as string | null,
   })
 
-  const [evidenceText, setEvidenceText] = useState<string>(formData.evidenceText)
-  const [attachedFileBase64, setAttachedFileBase64] = useState<string | null>(formData.attachedFileBase64)
-  const [attachedFileName, setAttachedFileName] = useState<string | null>(formData.attachedFileName)
+  const [evidenceText, setEvidenceText] = useState<string>(
+    formData.evidenceText,
+  )
+  const [attachedFileBase64, setAttachedFileBase64] = useState<string | null>(
+    formData.attachedFileBase64,
+  )
+  const [attachedFileName, setAttachedFileName] = useState<string | null>(
+    formData.attachedFileName,
+  )
   const [isLocalLoading, setIsLocalLoading] = useState(false)
   const [acknowledged, setAcknowledged] = useState(false)
 
@@ -407,7 +416,9 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
 
   const warningText = (() => {
     if (evidenceConfirmationType === 'Registered') {
-      return buildRemovalWarning(challengePeriodDuration ? formatPeriod(challengePeriodDuration) : null)
+      return buildRemovalWarning(
+        challengePeriodDuration ? formatPeriod(challengePeriodDuration) : null,
+      )
     }
     const opposingParty =
       evidenceConfirmationType === 'ClearingRequested' ? 'remover' : 'submitter'
@@ -415,9 +426,16 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
     return buildChallengeWarning(bountyDisplay ?? bountyFallback, opposingParty)
   })()
 
-  const { challengeRequest, removeItem, isLoading: isContractLoading } = useCurateInteractions()
+  const {
+    challengeRequest,
+    removeItem,
+    isLoading: isContractLoading,
+  } = useCurateInteractions()
   const { uploadFile, roleRestrictions } = useAtlasProvider()
-  const evidenceRestriction = getRoleRestriction(Roles.Evidence, roleRestrictions)
+  const evidenceRestriction = getRoleRestriction(
+    Roles.Evidence,
+    roleRestrictions,
+  )
   const navigate = useNavigate()
 
   // Combined loading state for both IPFS upload and contract interaction
@@ -454,22 +472,26 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
   }
 
   // Convert base64 back to File object when needed
-  const attachedFile = attachedFileBase64 && attachedFileName ? (() => {
-    try {
-      const arr = attachedFileBase64.split(',')
-      const mime = arr[0].match(/:(.*?);/)?.[1] || 'application/octet-stream'
-      const bstr = atob(arr[1])
-      let n = bstr.length
-      const u8arr = new Uint8Array(n)
-      while (n--) {
-        u8arr[n] = bstr.charCodeAt(n)
-      }
-      return new File([u8arr], attachedFileName, { type: mime })
-    } catch (error) {
-      console.error('Error converting base64 to file:', error)
-      return null
-    }
-  })() : null
+  const attachedFile =
+    attachedFileBase64 && attachedFileName
+      ? (() => {
+          try {
+            const arr = attachedFileBase64.split(',')
+            const mime =
+              arr[0].match(/:(.*?);/)?.[1] || 'application/octet-stream'
+            const bstr = atob(arr[1])
+            let n = bstr.length
+            const u8arr = new Uint8Array(n)
+            while (n--) {
+              u8arr[n] = bstr.charCodeAt(n)
+            }
+            return new File([u8arr], attachedFileName, { type: mime })
+          } catch (error) {
+            console.error('Error converting base64 to file:', error)
+            return null
+          }
+        })()
+      : null
 
   const handleClose = () => {
     if (!isLoading) {
@@ -480,7 +502,9 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
 
   // A real dialog: focus moves to the description, Tab stays inside, Escape closes (not while
   // sending), and focus returns to the button that opened it.
-  const { dialogProps } = useDialog(isConfirmationOpen, handleClose, { initialFocus: descriptionRef })
+  const { dialogProps } = useDialog(isConfirmationOpen, handleClose, {
+    initialFocus: descriptionRef,
+  })
 
   const handleOverlayClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.target === e.currentTarget) {
@@ -517,7 +541,10 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
     }
   }, [deposits, arbitrationCostData, evidenceConfirmationType])
 
-  const baseName = evidenceConfirmationType === 'Registered' ? 'Removal deposit' : 'Challenge deposit'
+  const baseName =
+    evidenceConfirmationType === 'Registered'
+      ? 'Removal deposit'
+      : 'Challenge deposit'
 
   const { balance: nativeBalance } = useNativeBalance()
   const insufficientBalance =
@@ -546,8 +573,14 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
     const registryAddress = detailsData.registryAddress as Address
     const itemId = detailsData.itemID
     // Refuse before uploading anything: the deposit must be known.
-    if (!deposits || baseDeposit === undefined || arbitrationCostData === undefined) {
-      errorToast('The deposit has not loaded yet. Close this dialog and try again in a moment.')
+    if (
+      !deposits ||
+      baseDeposit === undefined ||
+      arbitrationCostData === undefined
+    ) {
+      errorToast(
+        'The deposit has not loaded yet. Close this dialog and try again in a moment.',
+      )
       return
     }
     const arbitrationCost = arbitrationCostData as bigint
@@ -556,7 +589,9 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
     setIsLocalLoading(true)
     // One toast follows the uploads and then the transaction.
     const toastId = progressToast.start(
-      attachedFile ? 'Uploading your file to IPFS...' : 'Uploading your evidence to IPFS...',
+      attachedFile
+        ? 'Uploading your file to IPFS...'
+        : 'Uploading your evidence to IPFS...',
     )
 
     try {
@@ -566,7 +601,8 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
 
       if (attachedFile) {
         const uploadedPath = await uploadFile(attachedFile, Roles.Evidence)
-        if (!uploadedPath) throw new Error('Failed to upload attachment to IPFS.')
+        if (!uploadedPath)
+          throw new Error('Failed to upload attachment to IPFS.')
         await assertIpfsFileAvailable(uploadedPath, 'attachment')
         fileURI = uploadedPath
         const extension = attachedFile.name.split('.').pop()
@@ -599,7 +635,10 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
       )
       const ipfsPath = await uploadFile(evidenceFile, JSON_UPLOAD_ROLE)
       if (!ipfsPath) throw new Error('Failed to upload evidence to IPFS.')
-      progressToast.step(toastId, 'Checking that your evidence can be read back from IPFS...')
+      progressToast.step(
+        toastId,
+        'Checking that your evidence can be read back from IPFS...',
+      )
       await assertIpfsFileAvailable(ipfsPath, 'evidence')
 
       let result: WrapWithToastReturnType | undefined
@@ -611,7 +650,7 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
             ipfsPath,
             BigInt(deposits.submissionChallengeBaseDeposit),
             arbitrationCost,
-            { toastId }
+            { toastId },
           )
           break
         case 'Registered':
@@ -622,7 +661,7 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
             // removeItem reads only removalBaseDeposit from it (type-only cast, same object as before).
             deposits as DepositParams,
             arbitrationCost,
-            { toastId }
+            { toastId },
           )
           break
         case 'ClearingRequested':
@@ -632,7 +671,7 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
             ipfsPath,
             BigInt(deposits.removalChallengeBaseDeposit),
             arbitrationCost,
-            { toastId }
+            { toastId },
           )
           break
         default:
@@ -656,7 +695,11 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
       console.error('Error performing action:', error)
       // Declining a request in the wallet is a choice: close the toast quietly.
       if (isUserRejection(error)) progressToast.dismiss(toastId)
-      else progressToast.fail(toastId, parseWagmiError(error) || 'Failed to perform action')
+      else
+        progressToast.fail(
+          toastId,
+          parseWagmiError(error) || 'Failed to perform action',
+        )
     } finally {
       setIsLocalLoading(false)
     }
@@ -671,7 +714,12 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
               <ConfirmationTitle id={titleId}>{labels.title}</ConfirmationTitle>
               <p>{getEntryName(detailsData).title}</p>
             </div>
-            <CloseButton type="button" aria-label="Close" onClick={handleClose} disabled={isLoading}>
+            <CloseButton
+              type="button"
+              aria-label="Close"
+              onClick={handleClose}
+              disabled={isLoading}
+            >
               <CloseIcon aria-hidden="true" />
             </CloseButton>
           </TitleRow>
@@ -726,7 +774,9 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
             checked={acknowledged}
             onCheckedChange={setAcknowledged}
           />
-          {depositValue !== undefined && baseDeposit !== undefined && arbitrationCostData !== undefined ? (
+          {depositValue !== undefined &&
+          baseDeposit !== undefined &&
+          arbitrationCostData !== undefined ? (
             <Deposit>
               {BigInt(baseDeposit) > 0n ? (
                 <div>
@@ -747,13 +797,16 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
           <Send>
             {insufficientBalance && (
               <InsufficientBalanceText>
-                You have {formatValue(nativeBalance!)} xDAI and need {formatValue(depositValue!)} xDAI.
+                You have {formatValue(nativeBalance!)} xDAI and need{' '}
+                {formatValue(depositValue!)} xDAI.
               </InsufficientBalanceText>
             )}
             {feeMayNotBeCovered && (
               <InsufficientBalanceText role="status">
-                Your {formatValue(nativeBalance!)} xDAI covers the deposit but may not cover the network fee. Add a
-                little xDAI (0.01 is plenty) before you {ACTION_VERBS[evidenceConfirmationType] ?? 'continue'}.
+                Your {formatValue(nativeBalance!)} xDAI covers the deposit but
+                may not cover the network fee. Add a little xDAI (0.01 is
+                plenty) before you{' '}
+                {ACTION_VERBS[evidenceConfirmationType] ?? 'continue'}.
               </InsufficientBalanceText>
             )}
             <EnsureChain>
@@ -769,7 +822,9 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
                 </TransactionButton>
               </EnsureAuth>
             </EnsureChain>
-            {missingStep && !isLoading && <MissingStep id={missingStepId}>{missingStep}</MissingStep>}
+            {missingStep && !isLoading && (
+              <MissingStep id={missingStepId}>{missingStep}</MissingStep>
+            )}
           </Send>
         </InnerContainer>
       </Container>

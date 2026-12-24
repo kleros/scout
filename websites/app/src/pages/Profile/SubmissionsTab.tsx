@@ -15,7 +15,8 @@ import {
 } from 'utils/profileFilters'
 import { fetchItemPropsFromIpfs, patchQueryWithIpfs } from 'utils/items'
 import { KLEROS_CDN_BASE } from 'consts/index'
-import { ListSkeleton, ListError, ListEmpty, CappedNote, ListReport } from './ListStates'
+import { ProfileList, LoadingProfileRows } from './ProfileRow'
+import { ListError, ListEmpty, CappedNote, ListReport } from './ListStates'
 
 // Every item the address made a request on, in the tab's statuses, newest first (the id breaks
 // ties, so the 1,000-row pages of a long list neither repeat nor skip an item). The list is read
@@ -114,12 +115,18 @@ const SubmissionsTab: React.FC<Props> = ({
   const queryClient = useQueryClient()
   const scrollTop = useScrollTop()
 
-  const queryKey = useMemo(() => [tab.queryKey, address], [tab.queryKey, address])
+  const queryKey = useMemo(
+    () => [tab.queryKey, address],
+    [tab.queryKey, address],
+  )
   const query = useQuery({
     queryKey,
     enabled: !!address,
     queryFn: async () => {
-      const { rows, capped } = await fetchAllRows(QUERY, { userAddress: address, status: tab.statuses })
+      const { rows, capped } = await fetchAllRows(QUERY, {
+        userAddress: address,
+        status: tab.statuses,
+      })
       const items = uniqueById(rows)
       // Items whose metadata the indexer missed are completed from IPFS in the background.
       patchQueryWithIpfs(queryClient, queryKey, items, async () => ({
@@ -132,7 +139,9 @@ const SubmissionsTab: React.FC<Props> = ({
 
   const listFilters: ProfileListFilters = useMemo(
     () => ({
-      statuses: filters.status.filter((status) => (tab.statuses as readonly string[]).includes(status)),
+      statuses: filters.status.filter((status) =>
+        (tab.statuses as readonly string[]).includes(status),
+      ),
       disputed: filters.disputed,
       hasEverBeenDisputed: filters.hasEverBeenDisputed,
       chainFilters: filters.chainFilters,
@@ -157,12 +166,21 @@ const SubmissionsTab: React.FC<Props> = ({
   )
 
   const items = query.data?.items
-  const shown = useMemo(() => (items ? applyProfileFilters(items, listFilters) : []), [items, listFilters])
+  const shown = useMemo(
+    () => (items ? applyProfileFilters(items, listFilters) : []),
+    [items, listFilters],
+  )
 
   const total = items?.length
   const failed = !items && query.isError
   useEffect(() => {
-    onReport(total !== undefined ? { shown: shown.length, total } : failed ? 'failed' : null)
+    onReport(
+      total !== undefined
+        ? { shown: shown.length, total }
+        : failed
+          ? 'failed'
+          : null,
+    )
   }, [shown.length, total, failed, onReport])
   useEffect(() => () => onReport(null), [onReport])
 
@@ -179,12 +197,14 @@ const SubmissionsTab: React.FC<Props> = ({
         />
       )
     }
-    return <ListSkeleton />
+    return <LoadingProfileRows />
   }
 
   if (shown.length === 0) {
     const filtersExcludeAll =
-      items.length > 0 && applyProfileFilters(items, { ...listFilters, searchTerm: '' }).length === 0
+      items.length > 0 &&
+      applyProfileFilters(items, { ...listFilters, searchTerm: '' }).length ===
+        0
     return (
       <ListEmpty
         noun={tab.noun}
@@ -204,10 +224,14 @@ const SubmissionsTab: React.FC<Props> = ({
 
   return (
     <>
-      {query.data?.capped ? <CappedNote count={items.length} noun={tab.noun} /> : null}
-      {current.items.map((item) => (
-        <ItemCard key={item.id} item={item} fromProfile={kind} />
-      ))}
+      {query.data?.capped ? (
+        <CappedNote count={items.length} noun={tab.noun} />
+      ) : null}
+      <ProfileList>
+        {current.items.map((item) => (
+          <ItemCard key={item.id} item={item} fromProfile={kind} />
+        ))}
+      </ProfileList>
       {current.totalPages > 1 && (
         <StyledPagination
           currentPage={current.page}

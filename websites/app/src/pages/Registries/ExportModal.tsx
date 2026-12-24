@@ -6,18 +6,21 @@ import { useLockOverlayScroll } from 'hooks/useLockOverlayScroll'
 import { useDialog } from 'hooks/useDialog'
 import { json2csv } from 'json-2-csv'
 import { GraphItem, revRegistryMap } from 'utils/items'
-import { chains } from 'utils/chains'
+import { chains, getChainName } from 'utils/chains'
 import { ModalButton } from 'components/ModalButtons'
 import Checkbox from 'components/Checkbox'
 import DateRangeCalendar from 'components/DateRangeCalendar'
 import ErrorState from 'components/ErrorState'
 import ExportIcon from 'svgs/icons/export.svg'
-import FiltersIcon from 'svgs/icons/filters.svg'
-import CalendarIcon from 'svgs/icons/calendar.svg'
 import { getChainIcon } from 'utils/chainIcons'
-import { DateRangeOption, DATE_RANGE_PRESETS, getPresetDates } from 'context/FilterContext'
+import {
+  DateRangeOption,
+  DATE_RANGE_PRESETS,
+  getPresetDates,
+} from 'context/FilterContext'
 import {
   ModalOverlay,
+  ModalWrapper,
   ModalContainer,
   ModalHeader,
   ModalTitle,
@@ -38,20 +41,6 @@ import {
   DateRangeOptions,
   DateRangeChip,
 } from 'components/ModalComponents'
-
-const ModalWrapper = styled.div`
-  position: relative;
-  width: 90vw;
-  max-width: 900px;
-  max-height: 90vh;
-  border-radius: 20px;
-
-  ${landscapeStyle(
-    () => css`
-      width: 70%;
-    `,
-  )}
-`
 
 const ModalSubtitle = styled.div`
   font-size: 14px;
@@ -74,7 +63,7 @@ const StatusAndDateRow = styled.div`
     () => css`
       flex-direction: row;
       flex-wrap: wrap;
-    `
+    `,
   )}
 `
 
@@ -122,14 +111,17 @@ const STATUS_OPTIONS = [
   { value: 'Registered', label: 'Registered' },
   { value: 'RegistrationRequested', label: 'Submitted' },
   { value: 'ClearingRequested', label: 'Removal requested' },
-  { value: 'Absent', label: 'Removed / Rejected' },
+  { value: 'Absent', label: 'Removed or rejected' },
 ]
 
 type ExportPhase = 'idle' | 'fetching' | 'preparing' | 'empty' | 'error'
 
 const NETWORK_OPTIONS = chains
   .filter((chain) => !chain.deprecated)
-  .map((chain) => ({ value: chain.id, label: chain.name }))
+  .map((chain) => ({
+    value: chain.id,
+    label: getChainName(chain.id) ?? chain.name,
+  }))
 
 interface ExportModalProps {
   registryAddress: string
@@ -141,7 +133,10 @@ const ExportModal: React.FC<ExportModalProps> = ({
   onClose,
 }) => {
   useLockOverlayScroll(true)
-  const { ref: dialogRef, dialogProps } = useDialog<HTMLDivElement>(true, onClose)
+  const { ref: dialogRef, dialogProps } = useDialog<HTMLDivElement>(
+    true,
+    onClose,
+  )
   const titleId = useId()
   const subtitleId = useId()
   const [phase, setPhase] = useState<ExportPhase>('idle')
@@ -173,10 +168,13 @@ const ExportModal: React.FC<ExportModalProps> = ({
     }
   }, [])
 
-  const handleCustomDateChange = useCallback((from: string | null, to: string | null) => {
-    setFromDate(from)
-    setToDate(to)
-  }, [])
+  const handleCustomDateChange = useCallback(
+    (from: string | null, to: string | null) => {
+      setFromDate(from)
+      setToDate(to)
+    },
+    [],
+  )
 
   const exportFilters: ExportFilters = {
     registryId: registryAddress,
@@ -259,7 +257,11 @@ const ExportModal: React.FC<ExportModalProps> = ({
     const normalized = label.trim()
 
     // Normalize address field variations across registries
-    if (normalized === 'Address' || normalized === 'Contract Address' || normalized === 'Contract address') {
+    if (
+      normalized === 'Address' ||
+      normalized === 'Contract Address' ||
+      normalized === 'Contract address'
+    ) {
       return 'Address'
     }
 
@@ -269,7 +271,9 @@ const ExportModal: React.FC<ExportModalProps> = ({
   /**
    * Parse a CAIP-10 address (e.g., "eip155:1:0x1234...") into chain and address parts.
    */
-  const parseCAIP10Address = (caip10: string): { chain: string; address: string } => {
+  const parseCAIP10Address = (
+    caip10: string,
+  ): { chain: string; address: string } => {
     if (!caip10) return { chain: '', address: '' }
 
     const parts = caip10.split(':')
@@ -280,16 +284,17 @@ const ExportModal: React.FC<ExportModalProps> = ({
       const address = parts.slice(2).join(':') // In case address contains colons
 
       // Find the chain name from chains config
-      const chainInfo = chains.find(c =>
-        `${c.namespace}:${c.id}` === `${namespace}:${chainId}` ||
-        c.id === chainId
+      const chainInfo = chains.find(
+        (c) =>
+          `${c.namespace}:${c.id}` === `${namespace}:${chainId}` ||
+          c.id === chainId,
       )
       const chainName = chainInfo?.name || `${namespace}:${chainId}`
 
       return { chain: chainName, address }
     } else if (parts.length === 2) {
       // Format: namespace:address (e.g., "solana:0x1234...")
-      const chainInfo = chains.find(c => c.namespace === parts[0])
+      const chainInfo = chains.find((c) => c.namespace === parts[0])
       return { chain: chainInfo?.name || parts[0], address: parts[1] }
     }
 
@@ -307,11 +312,18 @@ const ExportModal: React.FC<ExportModalProps> = ({
       let eventTime = item.latestRequestSubmissionTime
       if (item.status === 'Registered') {
         const registrationRequest = (item.requests || []).find(
-          req => req.requestType?.toLowerCase() === 'registrationrequested' && req.resolved && req.resolutionTime
+          (req) =>
+            req.requestType?.toLowerCase() === 'registrationrequested' &&
+            req.resolved &&
+            req.resolutionTime,
         )
-        eventTime = registrationRequest?.resolutionTime || latestRequest?.resolutionTime || item.latestRequestSubmissionTime
+        eventTime =
+          registrationRequest?.resolutionTime ||
+          latestRequest?.resolutionTime ||
+          item.latestRequestSubmissionTime
       } else if (item.status === 'Absent') {
-        eventTime = latestRequest?.resolutionTime || item.latestRequestSubmissionTime
+        eventTime =
+          latestRequest?.resolutionTime || item.latestRequestSubmissionTime
       }
 
       // Helper to filter out zero addresses
@@ -339,7 +351,10 @@ const ExportModal: React.FC<ExportModalProps> = ({
           const normalizedLabel = normalizeFieldLabel(prop.label)
           // Use the first non-empty value for each normalized label
           // This handles cases where old items might have empty values
-          if (!propsByLabel.has(normalizedLabel) || !propsByLabel.get(normalizedLabel)) {
+          if (
+            !propsByLabel.has(normalizedLabel) ||
+            !propsByLabel.get(normalizedLabel)
+          ) {
             propsByLabel.set(normalizedLabel, prop.value || '')
           }
         })
@@ -359,7 +374,8 @@ const ExportModal: React.FC<ExportModalProps> = ({
 
       // Add remaining columns at the end
       row['disputed'] = item.disputed
-      row['registry'] = revRegistryMap[item.registryAddress] || item.registryAddress
+      row['registry'] =
+        revRegistryMap[item.registryAddress] || item.registryAddress
       row['submitter'] = submitter
       // Get challenger if item was disputed
       row['challenger'] = filterZeroAddress(latestRequest?.challenger)
@@ -411,8 +427,10 @@ const ExportModal: React.FC<ExportModalProps> = ({
         return
       }
       setPhase('preparing')
-      // Let "Preparing CSV..." paint before the synchronous CSV work.
-      await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)))
+      // Let the message paint before the synchronous CSV work.
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => setTimeout(resolve, 0)),
+      )
       if (!mountedRef.current) return
       downloadCsv(result.data)
       onClose()
@@ -426,11 +444,11 @@ const ExportModal: React.FC<ExportModalProps> = ({
 
   const statusMessage =
     phase === 'fetching'
-      ? 'Fetching items...'
+      ? 'Reading the list…'
       : phase === 'preparing'
-        ? 'Preparing CSV...'
+        ? 'Writing the file…'
         : phase === 'empty'
-          ? 'No items match these filters. Change the status, date range or networks and try again.'
+          ? 'No entry matches. Change the status, date range or networks and try again.'
           : ''
 
   return (
@@ -444,9 +462,10 @@ const ExportModal: React.FC<ExportModalProps> = ({
         >
           <ModalHeader>
             <HeaderContent>
-              <ModalTitle id={titleId}>Export Registry Data</ModalTitle>
+              <ModalTitle id={titleId}>Export as a spreadsheet</ModalTitle>
               <ModalSubtitle id={subtitleId}>
-                Export filtered items as CSV with custom options.
+                A CSV file with every entry that matches, to open in Excel,
+                Numbers or Google Sheets.
               </ModalSubtitle>
             </HeaderContent>
             <CloseButton onClick={onClose}>×</CloseButton>
@@ -457,11 +476,11 @@ const ExportModal: React.FC<ExportModalProps> = ({
               <StatusAndDateRow>
                 <FilterGroup style={{ flex: 1 }}>
                   <GroupHeader>
-                    <FilterGroupTitle>
-                      <FiltersIcon />
-                      Status (select at least one)
-                    </FilterGroupTitle>
-                    <ActionButton onClick={handleStatusAll} aria-label="Select all statuses">
+                    <FilterGroupTitle>Status</FilterGroupTitle>
+                    <ActionButton
+                      onClick={handleStatusAll}
+                      aria-label="Select all statuses"
+                    >
                       All
                     </ActionButton>
                   </GroupHeader>
@@ -492,10 +511,7 @@ const ExportModal: React.FC<ExportModalProps> = ({
 
                 <FilterGroup style={{ flex: 1 }}>
                   <GroupHeader>
-                    <FilterGroupTitle>
-                      <CalendarIcon />
-                      Date Range
-                    </FilterGroupTitle>
+                    <FilterGroupTitle>Date submitted</FilterGroupTitle>
                     {dateRange !== 'all' && (
                       <ActionButton
                         onClick={() => handlePresetChange('all')}
@@ -532,11 +548,13 @@ const ExportModal: React.FC<ExportModalProps> = ({
             <FilterSection>
               <GroupHeader>
                 <FilterGroupTitle>
-                  <FiltersIcon />
-                  Networks (leave empty for all)
+                  Networks <small>· all, unless you pick some</small>
                 </FilterGroupTitle>
                 {selectedNetworks.length > 0 && (
-                  <ActionButton onClick={handleNetworkClear} aria-label="Clear networks">
+                  <ActionButton
+                    onClick={handleNetworkClear}
+                    aria-label="Clear networks"
+                  >
                     Clear
                   </ActionButton>
                 )}
@@ -572,12 +590,14 @@ const ExportModal: React.FC<ExportModalProps> = ({
           </FiltersFieldset>
 
           {/* Read out by the status region below; hidden here so it is not read twice. */}
-          {phase === 'empty' && <EmptyResult aria-hidden="true">{statusMessage}</EmptyResult>}
+          {phase === 'empty' && (
+            <EmptyResult aria-hidden="true">{statusMessage}</EmptyResult>
+          )}
           {phase === 'error' && (
             <ErrorState
               compact
-              title="The items could not be fetched."
-              message="The data service did not answer. Check your connection, then press Export CSV to try again."
+              title="The list could not be read."
+              message="The data service did not answer. Check your connection, then press Export to try again."
             />
           )}
           {/* Announces progress and an empty result; the error state announces itself. */}
@@ -599,12 +619,12 @@ const ExportModal: React.FC<ExportModalProps> = ({
               onClick={handleExport}
             >
               {phase === 'fetching' ? (
-                'Fetching items...'
+                'Reading the list…'
               ) : phase === 'preparing' ? (
-                'Preparing CSV...'
+                'Writing the file…'
               ) : (
                 <>
-                  Export CSV <ExportIcon />
+                  Export <ExportIcon />
                 </>
               )}
             </ExportButton>

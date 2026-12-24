@@ -1,6 +1,6 @@
-import styled from "styled-components";
+import styled from 'styled-components'
 
-import { headerPanelRight } from "styles/landscapeStyle";
+import { headerPanelRight } from 'styles/landscapeStyle'
 
 /** The box every header panel opens in: under the bar, against its right edge; the full width of a phone. */
 const Panel = styled.div`
@@ -26,6 +26,6 @@ const Panel = styled.div`
     left: var(--page-padding);
     right: var(--page-padding);
   }
-`;
+`
 
-export default Panel;
+export default Panel

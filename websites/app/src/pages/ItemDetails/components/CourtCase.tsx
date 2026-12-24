@@ -84,12 +84,19 @@ const Actions = styled.div`
 `
 
 /** Downloads the open appeal round's deadlines as calendar events, with alarms. */
-const downloadAppealDeadlines = (detailsData: any, round: any, registryAddress: string) =>
+const downloadAppealDeadlines = (
+  detailsData: any,
+  round: any,
+  registryAddress: string,
+) =>
   downloadCalendar(
     `scout-appeal-${detailsData.itemID.slice(0, 10)}.ics`,
     appealDeadlineEvents({
       itemID: detailsData.itemID,
-      name: getItemDisplayName(detailsData, revRegistryMap[registryAddress] ?? ''),
+      name: getItemDisplayName(
+        detailsData,
+        revRegistryMap[registryAddress] ?? '',
+      ),
       url: window.location.href.split('#')[0],
       round,
       removal: detailsData.requests?.[0]?.requestType === 'ClearingRequested',
@@ -116,7 +123,8 @@ interface Props {
   onRetryAppealData: () => void
 }
 
-const sideName = (appeal: AppealInfo, party: PARTY) => partyLabel(appeal, party).toLowerCase()
+const sideName = (appeal: AppealInfo, party: PARTY) =>
+  partyLabel(appeal, party).toLowerCase()
 
 /**
  * The state of the appeal in one sentence, as the contract applies it (LightGeneralizedTCR
@@ -128,36 +136,57 @@ const AppealStatus: React.FC<{
   now: number
   crowdfunding: boolean
 }> = ({ appeal, statusCode, now, crowdfunding }) => {
-  const { hasPaidRequester, hasPaidChallenger, decisive, winner, loser, half, end } = appeal
+  const {
+    hasPaidRequester,
+    hasPaidChallenger,
+    decisive,
+    winner,
+    loser,
+    half,
+    end,
+  } = appeal
   const fundedAlone =
-    hasPaidRequester === hasPaidChallenger ? null : hasPaidRequester ? PARTY.REQUESTER : PARTY.CHALLENGER
-  const otherSide = (party: PARTY) => (party === PARTY.REQUESTER ? PARTY.CHALLENGER : PARTY.REQUESTER)
+    hasPaidRequester === hasPaidChallenger
+      ? null
+      : hasPaidRequester
+        ? PARTY.REQUESTER
+        : PARTY.CHALLENGER
+  const otherSide = (party: PARTY) =>
+    party === PARTY.REQUESTER ? PARTY.CHALLENGER : PARTY.REQUESTER
 
   let content: React.ReactNode = null
   if (crowdfunding) {
     if (!decisive) {
       content = fundedAlone ? (
         <>
-          The {sideName(appeal, fundedAlone)} is fully funded. The {sideName(appeal, otherSide(fundedAlone))} has
-          until <Deadline at={end} variant="until" /> to be fully funded too, or loses.
+          The {sideName(appeal, fundedAlone)} is fully funded. The{' '}
+          {sideName(appeal, otherSide(fundedAlone))} has until{' '}
+          <Deadline at={end} variant="until" /> to be fully funded too, or
+          loses.
         </>
       ) : (
         <>
           Jurors gave no decisive ruling. Either side can be funded until{' '}
-          <Deadline at={end} variant="until" />. If only one side is fully funded, it wins.
+          <Deadline at={end} variant="until" />. If only one side is fully
+          funded, it wins.
         </>
       )
-    } else if (loser === PARTY.REQUESTER ? hasPaidRequester : hasPaidChallenger) {
+    } else if (
+      loser === PARTY.REQUESTER ? hasPaidRequester : hasPaidChallenger
+    ) {
       content = (
         <>
-          The {sideName(appeal, loser)} funded the appeal. The {sideName(appeal, winner)} has until{' '}
-          <Deadline at={end} variant="until" /> to be fully funded too, or loses.
+          The {sideName(appeal, loser)} funded the appeal. The{' '}
+          {sideName(appeal, winner)} has until{' '}
+          <Deadline at={end} variant="until" /> to be fully funded too, or
+          loses.
         </>
       )
     } else {
       content = (
         <>
-          The {sideName(appeal, loser)} has until <Deadline at={half} variant="until" /> to fund an appeal, or the
+          The {sideName(appeal, loser)} has until{' '}
+          <Deadline at={half} variant="until" /> to fund an appeal, or the
           ruling stands.
         </>
       )
@@ -165,17 +194,24 @@ const AppealStatus: React.FC<{
   } else if (statusCode === STATUS_CODE.WAITING_ENFORCEMENT) {
     content = (
       <>
-        The {sideName(appeal, loser)} did not fund an appeal in time, so the ruling stands. It can be enforced once
-        the appeal period ends ({formatTimestamp(end, true)}).
+        The {sideName(appeal, loser)} did not fund an appeal in time, so the
+        ruling stands. It can be enforced once the appeal period ends (
+        {formatTimestamp(end, true)}).
       </>
     )
-  } else if (statusCode === STATUS_CODE.WAITING_ARBITRATOR && appeal.hasRuling && now > end) {
+  } else if (
+    statusCode === STATUS_CODE.WAITING_ARBITRATOR &&
+    appeal.hasRuling &&
+    now > end
+  ) {
     if (fundedAlone) {
       const name = sideName(appeal, fundedAlone)
       content = `Appeal period over. The ${name} funded the appeal alone, so the ${name} wins when the ruling is enforced.`
     } else if (!decisive) {
       content = `Appeal period over with no decisive ruling. When it is enforced, ${
-        appeal.isRemoval ? 'the entry stays on the list' : 'the entry is not added'
+        appeal.isRemoval
+          ? 'the entry stays on the list'
+          : 'the entry is not added'
       } and the deposits are split between the ${sideName(appeal, PARTY.REQUESTER)} and the challenger.`
     } else {
       content = 'Appeal period over. The ruling is final and will be enforced.'
@@ -183,9 +219,7 @@ const AppealStatus: React.FC<{
   }
 
   if (!content) return null
-  return (
-    <p>{content}</p>
-  )
+  return <p>{content}</p>
 }
 
 /** The dispute over an entry: what the jurors said, what can still change it, and where to follow it. */
@@ -217,20 +251,27 @@ const CourtCase: React.FC<Props> = ({
       ) : appeal?.hasRuling ? (
         <>
           <p>
-            The jurors’ ruling so far: <b>{rulingLabel(appeal.ruling, appeal.isRemoval)}</b>.
+            The jurors’ ruling so far:{' '}
+            <b>{rulingLabel(appeal.ruling, appeal.isRemoval)}</b>.
           </p>
           {statusCode === null ? (
             <p>
               <Placeholder $width="60%" />
             </p>
           ) : (
-            <AppealStatus appeal={appeal} statusCode={statusCode} now={now} crowdfunding={shouldShowCrowdfunding} />
+            <AppealStatus
+              appeal={appeal}
+              statusCode={statusCode}
+              now={now}
+              crowdfunding={shouldShowCrowdfunding}
+            />
           )}
         </>
       ) : (
         <p>
-          There is no ruling yet. The jurors read the policy, the entry and the evidence, then vote. Add evidence now if
-          you know something that matters.
+          There is no ruling yet. The jurors read the policy, the entry and the
+          evidence, then vote. Add evidence now if you know something that
+          matters.
         </p>
       )}
       {reason?.description ? (
@@ -245,11 +286,24 @@ const CourtCase: React.FC<Props> = ({
             Read the evidence
           </button>
         ) : null}
-        <a href={`https://klerosboard.com/100/cases/${latest.disputeID}`} target="_blank" rel="noopener noreferrer">
+        <a
+          href={`https://klerosboard.com/100/cases/${latest.disputeID}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           Case {latest.disputeID} on Klerosboard
         </a>
         {!resolved && shouldShowCrowdfunding && appeal && appeal.end > now ? (
-          <button type="button" onClick={() => downloadAppealDeadlines(detailsData, latest.rounds[0], registryAddress)}>
+          <button
+            type="button"
+            onClick={() =>
+              downloadAppealDeadlines(
+                detailsData,
+                latest.rounds[0],
+                registryAddress,
+              )
+            }
+          >
             Add the deadlines to your calendar
           </button>
         ) : null}

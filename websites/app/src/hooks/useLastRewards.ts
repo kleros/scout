@@ -24,13 +24,19 @@ export const useLastRewards = () =>
     queryFn: async (): Promise<LastRewards> => {
       const read = async (url: string) => {
         const response = await fetch(url)
-        if (!response.ok) throw new Error(`The rewards file answered ${response.status}.`)
+        if (!response.ok)
+          throw new Error(`The rewards file answered ${response.status}.`)
         return response.json()
       }
       const files: string[] = await read(CURATE_REWARDS_SNAPSHOTS_URL)
       const snapshot: Snapshot = await read(files[files.length - 1])
       const { period, totals, entryCounts } = snapshot
-      if (!period?.label || !totals?.total || !totals.recipientCount || !entryCounts?.total)
+      if (
+        !period?.label ||
+        !totals?.total ||
+        !totals.recipientCount ||
+        !entryCounts?.total
+      )
         throw new Error('The rewards file is not in the expected shape.')
       return {
         month: period.label,

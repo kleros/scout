@@ -1,4 +1,4 @@
-import { createGlobalStyle } from "styled-components";
+import { createGlobalStyle } from 'styled-components'
 
 export const GlobalStyle = createGlobalStyle`
   :root {
@@ -211,4 +211,4 @@ export const GlobalStyle = createGlobalStyle`
     z-index: 9999 !important;
     border: 1px solid ${({ theme }) => theme.divider} !important;
   }
-`;
+`

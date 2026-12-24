@@ -18,18 +18,27 @@ interface DeadlineProps {
  * A deadline read both ways: the time left (updated every second, floored so it never looks later
  * than it is) and the absolute date, which is also in the hover title.
  */
-const Deadline: React.FC<DeadlineProps> = ({ at, variant = 'in', className }) => {
+const Deadline: React.FC<DeadlineProps> = ({
+  at,
+  variant = 'in',
+  className,
+}) => {
   const left = useTimeLeft(at)
   const absolute = formatTimestamp(at, true)
   const passed = left === 'Ended' || left === null
 
   let text: string
-  if (variant === 'until') text = passed ? `${absolute} (passed)` : `${absolute} (${left} left)`
+  if (variant === 'until')
+    text = passed ? `${absolute} (passed)` : `${absolute} (${left} left)`
   else if (variant === 'left') text = passed ? 'Time is up' : `${left} left`
   else text = passed ? `${absolute} (passed)` : `${left} (${absolute})`
 
   return (
-    <time dateTime={new Date(at * 1000).toISOString()} title={absolute} className={className}>
+    <time
+      dateTime={new Date(at * 1000).toISOString()}
+      title={absolute}
+      className={className}
+    >
       {text}
     </time>
   )
