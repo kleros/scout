@@ -73,13 +73,13 @@ const ItemUnavailable: React.FC<ItemUnavailableProps> = ({
   retrying = false,
 }) => (
   <Container role={kind === 'error' ? 'alert' : undefined}>
-    <h1>{kind === 'error' ? 'The item did not load' : 'Item not found'}</h1>
+    <h1>{kind === 'error' ? 'The entry did not load' : 'Entry not found'}</h1>
     {kind === 'invalid' && (
-      <p>This link does not contain a valid item ID. Check that it was copied in full.</p>
+      <p>This link does not contain a valid entry ID. Check that it was copied in full.</p>
     )}
     {kind === 'not-found' && (
       <p>
-        No item with this ID exists in {registryName}. If it was submitted a moment ago, it may not be indexed yet:
+        {registryName} has no entry with this ID. If it was submitted a moment ago, it may not be indexed yet:
         this page keeps checking and shows it as soon as it is.
       </p>
     )}

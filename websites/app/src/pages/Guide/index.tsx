@@ -19,7 +19,7 @@ const SCOUT_AGENT_PROMPT = `Read ${SCOUT_AGENT_ENTRY_URL} and follow it before i
 const Container = styled.div`
   color: ${({ theme }) => theme.primaryText};
   padding: 32px 16px 64px;
-  font-family: "Manrope", sans-serif;
+  font-family: var(--font-sans);
   background: ${({ theme }) => theme.lightBackground};
   width: 100%;
   max-width: ${MAX_WIDTH_LANDSCAPE};
@@ -27,7 +27,7 @@ const Container = styled.div`
 
   ${landscapeStyle(
     () => css`
-      padding: 48px ${responsiveSize(0, 48)} 60px;
+      padding: 48px var(--page-padding) 60px;
     `
   )}
 `;

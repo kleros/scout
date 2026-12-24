@@ -99,9 +99,9 @@ const ResetButton = styled(ModalButton)`
 `;
 
 const STATUS_LABELS: Record<string, string> = {
-  'Registered': 'Included',
-  'RegistrationRequested': 'Registration Requested',
-  'ClearingRequested': 'Removal Requested',
+  'Registered': 'Registered',
+  'RegistrationRequested': 'Submitted',
+  'ClearingRequested': 'Removal requested',
   'Absent': 'Removed / Rejected',
 };
 

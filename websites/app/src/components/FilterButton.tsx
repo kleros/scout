@@ -1,34 +1,16 @@
 import React from 'react';
 import styled from 'styled-components';
-import { hoverLongTransitionTiming } from 'styles/commonStyles';
+import { StyledButton } from 'components/Button';
 import FiltersIcon from 'svgs/icons/filters.svg';
 
-const Button = styled.button<{ $active: boolean }>`
-  ${hoverLongTransitionTiming}
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: ${({ theme }) => theme.subtleBackground};
-  border-radius: 9999px;
-  border: 1px solid ${({ $active, theme }) => ($active ? theme.secondaryBlue : theme.stroke)};
-  padding: 8px 16px;
-  height: 40px;
-  color: ${({ $active, theme }) => ($active ? theme.primaryText : theme.secondaryText)};
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  gap: 8px;
-  white-space: nowrap;
-  flex-shrink: 0;
-
-  &:hover {
-    background-color: ${({ theme }) => theme.hoverBackground};
-  }
+const Button = styled(StyledButton).attrs({ variant: 'secondary' })<{ $active: boolean }>`
+  border-color: ${({ $active, theme }) => ($active ? theme.accent : theme.borderSubtle)};
+  font-weight: 400;
 
   svg {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
+    flex: none;
+    width: 14px;
+    height: 14px;
   }
 `;
 
@@ -40,10 +22,10 @@ const Count = styled.span`
   height: 20px;
   padding: 0 6px;
   border-radius: 9999px;
-  background: ${({ theme }) => theme.secondaryBlue};
-  color: ${({ theme }) => theme.black};
+  background: ${({ theme }) => theme.accentFill};
+  color: ${({ theme }) => theme.white};
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1;
 `;
 

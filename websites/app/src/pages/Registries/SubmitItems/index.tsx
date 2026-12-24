@@ -1,72 +1,37 @@
 import React from 'react'
 import styled, { css } from 'styled-components'
-import { landscapeStyle } from 'styles/landscapeStyle'
-import { baseButtonStyles, primaryButtonStyles } from 'components/Button'
 import Tooltip from 'components/Tooltip'
 import InfoIcon from 'svgs/icons/info.svg'
 
 // Shared styled primitives used by the four submission forms (AddToken,
 // AddSingleTags, AddTagsQueries, AddCDN) rendered inside SubmitPage.
 
-export const AddContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-`
+/** Two short fields side by side. */
+export const FieldPair = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
 
-export const AddHeader = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-`
-
-export const AddTitle = styled.h1`
-  margin: 0 0 4px 0;
-  font-size: 24px;
-  font-family: "Manrope", sans-serif;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: 0.5px;
-  position: relative;
-  z-index: 1;
-`
-
-export const AddSubtitle = styled.div`
-  font-size: 14px;
-  opacity: 80%;
-  line-height: 1.4;
-  position: relative;
-  z-index: 1;
-`
-
-export const Divider = styled.div`
-  height: 1px;
-  width: 100%;
-  background: ${({ theme }) => theme.stroke};
-  position: relative;
-  z-index: 1;
-`
-
-export const StyledGoogleFormAnchor = styled.a`
-  color: ${({ theme }) => theme.primaryBlue};
-  text-decoration: underline;
-  text-underline-offset: 3px;
-
-  :hover {
-    color: ${({ theme }) => theme.primaryText};
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
   }
 `
 
 export const StyledWholeField = styled.div`
   display: flex;
   flex-direction: column;
+  gap: 8px;
 `
 
 const LabelRow = styled.div`
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-top: 8px;
+  min-height: 24px;
+  margin-top: 14px;
 `
 
 const LabelText = styled.label`
@@ -139,62 +104,28 @@ export const FieldLabel: React.FC<FieldLabelProps> = ({
   </LabelRow>
 )
 
-export const SubmissionButton = styled.a`
-  border-radius: 9999px;
-  border: 1px solid ${({ theme }) => theme.borderSubtle};
-  color: ${({ theme }) => theme.textHighOpacity};
-  font-family: "Manrope", sans-serif;
-  align-self: center;
-  padding: 8px 16px;
-  font-size: 14px;
-  background: ${({ theme }) => theme.subtleBackground};
-  cursor: pointer;
-  transition: all 0.2s ease;
-  position: relative;
-  z-index: 1;
-  text-decoration: none;
-
-  :hover {
-    background: ${({ theme }) => theme.hoverBackground};
-    border-color: ${({ theme }) => theme.stroke};
-    transform: translateY(-1px);
-  }
-`
-
 // No local `outline: none`: the app-wide :focus-visible ring shows which field has focus.
-const textFieldStyles = css`
-  display: flex;
-  background: ${({ theme }) => theme.modalInputBackground};
-  padding: 12px 16px;
-  border: 1px solid ${({ theme }) => theme.stroke};
-  color: ${({ theme }) => theme.primaryText};
-  border-radius: 8px;
+export const textFieldStyles = css`
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  border: 1px solid ${({ theme }) => theme.borderSubtle};
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
   font-size: 16px;
-  font-weight: 400;
-  position: relative;
-  z-index: 1;
-  transition: all 0.2s ease;
+  line-height: 24px;
+  transition: border-color 0.18s var(--ease);
 
   &:hover {
-    background: ${({ theme }) => theme.backgroundFour};
+    border-color: ${({ theme }) => theme.borderHover};
   }
 
-  &:focus {
-    background: ${({ theme }) => theme.backgroundFour};
+  &::placeholder {
+    color: var(--faint);
+    opacity: 1;
   }
-
-  ::placeholder {
-    font-size: 16px;
-    font-weight: 400;
-    color: ${({ theme }) => theme.secondaryText};
-  }
-
-  ${landscapeStyle(
-    () => css`
-      width: 95%;
-      padding-left: 20px;
-    `
-  )}
 `
 
 export const StyledTextInput = styled.input`
@@ -204,9 +135,6 @@ export const StyledTextInput = styled.input`
 /** For long single-line values: wraps the text so all of it stays readable while it is written. */
 export const StyledTextArea = styled.textarea`
   ${textFieldStyles}
-  font-family: inherit;
-  font-size: 16px;
-  line-height: 1.4;
   resize: vertical;
   min-height: 72px;
 `
@@ -229,21 +157,8 @@ export const describeIssue = (errorId: string, hasIssue: boolean) =>
     ? { 'aria-invalid': true as const, 'aria-describedby': errorId }
     : {}
 
-export const SubmitButton = styled.button`
-  ${baseButtonStyles}
-  ${primaryButtonStyles}
-  width: auto;
-  font-size: 14px;
-  padding: 10px 20px;
-
-  & > * {
-    position: relative;
-    z-index: 1;
-  }
-`
-
 export const ErrorMessage = styled.div.attrs({ role: 'alert' })`
   color: ${({ theme }) => theme.error};
-  margin-top: -10px;
-  font-size: 14px;
+  font-size: 13.5px;
+  line-height: 20px;
 `

@@ -74,9 +74,9 @@ const Tooltip = styled(BaseTooltip)`
 
 const REGISTRY_DISPLAY_NAMES: Record<string, string> = {
   tokens: 'Tokens',
-  cdn: 'CDN',
-  'single-tags': 'Single Tags',
-  'tags-queries': 'Tag Queries',
+  cdn: 'Domains',
+  'single-tags': 'Address tags',
+  'tags-queries': 'Tag queries',
 }
 
 const truncateAddress = (addr: string) =>

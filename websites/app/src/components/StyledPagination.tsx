@@ -25,7 +25,7 @@ const PaginationWrapper = styled.nav`
 
 const pageButtonStyles = css<{ selected?: boolean }>`
   ${secondaryButtonStyles}
-  font-family: "Manrope", sans-serif;
+  font-family: var(--font-sans);
   min-width: 40px;
   min-height: 40px;
   border-radius: 8px;

@@ -2,10 +2,9 @@ import React, { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { useLocalStorage } from 'hooks/useLocalStorage'
 import { useSubmissionChecks } from 'hooks/useSubmissionChecks'
 import { useCurateSubmit } from 'hooks/useCurateSubmit'
-import FormHeader from './FormHeader'
+import SubmitForm from './SubmitForm'
 import SubmitFooter from './SubmitFooter'
 import {
-  AddContainer,
   StyledTextArea,
   StyledTextInput,
   FieldLabel,
@@ -111,10 +110,34 @@ const AddTagsQueries: React.FC = () => {
   const handleSubmit = () => submit(values)
 
   return (
-    <AddContainer>
-      <FormHeader title="Submit Address Tags Query" />
+    <SubmitForm
+      title="Submit a tag query"
+      lead="Code that returns the tags of many contracts at once, for one network."
+      preview={{ title: description, empty: 'What the query returns', chainId: evmChainId.trim() }}
+      checks={
+        <ChecksPanel
+        results={checks.results}
+        checking={checks.checking}
+        onRetry={checks.retry}
+        onApplyFix={applyFix}
+      />
+      }
+      footer={
+        <SubmitFooter
+        deposits={deposits}
+        depositsStatus={depositsStatus}
+        onRetryDeposits={retryDeposits}
+        retryingDeposits={retryingDeposits}
+        disabled={submittingDisabled}
+        isSubmitting={isSubmitting}
+        onSubmit={handleSubmit}
+        registryName="tags-queries"
+        submitLabel="Submit"
+      />
+      }
+    >
       <FieldLabel htmlFor={`${id}-repository`} help={columns[0].description}>
-        GitHub Repository
+        GitHub repository
       </FieldLabel>
       <StyledTextInput
         id={`${id}-repository`}
@@ -129,7 +152,7 @@ const AddTagsQueries: React.FC = () => {
       />
       <FieldChecks id={`${id}-repository-checks`} results={checks.results} field="Github Repository URL" onApplyFix={applyFix} />
       <FieldLabel htmlFor={`${id}-commit`} help={columns[1].description}>
-        Commit Hash
+        Commit hash
       </FieldLabel>
       <StyledTextInput
         id={`${id}-commit`}
@@ -143,7 +166,7 @@ const AddTagsQueries: React.FC = () => {
       />
       <FieldChecks id={`${id}-commit-checks`} results={checks.results} field="Commit hash" onApplyFix={applyFix} />
       <FieldLabel htmlFor={`${id}-chain`} help={columns[2].description}>
-        EVM Chain ID
+        Chain ID
       </FieldLabel>
       <StyledTextInput
         id={`${id}-chain`}
@@ -166,24 +189,7 @@ const AddTagsQueries: React.FC = () => {
         {...singleLineTextAreaProps(setDescription)}
       />
       <FieldChecks id={`${id}-description-checks`} results={checks.results} field="Description" onApplyFix={applyFix} />
-      <ChecksPanel
-        results={checks.results}
-        checking={checks.checking}
-        onRetry={checks.retry}
-        onApplyFix={applyFix}
-      />
-      <SubmitFooter
-        deposits={deposits}
-        depositsStatus={depositsStatus}
-        onRetryDeposits={retryDeposits}
-        retryingDeposits={retryingDeposits}
-        disabled={submittingDisabled}
-        isSubmitting={isSubmitting}
-        onSubmit={handleSubmit}
-        registryName="tags-queries"
-        submitLabel="Submit Query"
-      />
-    </AddContainer>
+    </SubmitForm>
   )
 }
 

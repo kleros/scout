@@ -1,153 +1,113 @@
 import React from "react";
-import styled, { css } from "styled-components";
+import styled from "styled-components";
 import { Link } from "react-router-dom";
-
-import { landscapeStyle, MAX_WIDTH_LANDSCAPE } from "styles/landscapeStyle";
-import { responsiveSize } from "styles/responsiveSize";
-import { hoverShortTransitionTiming } from "styles/commonStyles";
 
 import SecuredByKlerosLogo from "svgs/footer/secured-by-kleros.svg";
 
 import { socialmedia } from "consts/socialmedia";
 
 const Container = styled.footer`
-  display: flex;
   width: 100%;
-  background-color: ${({ theme }) => (theme.name === "dark" ? theme.lightGrey : theme.primaryPurple)};
-  justify-content: center;
   margin-top: auto;
-  z-index: 1;
+  border-top: 1px solid var(--line);
 `;
 
 const Inner = styled.div`
   display: flex;
-  width: 100%;
-  max-width: ${MAX_WIDTH_LANDSCAPE};
-  min-height: 114px;
-  flex-direction: column;
-  justify-content: center;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 8px 16px;
-  gap: 16px;
-
-  ${landscapeStyle(
-    () => css`
-      min-height: 64px;
-      flex-direction: row;
-      justify-content: space-between;
-      padding: 0 ${responsiveSize(0, 48)};
-    `
-  )}
+  justify-content: space-between;
+  gap: 12px 32px;
+  max-width: var(--page-width);
+  min-height: 80px;
+  margin: 0 auto;
+  padding: 20px var(--page-padding);
 `;
 
-const StyledSecuredByKlerosLogo = styled(SecuredByKlerosLogo)`
-  ${hoverShortTransitionTiming}
-  min-height: 24px;
+const KlerosLink = styled.a`
+  display: inline-flex;
+  padding: 6px 0;
+
+  svg {
+    height: 24px;
+    width: auto;
+  }
 
   path {
-    fill: ${({ theme }) => theme.white}BF;
+    fill: var(--muted);
+    transition: fill 0.18s var(--ease);
   }
 
-  :hover path {
-    fill: ${({ theme }) => theme.white};
+  &:hover path {
+    fill: var(--text);
   }
 `;
 
-const StyledSocialMedia = styled.div`
+const Links = styled.div`
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+
+  a {
+    padding: 8px 0;
+    color: var(--muted);
+  }
+
+  a:hover {
+    color: var(--text);
+  }
 `;
 
-/** One link per network, styled like the header's icon buttons (32px target). */
-const SocialLink = styled.a`
-  ${hoverShortTransitionTiming}
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px;
-  border-radius: 7px;
+/** One link per network, a round 36px target like the header's buttons. */
+const Social = styled.div`
+  display: flex;
+  margin: 0 -10px;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+  }
 
   svg {
     width: 16px;
     height: 16px;
-    fill: ${({ theme }) => theme.white}BF;
+    fill: var(--muted);
   }
 
-  &:hover {
-    background-color: ${({ theme }) => theme.whiteLowOpacityStrong};
-
-    svg {
-      fill: ${({ theme }) => theme.white};
-    }
+  a:hover {
+    background: var(--raised);
   }
-`;
 
-const SecuredByKleros: React.FC = () => (
-  <a href="https://kleros.io" target="_blank" rel="noopener noreferrer" aria-label="Secured by Kleros">
-    <StyledSecuredByKlerosLogo aria-hidden="true" focusable="false" />
-  </a>
-);
-
-const SocialMedia = () => (
-  <StyledSocialMedia>
-    {Object.values(socialmedia).map(({ name, url, icon: Icon }) => (
-      <SocialLink key={url} href={url} target="_blank" rel="noopener noreferrer" aria-label={name} title={name}>
-        <Icon />
-      </SocialLink>
-    ))}
-  </StyledSocialMedia>
-);
-
-const StyledToSLink = styled(Link)`
-  ${hoverShortTransitionTiming}
-  color: ${({ theme }) => theme.white}BF;
-  text-decoration: none;
-  font-size: 14px;
-  font-family: "Manrope", sans-serif;
-
-  &:hover {
-    color: ${({ theme }) => theme.white};
-    text-decoration: underline;
-  }
-`;
-
-const FooterLinks = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-  justify-content: center;
-`;
-
-const StyledAgentLink = styled.a`
-  ${hoverShortTransitionTiming}
-  color: ${({ theme }) => theme.white}BF;
-  text-decoration: none;
-  font-size: 14px;
-  font-family: "Manrope", sans-serif;
-
-  &:hover {
-    color: ${({ theme }) => theme.white};
-    text-decoration: underline;
+  a:hover svg {
+    fill: var(--text);
   }
 `;
 
 const Footer: React.FC = () => (
   <Container>
     <Inner>
-      <SecuredByKleros />
-      <FooterLinks>
-        <StyledToSLink to="/terms-of-service">
-          Terms of Service
-        </StyledToSLink>
-        <StyledAgentLink
-          href="/llms.txt"
-          rel="help"
-          title="LLM instructions for Scout agents"
-        >
+      <KlerosLink href="https://kleros.io" target="_blank" rel="noopener noreferrer" aria-label="Secured by Kleros">
+        <SecuredByKlerosLogo aria-hidden="true" focusable="false" />
+      </KlerosLink>
+      <Links>
+        <Link to="/guide">Guide</Link>
+        <Link to="/terms-of-service">Terms of service</Link>
+        <a href="/llms.txt" rel="help" title="Instructions for AI agents that use Scout">
           For agents
-        </StyledAgentLink>
-      </FooterLinks>
-      <SocialMedia />
+        </a>
+      </Links>
+      <Social>
+        {Object.values(socialmedia).map(({ name, url, icon: Icon }) => (
+          <a key={url} href={url} target="_blank" rel="noopener noreferrer" aria-label={name} title={name}>
+            <Icon aria-hidden="true" focusable="false" />
+          </a>
+        ))}
+      </Social>
     </Inner>
   </Container>
 );

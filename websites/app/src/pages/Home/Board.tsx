@@ -1,0 +1,160 @@
+import React, { useState } from 'react'
+import styled from 'styled-components'
+import { useRegistryChallengePeriods } from 'components/Dashboard/itemRow'
+import { EntryRow, getChallengeEnd, TimeAgo, TimeLeft } from 'components/Entry'
+import ErrorState from 'components/ErrorState'
+import { LoadingRows, Panel, PanelHeader, PanelNote, RowList } from 'components/Page'
+import { useItemsQuery } from 'hooks/queries/useItemsQuery'
+import { getDisputePeriodName, useKlerosDisputes } from 'hooks/useKlerosDisputes'
+import { getItemDisplayStatus, GraphItem, registryList } from 'utils/items'
+
+const ROWS = 7
+const LISTS = registryList.map(({ key }) => key)
+
+const Grid = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+
+  @media (max-width: 1000px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`
+
+const Switch = styled.div`
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.05);
+
+  button {
+    height: 30px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 9999px;
+    background: none;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  button:hover {
+    color: var(--text);
+  }
+
+  button[aria-pressed='true'] {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text);
+  }
+`
+
+const Empty = styled.p`
+  margin: 0;
+  padding: 16px 16px 28px;
+  color: var(--muted);
+  font-size: 14px;
+`
+
+const Rows: React.FC<{
+  query: { data?: { items: GraphItem[] }; isError: boolean; isFetching: boolean; refetch: () => unknown }
+  what: string
+  empty: string
+  children: (item: GraphItem) => React.ReactNode
+}> = ({ query, what, empty, children }) => {
+  const items = query.data?.items.slice(0, ROWS)
+  if (query.isError && !items)
+    return (
+      <ErrorState compact title={`${what} did not load.`} onRetry={() => query.refetch()} retrying={query.isFetching} />
+    )
+  if (items?.length === 0) return <Empty>{empty}</Empty>
+  return (
+    <RowList>
+      {items ? items.map((item) => <li key={item.id}>{children(item)}</li>) : <LoadingRows count={ROWS} />}
+    </RowList>
+  )
+}
+
+const shared = { registryNames: LISTS, text: '', page: 1, chainFilters: [] }
+
+/** Entries anyone can still challenge, closing soonest or newest first. */
+const OpenEntries: React.FC = () => {
+  const [order, setOrder] = useState<'asc' | 'desc'>('asc')
+  const periods = useRegistryChallengePeriods()
+  const query = useItemsQuery({
+    ...shared,
+    status: ['RegistrationRequested', 'ClearingRequested'],
+    disputed: ['false'],
+    orderDirection: order,
+  })
+  return (
+    <Panel aria-labelledby="home-open">
+      <PanelHeader>
+        <h2 id="home-open">Open to challenge</h2>
+        <Switch role="group" aria-label="Order">
+          <button type="button" aria-pressed={order === 'asc'} onClick={() => setOrder('asc')}>
+            Closing soon
+          </button>
+          <button type="button" aria-pressed={order === 'desc'} onClick={() => setOrder('desc')}>
+            Newest
+          </button>
+        </Switch>
+      </PanelHeader>
+      <Rows query={query} what="The open entries" empty="Nothing is open to challenge right now.">
+        {(item) => {
+          const end = getChallengeEnd(item, periods.byRegistry[item.registryAddress])
+          return (
+            <EntryRow item={item}>
+              {order === 'asc' && end ? (
+                <TimeLeft until={end} />
+              ) : (
+                <TimeAgo at={Number(item.latestRequestSubmissionTime)} />
+              )}
+              <small>{item.status === 'ClearingRequested' ? 'Removal' : order === 'asc' ? 'left' : 'Submitted'}</small>
+            </EntryRow>
+          )
+        }}
+      </Rows>
+    </Panel>
+  )
+}
+
+/** Entries the jurors are deciding, with what the case is about and where it stands. */
+const InCourt: React.FC = () => {
+  const disputes = useKlerosDisputes(100)
+  const query = useItemsQuery({
+    ...shared,
+    status: ['RegistrationRequested', 'ClearingRequested'],
+    disputed: ['true'],
+    orderDirection: 'desc',
+  })
+  return (
+    <Panel aria-labelledby="home-court">
+      <PanelHeader>
+        <h2 id="home-court">In court</h2>
+        <PanelNote>Kleros jurors decide</PanelNote>
+      </PanelHeader>
+      <Rows query={query} what="The cases" empty="No entry is in court right now.">
+        {(item) => {
+          const id = item.requests?.[0]?.disputeID
+          const dispute = disputes.data?.find((candidate) => candidate.disputeIDNumber === id)
+          return (
+            <EntryRow item={item}>
+              <span>{dispute ? getDisputePeriodName(dispute.period) : getItemDisplayStatus(item)}</span>
+              {id ? <small>Case {id}</small> : null}
+            </EntryRow>
+          )
+        }}
+      </Rows>
+    </Panel>
+  )
+}
+
+export const Board: React.FC = () => (
+  <Grid>
+    <OpenEntries />
+    <InCourt />
+  </Grid>
+)

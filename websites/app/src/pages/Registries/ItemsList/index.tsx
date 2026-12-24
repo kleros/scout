@@ -1,116 +1,73 @@
-import React, { useMemo } from 'react';
-import styled, { css } from 'styled-components';
-import { landscapeStyle } from 'styles/landscapeStyle';
-import { GraphItem, registryMap } from 'utils/items';
-import Item from './Item';
-import ItemListView from './ItemListView';
-import ItemCompactView from './ItemCompactView';
-import ListHeader from './ListHeader';
-import { ITEMS_PER_PAGE } from 'pages/Registries';
-import { ViewMode } from 'components/ViewSwitcher';
-import { useRegistryParameters } from 'hooks/useRegistryParameters';
-import { useIsMobile } from 'hooks/useIsMobile';
+import React from 'react'
+import styled from 'styled-components'
+import { EntryRow, EntryStatus } from 'components/Entry'
+import { LoadingRows, Panel, RowList } from 'components/Page'
+import { ViewMode } from 'components/ViewSwitcher'
+import { useIsMobile } from 'hooks/useIsMobile'
+import { useRegistryParameters } from 'hooks/useRegistryParameters'
+import { ITEMS_PER_PAGE } from 'pages/Registries'
+import { GraphItem, registryMap } from 'utils/items'
+import { EntryCards, LoadingCards } from './EntryCards'
+import { EntryMoment } from './EntryMoment'
+import { EntryTable, ListKey, LoadingTable } from './EntryTable'
 
-const useRegistryDurations = () => {
-  const singleTagsParams = useRegistryParameters(registryMap['single-tags']);
-  const tagsQueriesParams = useRegistryParameters(registryMap['tags-queries']);
-  const tokensParams = useRegistryParameters(registryMap['tokens']);
-  const cdnParams = useRegistryParameters(registryMap['cdn']);
+const Rows = styled(RowList)`
+  padding: 6px 0;
 
-  return useMemo(() => ({
-    [registryMap['single-tags']]: singleTagsParams.data ? Number(singleTagsParams.data.challengePeriodDuration) : null,
-    [registryMap['tags-queries']]: tagsQueriesParams.data ? Number(tagsQueriesParams.data.challengePeriodDuration) : null,
-    [registryMap['tokens']]: tokensParams.data ? Number(tokensParams.data.challengePeriodDuration) : null,
-    [registryMap['cdn']]: cdnParams.data ? Number(cdnParams.data.challengePeriodDuration) : null,
-  }), [singleTagsParams.data, tagsQueriesParams.data, tokensParams.data, cdnParams.data]);
-};
-
-const ListViewWrapper = styled.div`
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-`;
-
-const CompactListWrapper = styled.div`
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-`;
-
-const ItemsContainer = styled.div<{ viewMode: ViewMode }>`
-  width: 100%;
-  display: ${({ viewMode }) => (viewMode === 'list' ? 'flex' : 'grid')};
-  flex-direction: ${({ viewMode }) => (viewMode === 'list' ? 'column' : 'row')};
-  gap: ${({ viewMode }) => (viewMode === 'list' ? '0' : '16px')};
-  grid-template-columns: ${({ viewMode }) =>
-    viewMode === 'cards' ? 'repeat(1, minmax(0, 1fr))' : 'none'};
-  justify-content: center;
-  overflow-x: hidden;
-  ${({ viewMode }) =>
-    viewMode === 'cards' &&
-    landscapeStyle(
-      () => css`
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-      `,
-    )}
-`;
-
-interface IItemsList {
-  searchData: GraphItem[];
-  viewMode: ViewMode;
-}
-
-const ItemsList: React.FC<IItemsList> = ({ searchData, viewMode }) => {
-  const registryDurations = useRegistryDurations();
-  const isMobile = useIsMobile();
-
-  const registryAddress = searchData[0]?.registryAddress;
-
-  if (viewMode === 'list') {
-    // Mobile: compact rows (no header)
-    if (isMobile) {
-      return (
-        <CompactListWrapper>
-          {searchData.slice(0, ITEMS_PER_PAGE).map((item) => (
-            <ItemCompactView
-              key={item.id}
-              item={item}
-              challengePeriodDuration={registryDurations[item.registryAddress]}
-            />
-          ))}
-        </CompactListWrapper>
-      );
-    }
-
-    // Desktop: full grid list with header
-    return (
-      <ListViewWrapper>
-        <ListHeader registryAddress={registryAddress} />
-        <ItemsContainer viewMode={viewMode}>
-          {searchData.slice(0, ITEMS_PER_PAGE).map((item) => (
-            <ItemListView
-              key={item.id}
-              item={item}
-              challengePeriodDuration={registryDurations[item.registryAddress]}
-            />
-          ))}
-        </ItemsContainer>
-      </ListViewWrapper>
-    );
+  li + li {
+    border-top: 1px solid var(--line);
   }
 
-  return (
-    <ItemsContainer viewMode={viewMode}>
-      {searchData.slice(0, ITEMS_PER_PAGE).map((item) => (
-        <Item
-          key={item.id}
-          item={item}
-          challengePeriodDuration={registryDurations[item.registryAddress]}
-        />
-      ))}
-    </ItemsContainer>
-  );
-};
+  a {
+    padding: 11px 14px;
+    gap: 12px;
+  }
+`
 
-export default ItemsList;
+interface Props {
+  list: ListKey
+  /** Undefined while the page of entries loads. */
+  items: GraphItem[] | undefined
+  viewMode: ViewMode
+}
+
+const ItemsList: React.FC<Props> = ({ list, items, viewMode }) => {
+  const parameters = useRegistryParameters(registryMap[list])
+  const isMobile = useIsMobile()
+  const period = parameters.data ? Number(parameters.data.challengePeriodDuration) : null
+
+  if (viewMode === 'cards')
+    return items ? <EntryCards items={items} list={list} period={period} /> : <LoadingCards list={list} count={8} />
+
+  if (isMobile)
+    return (
+      <Panel>
+        <Rows>
+          {items ? (
+            items.map((item) => (
+              <li key={item.id}>
+                <EntryRow item={item} list={false}>
+                  <EntryStatus item={item} />
+                  <EntryMoment item={item} period={period} reward={false} />
+                </EntryRow>
+              </li>
+            ))
+          ) : (
+            <LoadingRows count={ITEMS_PER_PAGE / 2} />
+          )}
+        </Rows>
+      </Panel>
+    )
+
+  return (
+    <Panel>
+      {items ? (
+        <EntryTable items={items} list={list} period={period} />
+      ) : (
+        <LoadingTable list={list} rows={ITEMS_PER_PAGE / 2} />
+      )}
+    </Panel>
+  )
+}
+
+export default ItemsList

@@ -13,7 +13,7 @@ const Container = styled.div`
   margin: 0 auto;
   padding: ${responsiveSize(32, 64)} ${responsiveSize(16, 48)};
   color: ${({ theme }) => theme.primaryText};
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.7;
 `
 

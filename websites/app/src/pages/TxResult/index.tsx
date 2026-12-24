@@ -34,7 +34,7 @@ const Container = styled.div`
   flex-direction: column;
   color: ${({ theme }) => theme.primaryText};
   padding: 32px 16px 64px;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-sans);
   background: ${({ theme }) => theme.lightBackground};
   width: 100%;
   max-width: ${MAX_WIDTH_LANDSCAPE};
@@ -42,7 +42,7 @@ const Container = styled.div`
 
   ${landscapeStyle(
     () => css`
-      padding: 48px ${responsiveSize(0, 48)} 60px;
+      padding: 48px var(--page-padding) 60px;
     `,
   )}
 `
@@ -175,8 +175,8 @@ const PrimaryButton = styled(Link)`
   align-items: center;
   gap: 8px;
   padding: 10px 20px;
-  background: ${({ theme }) => theme.buttonWhite};
-  color: ${({ theme }) => theme.black};
+  background: ${({ theme }) => theme.accentFill};
+  color: ${({ theme }) => theme.white};
   font-size: 14px;
   font-weight: 600;
   border-radius: 9999px;
@@ -189,17 +189,17 @@ const PrimaryButton = styled(Link)`
     width: 14px;
     height: 14px;
     path {
-      fill: ${({ theme }) => theme.black};
+      fill: ${({ theme }) => theme.white};
     }
   }
 
   &:hover {
-    background: ${({ theme }) => theme.buttonWhiteHover};
+    background: ${({ theme }) => theme.accentFillHover};
     transform: translateY(-1px);
   }
 
   &:active {
-    background: ${({ theme }) => theme.buttonWhiteActive};
+    background: ${({ theme }) => theme.accentFill};
     transform: translateY(0);
   }
 `

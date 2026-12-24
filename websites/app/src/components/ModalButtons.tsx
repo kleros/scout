@@ -8,22 +8,22 @@ export const ModalButton = styled.button<{ variant?: 'primary' | 'secondary' }>`
   cursor: pointer;
   border: 1px solid;
   transition: all 0.2s;
-  font-family: "Manrope", sans-serif;
+  font-family: var(--font-sans);
 
   ${({ variant = 'secondary', theme }) =>
     variant === 'primary'
       ? `
-      background: ${theme.buttonWhite};
-      color: ${theme.black};
-      border-color: ${theme.buttonWhite};
+      background: ${theme.accentFill};
+      color: ${theme.white};
+      border-color: ${theme.accentFill};
 
       &:hover {
-        background: ${theme.buttonWhiteHover};
-        color: ${theme.black};
+        background: ${theme.accentFillHover};
+        color: ${theme.white};
       }
 
       &:active {
-        background: ${theme.buttonWhiteActive};
+        background: ${theme.accentFill};
       }
 
       &:disabled {

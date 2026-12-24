@@ -2,67 +2,59 @@ import React, { useId, useRef } from 'react'
 import styled from 'styled-components'
 import { useSearchParams } from 'react-router-dom'
 import { Address } from 'viem'
-import ItemDetailsTab from './Tabs/ItemDetailsTab'
+import CourtCase from './CourtCase'
+import EntryFields from './EntryFields'
 import EvidenceTab from './Tabs/EvidenceTab'
-import { hoverShortTransitionTiming } from 'styles/commonStyles'
 import { AppealInfo } from 'utils/itemDetails'
 
 const TAB_KEYS = ['details', 'evidence'] as const
 type TabKey = (typeof TAB_KEYS)[number]
 
-const TabsWrapper = styled.div`
+const TabList = styled.div`
   display: flex;
-  gap: 0;
-  border-bottom: 1px solid ${({ theme }) => theme.lightGrey};
-  margin-bottom: 12px;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
 `
 
-const TabButton = styled.button<{ selected: boolean }>`
-  background: none;
+const TabButton = styled.button`
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  min-height: 44px;
+  padding: 11px 0 9px;
   border: none;
-  padding: 0 0 12px;
-  font-size: 16px;
-  font-weight: 400;
-  color: ${({ theme, selected }) =>
-    selected ? theme.secondaryBlue : theme.secondaryText};
-  border-bottom: 2px solid
-    ${({ theme, selected }) => (selected ? theme.secondaryBlue : theme.secondaryText)};
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
   cursor: pointer;
-  flex: 1;
-  text-align: center;
-  position: relative;
-  ${hoverShortTransitionTiming}
+
+  small {
+    color: var(--faint);
+    font-size: 13px;
+  }
 
   &:hover {
-    color: ${({ theme }) => theme.primaryBlue};
-    border-bottom-color: ${({ theme }) => theme.primaryBlue};
+    color: var(--text);
   }
 
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: ${({ theme, selected }) => (selected ? theme.secondaryBlue : theme.secondaryText)};
-    ${hoverShortTransitionTiming}
+  &[aria-selected='true'] {
+    border-bottom-color: var(--accent);
+    color: var(--text);
+    font-weight: 500;
   }
 
-  &:hover::after {
-    background: ${({ theme }) => theme.primaryBlue};
+  &:focus-visible {
+    outline-offset: -2px;
   }
 `
 
-const ContentWrapper = styled.div`
-  display: flex;
-  flex-direction: column;
-  background: transparent;
-  padding: 0;
-`
-
-const EvidenceWrapper = styled.div`
-  padding: 8px 0 0 0;
+const Pane = styled.div`
+  display: grid;
+  gap: 20px;
+  margin-top: 20px;
 `
 
 interface ItemDetailsContentProps {
@@ -123,9 +115,9 @@ const ItemDetailsContent: React.FC<ItemDetailsContentProps> = ({
     )
   }
 
-  const tabs: { key: TabKey; label: string }[] = [
-    { key: 'details', label: 'Item Details' },
-    { key: 'evidence', label: `Evidence (${evidences.length})` },
+  const tabs: { key: TabKey; label: string; count?: number }[] = [
+    { key: 'details', label: 'Entry' },
+    { key: 'evidence', label: 'Evidence', count: evidences.length },
   ]
 
   // Arrow keys, Home and End move between the tabs (WAI-ARIA tabs pattern, automatic activation).
@@ -146,7 +138,7 @@ const ItemDetailsContent: React.FC<ItemDetailsContentProps> = ({
 
   return (
     <>
-      <TabsWrapper role="tablist" aria-label="Item sections">
+      <TabList role="tablist" aria-label="Parts of the entry">
         {tabs.map((tab, i) => (
           <TabButton
             key={tab.key}
@@ -159,18 +151,22 @@ const ItemDetailsContent: React.FC<ItemDetailsContentProps> = ({
             aria-selected={i === currentTab}
             aria-controls={panelId}
             tabIndex={i === currentTab ? 0 : -1}
-            selected={i === currentTab}
             onClick={() => setTab(tab.key)}
             onKeyDown={(event) => handleTabKeyDown(event, i)}
           >
             {tab.label}
+            {tab.count === undefined ? null : <small>{tab.count}</small>}
           </TabButton>
         ))}
-      </TabsWrapper>
+      </TabList>
 
-      <ContentWrapper role="tabpanel" id={panelId} aria-labelledby={tabId(currentTabKey)}>
+      <Pane role="tabpanel" id={panelId} aria-labelledby={tabId(currentTabKey)}>
         {currentTab === 0 ? (
-          <ItemDetailsTab
+          <>
+            <EntryFields item={detailsData} />
+            <CourtCase
+              reason={evidences.filter(({ partyRole }) => partyRole === 'Challenger').pop()}
+              onReadEvidence={() => setTab('evidence')}
             detailsData={detailsData}
             statusCode={statusCode}
             now={now}
@@ -184,9 +180,9 @@ const ItemDetailsContent: React.FC<ItemDetailsContentProps> = ({
             retryingAppealData={retryingAppealData}
             onRetryAppealData={onRetryAppealData}
           />
+          </>
         ) : (
-          <EvidenceWrapper>
-            <EvidenceTab
+          <EvidenceTab
               evidences={evidences}
               registryAddress={registryAddress as Address}
               itemID={itemID}
@@ -195,9 +191,8 @@ const ItemDetailsContent: React.FC<ItemDetailsContentProps> = ({
                 detailsData.status === 'RegistrationRequested' || detailsData.status === 'ClearingRequested'
               }
             />
-          </EvidenceWrapper>
         )}
-      </ContentWrapper>
+      </Pane>
     </>
   )
 }

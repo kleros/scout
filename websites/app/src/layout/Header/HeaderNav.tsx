@@ -1,229 +1,143 @@
-import React, { useState, useRef, useEffect } from "react";
+import React from "react";
 import styled from "styled-components";
-import { NavLink, Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAccount } from "wagmi";
-import ArrowDown from "svgs/icons/arrow-down.svg";
-import { registryNavOptions } from "utils/items";
+
+import SearchIcon from "svgs/icons/search.svg";
 import { AttentionBadge } from "components/Attention";
+import { useSearch } from "components/Search";
+import { registryList } from "utils/items";
 
-const REGISTRIES_MENU_ID = "header-registries-menu";
-
-/** "My Profile" is the current page: the profile without an address (not connected), or the connected wallet's own. */
+/** "Profile" is the current page: the profile without an address (not connected), or the connected wallet's own. */
 export const isOwnProfilePage = (pathname: string, search: string, connectedAddress?: string) => {
   if (!pathname.startsWith("/profile")) return false;
   const userAddressParam = new URLSearchParams(search).get("address");
-  return connectedAddress
-    ? userAddressParam === connectedAddress.toLowerCase()
-    : !userAddressParam;
+  return connectedAddress ? userAddressParam === connectedAddress.toLowerCase() : !userAddressParam;
 };
 
-const Container = styled.nav`
+export interface NavEntry {
+  to: string;
+  label: string;
+  isCurrent: boolean;
+  /** Shows how many cases wait for the connected wallet. */
+  hasBadge?: boolean;
+}
+
+/** The site's destinations: the four lists, then the pages about you and about Scout. */
+export const useNavEntries = (): { lists: NavEntry[]; pages: NavEntry[] } => {
+  const { address } = useAccount();
+  const { pathname, search } = useLocation();
+  const section = pathname.split("/")[1];
+  return {
+    lists: registryList.map(({ key, displayName }) => ({
+      to: `/${key}`,
+      label: displayName,
+      isCurrent: section === key,
+    })),
+    pages: [
+      {
+        to: `/profile/pending${address ? `?address=${address.toLowerCase()}` : ""}`,
+        label: "Profile",
+        isCurrent: isOwnProfilePage(pathname, search, address),
+        hasBadge: true,
+      },
+      { to: "/rewards", label: "Rewards", isCurrent: section === "rewards" },
+      { to: "/guide", label: "Guide", isCurrent: section === "guide" },
+    ],
+  };
+};
+
+const Pill = styled.nav`
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  height: 42px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.035);
 `;
 
-const StyledNavLink = styled(NavLink)`
+const NavLink = styled(Link)`
   display: flex;
   align-items: center;
-  text-decoration: none;
-  font-size: 16px;
-  color: ${({ theme }) => theme.white}BA;
-  padding: 8px 16px;
-  border-radius: 7px;
-  transition: color 0.2s;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
   white-space: nowrap;
+  transition: background 0.18s var(--ease), color 0.18s var(--ease);
 
   &:hover {
-    color: ${({ theme }) => theme.white};
+    color: var(--text);
   }
 
-  &.active {
-    color: ${({ theme }) => theme.white};
-    font-weight: 600;
+  &[aria-current="page"] {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text);
   }
 `;
 
-const StyledLink = styled(Link)<{ $isActive: boolean }>`
+const SearchButton = styled.button`
   display: flex;
   align-items: center;
-  text-decoration: none;
-  font-size: 16px;
-  color: ${({ $isActive, theme }) => ($isActive ? theme.white : `${theme.white}BA`)};
-  font-weight: ${({ $isActive }) => ($isActive ? "600" : "normal")};
-  padding: 8px 16px;
-  border-radius: 7px;
-  transition: color 0.2s;
-  white-space: nowrap;
-
-  &:hover {
-    color: ${({ theme }) => theme.white};
-  }
-`;
-
-const DropdownContainer = styled.div`
-  position: relative;
-`;
-
-const StyledToggle = styled.button<{ $isActive: boolean }>`
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  font-family: inherit;
-  font-size: 16px;
-  line-height: inherit;
-  color: ${({ $isActive, theme }) => ($isActive ? theme.white : `${theme.white}BA`)};
-  font-weight: ${({ $isActive }) => ($isActive ? "600" : "normal")};
-  background: none;
+  justify-content: center;
+  width: 38px;
+  height: 34px;
+  padding: 0;
   border: none;
-  margin: 0;
-  padding: 8px 16px;
-  border-radius: 7px;
-  transition: color 0.2s;
-  white-space: nowrap;
+  border-radius: 9999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    fill: currentColor;
+  }
+
+  svg [fill]:not([fill='none']) {
+    fill: currentColor;
+  }
+
+  svg [stroke] {
+    stroke: currentColor;
+  }
 
   &:hover {
-    color: ${({ theme }) => theme.white};
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
   }
 `;
 
-const StyledArrowDown = styled(ArrowDown)<{ $open: boolean }>`
-  margin-left: 4px;
-  width: 20px;
-  height: 12px;
-  transition: transform 0.2s;
-  transform: rotate(${({ $open }) => ($open ? "180deg" : "0deg")});
-  fill: currentColor;
-`;
-
-const DropdownMenu = styled.div`
-  display: flex;
-  flex-direction: column;
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
-  background: ${({ theme }) => theme.lightBackground};
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 12px;
-  min-width: 260px;
-  padding: 8px 0;
-  box-shadow: ${({ theme }) => theme.shadowTooltip};
-  z-index: 1000;
-`;
-
-const DropdownItem = styled(NavLink)<{ $isActive: boolean }>`
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  font-size: 16px;
-  color: ${({ $isActive, theme }) => ($isActive ? theme.primaryText : `${theme.primaryText}BA`)};
-  font-weight: ${({ $isActive }) => ($isActive ? "600" : "normal")};
-  width: 100%;
-  padding: 16px 24px;
-  white-space: nowrap;
-  border-radius: 7px;
-
-  &:hover {
-    color: ${({ theme }) => theme.primaryText};
-  }
+const Divider = styled.span`
+  width: 1px;
+  height: 16px;
+  margin: 0 6px;
+  background: var(--line-strong);
 `;
 
 const HeaderNav: React.FC = () => {
-  const [registriesOpen, setRegistriesOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
-  const { address: connectedAddress } = useAccount();
-  const location = useLocation();
-
-  useEffect(() => {
-    if (!registriesOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setRegistriesOpen(false);
-      }
-    };
-    // Escape closes the list and puts focus back on its toggle.
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      setRegistriesOpen(false);
-      if (dropdownRef.current?.contains(document.activeElement)) toggleRef.current?.focus({ preventScroll: true });
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [registriesOpen]);
-
-  // Tabbing out of the list closes it, so it never stays open over the page.
-  const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
-    const next = event.relatedTarget as Node | null;
-    if (next && !event.currentTarget.contains(next)) setRegistriesOpen(false);
-  };
-
-  const handleDropdownItemClick = () => {
-    setRegistriesOpen(false);
-  };
-
-  const registryNames = ['tokens', 'cdn', 'single-tags', 'tags-queries'];
-  const pathSegment = location.pathname.split('/')[1];
-  const isRegistryActive = registryNames.includes(pathSegment);
-  const currentRegistryName = isRegistryActive ? pathSegment : undefined;
-
-  const getRegistryPath = (value: string) => `/${value}`;
-
-  const isMyProfile = isOwnProfilePage(location.pathname, location.search, connectedAddress);
-
+  const { lists, pages } = useNavEntries();
+  const openSearch = useSearch();
+  const link = ({ to, label, isCurrent, hasBadge }: NavEntry) => (
+    <NavLink key={label} to={to} aria-current={isCurrent ? "page" : undefined}>
+      {label}
+      {hasBadge ? <AttentionBadge /> : null}
+    </NavLink>
+  );
   return (
-    <Container aria-label="Main">
-      <StyledNavLink to="/home">Home</StyledNavLink>
-
-      <DropdownContainer ref={dropdownRef} onBlur={handleBlur}>
-        <StyledToggle
-          ref={toggleRef}
-          type="button"
-          $isActive={isRegistryActive}
-          aria-expanded={registriesOpen}
-          aria-controls={REGISTRIES_MENU_ID}
-          onClick={() => setRegistriesOpen(!registriesOpen)}
-        >
-          Registries
-          <StyledArrowDown $open={registriesOpen} aria-hidden="true" focusable="false" />
-        </StyledToggle>
-        {registriesOpen && (
-          <DropdownMenu id={REGISTRIES_MENU_ID}>
-            {registryNavOptions.map(({ label, value }) => (
-              <DropdownItem
-                key={value}
-                $isActive={currentRegistryName === value}
-                to={getRegistryPath(value)}
-                onClick={handleDropdownItemClick}
-              >
-                {label}
-              </DropdownItem>
-            ))}
-          </DropdownMenu>
-        )}
-      </DropdownContainer>
-
-      <StyledLink
-        to={`/profile/pending${
-          connectedAddress ? `?address=${connectedAddress.toLowerCase()}` : ""
-        }`}
-        $isActive={isMyProfile}
-        aria-current={isMyProfile ? "page" : undefined}
-      >
-        My Profile
-        <AttentionBadge />
-      </StyledLink>
-
-      <StyledNavLink to="/rewards">Active Rewards</StyledNavLink>
-
-      <StyledNavLink to="/guide">Guide & Skills</StyledNavLink>
-    </Container>
+    <Pill aria-label="Main">
+      <SearchButton type="button" aria-label="Search" aria-haspopup="dialog" title="Search (press /)" onClick={() => openSearch()}>
+        <SearchIcon aria-hidden="true" focusable="false" />
+      </SearchButton>
+      {lists.map(link)}
+      <Divider aria-hidden="true" />
+      {pages.map(link)}
+    </Pill>
   );
 };
 

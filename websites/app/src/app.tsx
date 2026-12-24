@@ -13,6 +13,7 @@ import ErrorFallback from "./components/ErrorFallback";
 import Registries from './pages/Registries/';
 import ItemDetails from './pages/ItemDetails/';
 import NotFound from './pages/NotFound';
+import { SearchProvider } from "./components/Search";
 import RefreshAfterTransactions from './components/RefreshAfterTransactions';
 import { buildItemPath, registryMap } from 'utils/items';
 
@@ -23,6 +24,7 @@ const Guide = lazy(() => import('pages/Guide'));
 const TermsOfService = lazy(() => import('pages/TermsOfService'));
 const SubmitPage = lazy(() => import('pages/SubmitPage'));
 const TxResult = lazy(() => import('pages/TxResult'));
+const AddressPage = lazy(() => import('pages/Address'));
 
 const ADDRESS_SEGMENT = /^0x[0-9a-fA-F]{40}$/;
 
@@ -84,6 +86,7 @@ const App: React.FC = () => {
             <RefreshAfterTransactions />
             <AtlasProvider>
               <FilterProvider>
+              <SearchProvider>
                 <Routes>
                   <Route path="/" element={<Layout />}>
                     <Route index element={<Navigate to="home" replace />} />
@@ -92,6 +95,7 @@ const App: React.FC = () => {
                     <Route path="rewards" element={<Rewards />} />
                     <Route path="guide" element={<Guide />} />
                     <Route path="terms-of-service" element={<TermsOfService />} />
+                    <Route path="address/:address" element={<AddressPage />} />
                     <Route path="tx/:txHash" element={<TxResult />} />
                     <Route path="activity" element={<RedirectKeepingQuery to="/profile/pending" />} />
                     <Route path="activity/ongoing" element={<RedirectKeepingQuery to="/profile/pending" />} />
@@ -105,6 +109,7 @@ const App: React.FC = () => {
                     <Route path="*" element={<NotFound />} />
                   </Route>
                 </Routes>
+              </SearchProvider>
               </FilterProvider>
             </AtlasProvider>
           </QueryClientProvider>

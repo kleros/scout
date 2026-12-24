@@ -128,8 +128,9 @@ export const appealDeadlineFor = (appeal: AppealInfo, party: PARTY): number =>
 export const partyLabel = (appeal: Pick<AppealInfo, 'requesterLabel'>, party: PARTY): string =>
   party === PARTY.REQUESTER ? appeal.requesterLabel : 'Challenger'
 
-/** The ruling as the timeline names it: "Accept Registration", "Reject Removal", "Refuse to Arbitrate". */
+/** The ruling as the history names it: what the jurors want done with the entry. */
 export const rulingLabel = (ruling: Ruling, isRemoval: boolean): string => {
-  if (ruling === 'None') return 'Refuse to Arbitrate'
-  return `${ruling} ${isRemoval ? 'Removal' : 'Registration'}`
+  if (ruling === 'None') return 'They refused to rule'
+  if (isRemoval) return ruling === 'Accept' ? 'Remove it' : 'Keep it on the list'
+  return ruling === 'Accept' ? 'Accept it' : 'Reject it'
 }

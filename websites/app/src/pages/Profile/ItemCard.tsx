@@ -55,10 +55,10 @@ const ItemCard = ({ item, fromProfile = 'pending' }: { item: any; fromProfile?: 
     Included: theme.statusIncluded,
     Removed: theme.statusAbsent,
     Rejected: theme.statusRejected,
-    'Registration Requested': theme.statusRegistrationRequested,
-    'Removal Requested': theme.statusClearingRequested,
-    'Challenged Submission': theme.statusChallenged,
-    'Challenged Removal': theme.statusChallenged,
+    'Submitted': theme.statusRegistrationRequested,
+    'Removal requested': theme.statusClearingRequested,
+    'Challenged': theme.statusChallenged,
+    'Removal challenged': theme.statusChallenged,
     Challenged: theme.statusChallenged,
   }
 

@@ -93,7 +93,7 @@ const ExportButton = styled(ModalButton)<{ $busy: boolean }>`
   svg {
     width: 16px;
     height: 16px;
-    fill: ${({ theme }) => theme.black};
+    fill: ${({ theme }) => theme.white};
   }
 `
 
@@ -119,9 +119,9 @@ const EmptyResult = styled.p`
 
 // Same labels as the Filters modal and the list.
 const STATUS_OPTIONS = [
-  { value: 'Registered', label: 'Included' },
-  { value: 'RegistrationRequested', label: 'Registration Requested' },
-  { value: 'ClearingRequested', label: 'Removal Requested' },
+  { value: 'Registered', label: 'Registered' },
+  { value: 'RegistrationRequested', label: 'Submitted' },
+  { value: 'ClearingRequested', label: 'Removal requested' },
   { value: 'Absent', label: 'Removed / Rejected' },
 ]
 

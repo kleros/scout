@@ -1,5 +1,6 @@
 import React from 'react'
 import styled, { css, keyframes } from 'styled-components'
+import { Panel as PagePanel } from 'components/Page'
 import type { CheckResult } from 'utils/checks'
 import { statusLabel, summarize, toneOf, type Tone } from './status'
 
@@ -45,7 +46,7 @@ const FixButton = styled.button`
   padding: 0;
   margin-left: 6px;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   color: ${({ theme }) => theme.secondaryBlue};
   cursor: pointer;
   text-decoration: underline;
@@ -79,9 +80,8 @@ const Fix: React.FC<{
 
 const FieldMessage = styled.div<{ $tone: Tone }>`
   ${toneColor}
-  margin-top: -6px;
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: 13.5px;
+  line-height: 20px;
 `
 
 /** The messages shown under one column's input. */
@@ -148,30 +148,29 @@ export const FieldChecks: React.FC<{
 // Checklist panel above the submit button
 // ---------------------------------------------------------------------------
 
-const Panel = styled.section`
+const Panel = styled(PagePanel)`
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 12px;
-  padding: 16px;
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 12px;
-  background: ${({ theme }) => theme.subtleBackground};
+  gap: 14px;
+  padding: 18px 20px 20px;
+
+  @media (max-width: 700px) {
+    padding: 16px;
+  }
 `
 
 const PanelHeader = styled.div`
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 16px;
 `
 
-const PanelTitle = styled.h3`
+const PanelTitle = styled.h2`
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.primaryText};
+  font-size: 18px;
+  line-height: 24px;
 `
 
 const Summary = styled.span<{ $tone: Tone }>`
@@ -180,7 +179,7 @@ const Summary = styled.span<{ $tone: Tone }>`
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 `
 
 const Explainer = styled.p`
@@ -227,7 +226,7 @@ const TextButton = styled.button`
   padding: 0;
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: ${({ theme }) => theme.secondaryBlue};
   cursor: pointer;
 
@@ -312,7 +311,7 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
     <Panel aria-labelledby="submission-checks-title">
       <PanelHeader>
         <PanelTitle id="submission-checks-title">
-          Pre-submission checks
+          Checks
         </PanelTitle>
         {/* Only the summary is announced, not every row as it changes. */}
         <Summary $tone={summary.tone} role="status">
@@ -323,12 +322,8 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
         </Summary>
       </PanelHeader>
       <Explainer>
-        <strong>These checks are a helper, not a guarantee.</strong> They only
-        catch problems that can be detected automatically. Items with a problem
-        in red are very likely to be challenged and lose their deposit, so you
-        can’t submit until it’s fixed. If nothing is flagged, your item can
-        still be rejected: read the full policy and look for duplicates
-        yourself. You’re responsible for what you submit.
+        A helper, not a guarantee: they only catch what a computer can see. Anything in red would very likely cost you
+        the deposit, so it has to be fixed first. The rest is yours to check, against the policy and for duplicates.
       </Explainer>
       {open.length > 0 ? (
         <List>

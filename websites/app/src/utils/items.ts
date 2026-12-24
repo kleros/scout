@@ -29,7 +29,11 @@ interface RegistryConfig {
   address: string
   /** Short display name used in chips, sublabels, back-button text. */
   displayName: string
-  /** Long-form label used in the top-nav dropdown. */
+  /** One entry of the list, in a sentence: "Submit a token". */
+  noun: string
+  /** What the list is for, in one line. */
+  description: string
+  /** Long-form label: the list's title on its own page. */
   navLabel: string
 }
 
@@ -38,25 +42,33 @@ const registries: readonly RegistryConfig[] = [
     key: 'tokens',
     address: '0xee1502e29795ef6c2d60f8d7120596abe3bad990',
     displayName: 'Tokens',
+    noun: 'token',
+    description: 'Tokens with their contract, name, symbol and logo, checked against the policy.',
     navLabel: 'Tokens',
   },
   {
     key: 'cdn',
     address: '0x957a53a994860be4750810131d9c876b2f52d6e1',
-    displayName: 'CDN',
-    navLabel: 'Contract Domain Name',
+    displayName: 'Domains',
+    noun: 'domain',
+    description: 'Which contracts a website really uses, so a hacked front end stands out.',
+    navLabel: 'Contract domain names',
   },
   {
     key: 'single-tags',
     address: '0x66260c69d03837016d88c9877e61e08ef74c59f2',
-    displayName: 'Single Tags',
-    navLabel: 'Address Tags - Single Tags',
+    displayName: 'Address tags',
+    noun: 'tag',
+    description: 'Readable names for contracts: the project behind an address, and what it does.',
+    navLabel: 'Address tags',
   },
   {
     key: 'tags-queries',
     address: '0xae6aaed5434244be3699c56e7ebc828194f26dc3',
-    displayName: 'Tag Queries',
-    navLabel: 'Address Tags - Tag Queries',
+    displayName: 'Tag queries',
+    noun: 'query',
+    description: 'Open-source modules that name thousands of contracts of a project at once.',
+    navLabel: 'Tag queries',
   },
 ]
 
@@ -72,6 +84,14 @@ export const revRegistryMap: Record<string, string> = Object.fromEntries(
 export const registryDisplayNames: Record<string, string> = Object.fromEntries(
   registries.map((r) => [r.key, r.displayName]),
 )
+
+/** One entry of a list, in a sentence: "token", "domain", "tag", "query". */
+export const registryNouns: Record<string, string> = Object.fromEntries(
+  registries.map((r) => [r.key, r.noun]),
+)
+
+/** The four lists, in the order they are shown everywhere. */
+export const registryList: readonly RegistryConfig[] = registries
 
 /** Converts a composite subgraph ID (itemID@registryAddress) into a clean URL path.
  *  Also accepts a bare itemID + separate registryAddress for cases where `id` isn't available. */
@@ -93,15 +113,15 @@ export const registryNavOptions = registries.map((r) => ({
 
 /** Maps subgraph status values to human-readable display strings */
 export const readableStatusMap: Record<string, string> = {
-  Registered: 'Included',
+  Registered: 'Registered',
   Absent: 'Removed',
-  RegistrationRequested: 'Registration Requested',
-  ClearingRequested: 'Removal Requested',
+  RegistrationRequested: 'Submitted',
+  ClearingRequested: 'Removal requested',
 }
 
 export const challengedStatusMap: Record<string, string> = {
-  RegistrationRequested: 'Challenged Submission',
-  ClearingRequested: 'Challenged Removal',
+  RegistrationRequested: 'Challenged',
+  ClearingRequested: 'Removal challenged',
 }
 
 /** Returns the display status string for an item */
@@ -122,13 +142,13 @@ export const getItemDisplayStatus = (item: { status: string; disputed: boolean; 
 
 /** Tooltip descriptions for each display status */
 export const statusDescriptionMap: Record<string, string> = {
-  'Included': 'The item is in the registry and considered valid under the list policy.',
-  'Registration Requested': 'Pending registration. Can be challenged if it breaks the policy.',
-  'Removal Requested': 'Pending removal. Can be challenged if it complies with the policy and still belongs to the registry.',
-  'Removed': 'The item was previously registered but has been successfully removed from the registry.',
-  'Rejected': 'The submission was challenged and rejected. It never made it into the registry.',
-  'Challenged Submission': 'This request has been challenged. It is waiting for evidence and an arbitrator\'s final decision.',
-  'Challenged Removal': 'This removal request has been challenged. It is waiting for evidence and an arbitrator\'s final decision.',
+  'Registered': 'In the list, and considered valid under its policy.',
+  'Submitted': 'Waiting to be registered. It can be challenged if it breaks the policy.',
+  'Removal requested': 'Someone asked to remove it. The request can be challenged if the entry follows the policy.',
+  'Removed': 'It was registered, and has since been removed.',
+  'Rejected': 'It was challenged and never made it into the list.',
+  'Challenged': 'Challenged: Kleros jurors decide whether it is registered.',
+  'Removal challenged': 'The removal was challenged: Kleros jurors decide whether the entry stays.',
 }
 
 /** Tooltip descriptions for the bounty/reward amount next to status */

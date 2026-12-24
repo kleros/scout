@@ -149,14 +149,14 @@ const Cta = styled(Link)`
   margin-top: 4px;
   padding: 8px 16px;
   border-radius: 999px;
-  background: ${({ theme }) => theme.buttonWhite};
-  color: ${({ theme }) => theme.black};
+  background: ${({ theme }) => theme.accentFill};
+  color: ${({ theme }) => theme.white};
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
 
   &:hover {
-    background: ${({ theme }) => theme.buttonWhiteHover};
+    background: ${({ theme }) => theme.accentFillHover};
   }
 `
 

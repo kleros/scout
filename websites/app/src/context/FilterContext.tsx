@@ -25,6 +25,8 @@ export interface FilterActions {
   toggleDisputed: (disputed: string) => void
   toggleHasEverBeenDisputed: () => void
   setChallengeFilters: (disputed: string[], hasEverBeenDisputed: boolean) => void
+  /** Statuses and challenge states together: one tab of a list. */
+  setView: (view: Pick<FilterState, 'status' | 'disputed'>) => void
   setPage: (page: number) => void
   setOrderDirection: (dir: string) => void
   setText: (text: string) => void
@@ -147,6 +149,17 @@ function useFilterActions(update: Update, defaults: FilterState): FilterActions 
     }))
   }, [update])
 
+  const setView = useCallback(({ status, disputed }: Pick<FilterState, 'status' | 'disputed'>) => {
+    update(prev => ({
+      ...prev,
+      status,
+      disputed,
+      // "Previously challenged" entries are unchallenged now, so it cannot narrow the ones in court.
+      hasEverBeenDisputed: prev.hasEverBeenDisputed && disputed.includes('false'),
+      page: 1,
+    }))
+  }, [update])
+
   const setPage = useCallback((page: number) => {
     update(prev => ({ ...prev, page }))
   }, [update])
@@ -185,13 +198,13 @@ function useFilterActions(update: Update, defaults: FilterState): FilterActions 
   return useMemo(() => ({
     setStatus, toggleStatus,
     setDisputed, toggleDisputed,
-    toggleHasEverBeenDisputed, setChallengeFilters,
+    toggleHasEverBeenDisputed, setChallengeFilters, setView,
     setPage, setOrderDirection, setText,
     setDateRange, setCustomDateRange,
     setChainFilters, resetFilters,
   }), [
     setStatus, toggleStatus, setDisputed, toggleDisputed, toggleHasEverBeenDisputed,
-    setChallengeFilters, setPage, setOrderDirection, setText, setDateRange,
+    setChallengeFilters, setView, setPage, setOrderDirection, setText, setDateRange,
     setCustomDateRange, setChainFilters, resetFilters,
   ])
 }
@@ -312,6 +325,24 @@ function useUrlFilterSlice(defaults: FilterState): FilterSlice {
   return useMemo(() => ({ ...state, ...actions }), [state, actions])
 }
 
+export type ListView = 'current' | 'open' | 'court' | 'registered' | 'off'
+
+/** The tabs of a list. The first is the default: everything except what was removed or rejected. */
+export const LIST_VIEWS: Record<ListView, Pick<FilterState, 'status' | 'disputed'>> = {
+  current: { status: REGISTRY_DEFAULTS.status, disputed: REGISTRY_DEFAULTS.disputed },
+  open: { status: ['RegistrationRequested', 'ClearingRequested'], disputed: ['false'] },
+  court: { status: ['RegistrationRequested', 'ClearingRequested'], disputed: ['true'] },
+  registered: { status: ['Registered'], disputed: REGISTRY_DEFAULTS.disputed },
+  off: { status: ['Absent'], disputed: REGISTRY_DEFAULTS.disputed },
+}
+
+/** The tab the current statuses amount to, if any: the Filters dialog can also mix them freely. */
+export const getListView = (filters: Pick<FilterState, 'status' | 'disputed'>): ListView | undefined =>
+  (Object.keys(LIST_VIEWS) as ListView[]).find(
+    (view) =>
+      sameSet(LIST_VIEWS[view].status, filters.status) && sameSet(LIST_VIEWS[view].disputed, filters.disputed),
+  )
+
 /**
  * How many groups of the Filters dialog narrow the list compared with their defaults (statuses,
  * challenge, date, networks), for the count on the Filters button. The sort order is not a filter.
@@ -322,9 +353,11 @@ export const getActiveFilterCount = (
   scope: 'registry' | 'profile' = 'registry',
 ): number => {
   const defaults = scope === 'profile' ? PROFILE_DEFAULTS : REGISTRY_DEFAULTS
+  // A tab already says which statuses are shown, so it does not count as a filter on top.
+  const isView = scope === 'registry' && !!getListView(filters)
   return [
-    !sameSet(filters.status, defaults.status),
-    !sameSet(filters.disputed, defaults.disputed) || filters.hasEverBeenDisputed !== defaults.hasEverBeenDisputed,
+    !isView && !sameSet(filters.status, defaults.status),
+    (!isView && !sameSet(filters.disputed, defaults.disputed)) || filters.hasEverBeenDisputed !== defaults.hasEverBeenDisputed,
     filters.dateRange !== defaults.dateRange,
     !sameSet(chainFilters, defaults.chainFilters),
   ].filter(Boolean).length

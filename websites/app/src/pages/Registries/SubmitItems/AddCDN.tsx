@@ -9,10 +9,9 @@ import { parseCaip10 } from 'utils/parseCaip10'
 import { errorToast } from 'utils/wrapWithToast'
 import RichAddressForm, { NetworkOption } from './RichAddressForm'
 import ImageUpload from './ImageUpload'
-import FormHeader from './FormHeader'
+import SubmitForm from './SubmitForm'
 import SubmitFooter from './SubmitFooter'
 import {
-  AddContainer,
   ErrorMessage,
   StyledTextInput,
   FieldLabel,
@@ -141,11 +140,33 @@ const AddCDN: React.FC = () => {
     )
 
   return (
-    <AddContainer>
-      <FormHeader
-        title="Submit CDN"
-        googleFormUrl="https://docs.google.com/forms/d/e/1FAIpQLSeO32UBCpIYu3XIKGM-hLqWu51XcsSG1QRxtuycZPyS9mMtVg/viewform"
+    <SubmitForm
+      title="Submit a domain"
+      lead="Tie a contract to a website that uses it, so that a fake site stands out."
+      suggestionUrl="https://docs.google.com/forms/d/e/1FAIpQLSeO32UBCpIYu3XIKGM-hLqWu51XcsSG1QRxtuycZPyS9mMtVg/viewform"
+      preview={{ title: domain, empty: 'example.com', chainId: network.value.split(':')[1] }}
+      checks={
+        <ChecksPanel
+        results={checks.results}
+        checking={checks.checking}
+        onRetry={checks.retry}
+        onApplyFix={applyFix}
       />
+      }
+      footer={
+        <SubmitFooter
+        deposits={deposits}
+        depositsStatus={depositsStatus}
+        onRetryDeposits={retryDeposits}
+        retryingDeposits={retryingDeposits}
+        disabled={submittingDisabled}
+        isSubmitting={isSubmitting}
+        onSubmit={handleSubmit}
+        registryName="cdn"
+        submitLabel="Submit"
+      />
+      }
+    >
       <RichAddressForm
         networkOption={network}
         setNetwork={setNetwork}
@@ -188,7 +209,7 @@ const AddCDN: React.FC = () => {
         registry="cdn"
         role={Roles.CurateItemImage}
         label="Visual proof"
-        buttonLabel="Upload screenshot"
+        buttonLabel="Choose a screenshot"
         hint="A screenshot of the page on this domain where the contract is used."
         withSizeLimit
         tooltip={columns[2].description}
@@ -198,24 +219,7 @@ const AddCDN: React.FC = () => {
       {imageError && (
         <ErrorMessage id={`${id}-image-error`}>{imageError}</ErrorMessage>
       )}
-      <ChecksPanel
-        results={checks.results}
-        checking={checks.checking}
-        onRetry={checks.retry}
-        onApplyFix={applyFix}
-      />
-      <SubmitFooter
-        deposits={deposits}
-        depositsStatus={depositsStatus}
-        onRetryDeposits={retryDeposits}
-        retryingDeposits={retryingDeposits}
-        disabled={submittingDisabled}
-        isSubmitting={isSubmitting}
-        onSubmit={handleSubmit}
-        registryName="cdn"
-        submitLabel="Submit CDN"
-      />
-    </AddContainer>
+    </SubmitForm>
   )
 }
 

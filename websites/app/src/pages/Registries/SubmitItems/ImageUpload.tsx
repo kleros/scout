@@ -13,36 +13,38 @@ import {
   getRoleRestriction,
   validateFileAgainstRestriction,
 } from 'utils/atlasUploadRestrictions'
+import { baseButtonStyles, secondaryButtonStyles } from 'components/Button'
 import UploadIcon from 'svgs/icons/upload.svg'
 import { FieldLabel } from './index'
 
-const StyledLabel = styled.label`
-  cursor: pointer;
-  width: fit-content;
+const Row = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  background: ${({ theme }) => theme.modalInputBackground};
-  color: ${({ theme }) => theme.primaryText};
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 12px;
-  position: relative;
-  font-size: 16px;
-  font-weight: 400;
-  transition: all 0.2s ease;
+  gap: 16px;
 
-  &:hover {
-    background: ${({ theme }) => theme.backgroundFour};
+  img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: 96px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    object-fit: contain;
   }
+`
 
-  &:active {
-    background: ${({ theme }) => theme.backgroundFour};
-  }
+const StyledLabel = styled.label`
+  ${baseButtonStyles}
+  ${secondaryButtonStyles}
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 14px;
+  line-height: 20px;
 
   /* The file input itself is invisible: show the keyboard focus ring on the button around it. */
   &:has(input:focus-visible) {
-    outline: 2px solid ${({ theme }) => theme.klerosUIComponentsPrimaryBlue};
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 `
@@ -55,19 +57,15 @@ const StyledInput = styled.input`
 `
 
 const StyledUploadIcon = styled(UploadIcon)`
-  width: 16px;
-  height: 16px;
-
-  path {
-    fill: ${({ theme }) => theme.primaryText};
-  }
+  width: 13px;
+  height: 13px;
 `
 
 const Hint = styled.p`
-  margin: -6px 0 0;
+  margin: -4px 0 2px;
+  color: var(--faint);
   font-size: 13px;
   line-height: 18px;
-  color: ${({ theme }) => theme.secondaryText};
 `
 
 type Restriction = ReturnType<typeof getRoleRestriction>
@@ -175,8 +173,10 @@ const ImageUpload: React.FC<{
     <>
       <FieldLabel help={tooltip}>{label}</FieldLabel>
       {fullHint ? <Hint id={hintId}>{fullHint}</Hint> : null}
+      <Row>
       <StyledLabel>
-        {buttonLabel} <StyledUploadIcon aria-hidden="true" />
+        <StyledUploadIcon aria-hidden="true" />
+        {value ? 'Choose another' : buttonLabel}
         <StyledInput
           type="file"
           onChange={handleFileChange}
@@ -191,13 +191,12 @@ const ImageUpload: React.FC<{
       </StyledLabel>
       {previewUrl && !previewFailed && (
         <img
-          width={200}
-          height={200}
           src={previewUrl}
           alt={`Selected ${label.toLowerCase()}`}
           onError={() => setPreviewFailed(true)}
         />
       )}
+      </Row>
     </>
   )
 }

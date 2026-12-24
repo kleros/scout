@@ -1,27 +1,14 @@
 import React, { useCallback } from "react";
-import styled from "styled-components";
-
 import { useAppKit, useAppKitState } from "@reown/appkit/react";
 import { useAccount, useSwitchChain } from "wagmi";
 
-import Button from "components/Button";
+import { StyledButton } from "components/Button";
 
 import { SUPPORTED_CHAINS, DEFAULT_CHAIN } from "consts/chains";
 import { isUserRejection } from "utils/parseWagmiError";
 import { errorToast } from "utils/wrapWithToast";
 
 import AccountDisplay from "./AccountDisplay";
-
-const StyledButton = styled(Button)`
-  color: ${({ theme }) => theme.black};
-
-  &:disabled {
-    background: ${({ theme }) => theme.buttonDisabled};
-    color: ${({ theme }) => theme.buttonDisabledText};
-    border: 1px solid ${({ theme }) => theme.buttonDisabled};
-    cursor: not-allowed;
-  }
-`;
 
 export const SwitchChainButton: React.FC<{ className?: string }> = ({ className }) => {
   const { switchChain, isPending } = useSwitchChain();
@@ -42,11 +29,12 @@ export const SwitchChainButton: React.FC<{ className?: string }> = ({ className 
   return (
     <StyledButton
       type="button"
+      size="small"
       className={className}
       disabled={isPending}
       onClick={handleSwitch}
     >
-      {isPending ? "Switching..." : `Switch to ${chainName}`}
+      {isPending ? "Switching…" : `Switch to ${chainName}`}
     </StyledButton>
   );
 };
@@ -56,6 +44,8 @@ const ConnectButton: React.FC<{ className?: string }> = ({ className }) => {
   const { open: isOpen } = useAppKitState();
   return (
     <StyledButton
+      type="button"
+      size="small"
       className={className}
       disabled={isOpen}
       onClick={async () => open({ view: "Connect" })}

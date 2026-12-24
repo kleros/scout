@@ -1,50 +1,53 @@
 import styled, { css } from 'styled-components'
 import { responsiveSize } from 'styles/responsiveSize'
 
-// Base button styles - shared across all button variants
+// What every button shares. A button is a pill; nothing else in the app is.
 export const baseButtonStyles = css`
-  font-family: "Manrope", sans-serif;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-weight: 500;
   border-radius: 9999px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.18s var(--ease), border-color 0.18s var(--ease), color 0.18s var(--ease);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   white-space: nowrap;
+  text-decoration: none;
 `
 
-// Primary button styles (white background)
+// The one thing to do next: solid accent.
 export const primaryButtonStyles = css`
-  background: ${({ theme }) => theme.buttonWhite};
-  color: ${({ theme }) => theme.black};
-  border: none;
+  background: ${({ theme }) => theme.accentFill};
+  color: ${({ theme }) => theme.white};
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 
   &:hover:not(:disabled) {
-    background: ${({ theme }) => theme.buttonWhiteHover};
+    background: ${({ theme }) => theme.accentFillHover};
   }
 
   &:active:not(:disabled) {
-    background: ${({ theme }) => theme.buttonWhiteActive};
+    background: ${({ theme }) => theme.accentFill};
   }
 
   &:disabled {
-    background: ${({ theme }) => theme.buttonDisabled};
-    color: ${({ theme }) => theme.buttonDisabledText};
-    border: 1px solid ${({ theme }) => theme.buttonDisabled};
+    background: ${({ theme }) => theme.hoverBackground};
+    color: ${({ theme }) => theme.tertiaryText};
+    box-shadow: none;
     cursor: not-allowed;
   }
 `
 
-// Secondary button styles (transparent with semi-opaque white border)
+// Everything else that can be pressed: a hairline, filled on hover.
 export const secondaryButtonStyles = css`
   background: transparent;
   color: ${({ theme }) => theme.primaryText};
-  border: 1px solid ${({ theme }) => theme.buttonSecondaryBorder};
+  border: 1px solid ${({ theme }) => theme.borderSubtle};
 
   &:hover:not(:disabled) {
     background: ${({ theme }) => theme.hoverBackground};
-    border-color: ${({ theme }) => theme.primaryText};
+    border-color: ${({ theme }) => theme.borderHover};
   }
 
   &:active:not(:disabled) {
@@ -53,8 +56,8 @@ export const secondaryButtonStyles = css`
 
   &:disabled {
     background: transparent;
-    color: ${({ theme }) => theme.buttonDisabledText};
-    border-color: ${({ theme }) => theme.buttonDisabled};
+    color: ${({ theme }) => theme.tertiaryText};
+    border-color: ${({ theme }) => theme.divider};
     cursor: not-allowed;
   }
 `
@@ -63,8 +66,10 @@ export const secondaryButtonStyles = css`
 const Button = styled.button`
   ${baseButtonStyles}
   ${primaryButtonStyles}
-  font-size: 16px;
-  padding: 10px ${responsiveSize(16, 24)};
+  font-size: 14px;
+  line-height: 20px;
+  min-height: 40px;
+  padding: 9px ${responsiveSize(16, 20)};
 `
 
 // Variant button component with size and variant options
@@ -79,18 +84,24 @@ export const StyledButton = styled.button<{
     switch (size) {
       case 'small':
         return css`
-          font-size: 14px;
-          padding: 8px 16px;
+          font-size: 13px;
+          line-height: 18px;
+          min-height: 36px;
+          padding: 8px 14px;
         `
       case 'large':
         return css`
-          font-size: 16px;
+          font-size: 15px;
+          line-height: 22px;
+          min-height: 48px;
           padding: 12px 24px;
         `
       default: // medium
         return css`
           font-size: 14px;
-          padding: 10px 20px;
+          line-height: 20px;
+          min-height: 40px;
+          padding: 9px 18px;
         `
     }
   }}

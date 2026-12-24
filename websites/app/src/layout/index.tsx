@@ -6,14 +6,12 @@ import { ErrorBoundary } from "react-error-boundary";
 import ErrorFallback from "components/ErrorFallback";
 import Footer from "./Footer";
 import Header from "./Header";
-import LoadingGif from "gifs/loading-icosahedron.gif";
 
 const Container = styled.div`
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   width: 100%;
-  background-color: ${({ theme }) => theme.lightGrey};
   /* clip (not hidden) keeps the header sticky: hidden would make this box the sticky scroll container. */
   overflow-x: hidden;
   @supports (overflow-x: clip) {
@@ -24,7 +22,6 @@ const Container = styled.div`
 const ContentArea = styled.main`
   display: flex;
   flex: 1;
-  background-color: ${({ theme }) => theme.lightBackground};
   width: 100%;
 
   /* Focused only by the skip link: no ring around the whole page. */
@@ -40,10 +37,10 @@ const SkipLink = styled.a`
   z-index: 10000;
   padding: 8px 16px;
   border-radius: 9999px;
-  background: ${({ theme }) => theme.buttonWhite};
-  color: ${({ theme }) => theme.black};
+  background: var(--accent-fill);
+  color: #ffffff;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   transform: translateY(-200%);
 
   &:focus {
@@ -56,85 +53,97 @@ const Notifications = styled(ToastContainer)`
   padding-top: 70px;
   pointer-events: none;
 
-  /* Black text on the coloured fills (6.5:1 to 13:1); in-progress toasts are dark. */
-  --toastify-font-family: "Manrope", sans-serif;
-  --toastify-text-color-info: #000000;
-  --toastify-text-color-success: #000000;
-  --toastify-text-color-warning: #000000;
-  --toastify-text-color-error: #000000;
-  --toastify-color-light: ${({ theme }) => theme.backgroundFour};
-  --toastify-text-color-light: ${({ theme }) => theme.primaryText};
-  --toastify-spinner-color: ${({ theme }) => theme.primaryBlue};
-  --toastify-spinner-color-empty-area: ${({ theme }) => theme.whiteLowOpacityStrong};
+  /* Every message on the same dark card; its icon and its progress line carry the colour. */
+  --toastify-font-family: var(--font-sans);
+  --toastify-toast-width: 360px;
+  --toastify-toast-bd-radius: var(--radius);
+  --toastify-color-light: var(--popover);
+  --toastify-text-color-light: var(--text);
+  --toastify-text-color-info: var(--text);
+  --toastify-text-color-success: var(--text);
+  --toastify-text-color-warning: var(--text);
+  --toastify-text-color-error: var(--text);
+  --toastify-icon-color-info: var(--accent);
+  --toastify-icon-color-success: var(--listed);
+  --toastify-icon-color-warning: var(--court);
+  --toastify-icon-color-error: var(--off);
+  --toastify-spinner-color: var(--accent);
+  --toastify-spinner-color-empty-area: var(--line-strong);
 
   .Toastify__toast {
     pointer-events: auto;
-    font-family: "Manrope", sans-serif;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--popover);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 20px;
+    box-shadow: ${({ theme }) => theme.shadowDropdown};
   }
 
-  .Toastify__toast--default {
-    border: 1px solid ${({ theme }) => theme.stroke};
-  }
-
-  .Toastify__toast--info .Toastify__close-button,
-  .Toastify__toast--success .Toastify__close-button,
-  .Toastify__toast--warning .Toastify__close-button,
-  .Toastify__toast--error .Toastify__close-button {
-    color: #000000;
-    opacity: 0.7;
-  }
-
-  .Toastify__toast--info {
-    background: ${({ theme }) => theme.secondaryBlue};
-  }
-
-  .Toastify__toast--success {
-    background: ${({ theme }) => theme.success};
-  }
-
-  .Toastify__toast--error {
-    background: ${({ theme }) => theme.error};
-  }
-
-  .Toastify__toast--warning {
-    background: ${({ theme }) => theme.warning};
+  .Toastify__toast .Toastify__close-button {
+    color: var(--muted);
+    opacity: 1;
   }
 
   .Toastify__progress-bar--info {
-    background: ${({ theme }) => theme.primaryBlue};
+    background: var(--accent);
   }
 
   .Toastify__progress-bar--success {
-    background: ${({ theme }) => theme.successLight};
+    background: var(--listed);
   }
 
   .Toastify__progress-bar--error {
-    background: ${({ theme }) => theme.errorLight};
+    background: var(--off);
   }
 
   .Toastify__progress-bar--warning {
-    background: ${({ theme }) => theme.warningLight};
+    background: var(--court);
   }
 `;
 
-const LoadingContainer = styled.div`
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 120px;
-  min-height: 400px;
-  width: 100%;
-`;
+/* A line under the header while a page's code arrives; most arrive before it shows. */
+const LoadingLine = styled.div`
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  right: 0;
+  height: 2px;
+  overflow: hidden;
+  animation: appear 0.2s 0.25s both;
 
-const LoadingImage = styled.img`
-  height: 90px;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 30%;
+    border-radius: 2px;
+    background: var(--accent);
+    animation: slide 1.1s infinite ease-in-out;
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes slide {
+    from {
+      transform: translateX(-110%);
+    }
+    to {
+      transform: translateX(450%);
+    }
+  }
 `;
 
 const LoadingFallback: React.FC = () => (
-  <LoadingContainer role="status">
-    <LoadingImage src={LoadingGif} alt="" />
+  <LoadingLine role="status">
     <span className="visually-hidden">Loading…</span>
-  </LoadingContainer>
+  </LoadingLine>
 );
 
 /**

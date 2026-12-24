@@ -1,35 +1,29 @@
 import React, { useMemo, useRef, useState } from 'react'
-import styled, { css } from 'styled-components'
-import { useParams, useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom'
-import { formatEther } from 'ethers'
+import styled from 'styled-components'
+import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { useAccount } from 'wagmi'
 import { useAppKit } from '@reown/appkit/react'
-import { landscapeStyle, MAX_WIDTH_LANDSCAPE } from 'styles/landscapeStyle'
-import { responsiveSize } from 'styles/responsiveSize'
 import { useItemDetailsQuery } from 'hooks/queries'
-import LoadingItems from '../Registries/LoadingItems'
 import ConfirmationBox from 'components/ConfirmationBox'
-import ErrorState from 'components/ErrorState'
 import { useClockAt } from 'hooks/countdown'
 import { useDocumentTitle } from 'hooks/useDocumentTitle'
+import { Page, Panel } from 'components/Page'
 import ScrollTop from 'components/ScrollTop'
-import ArrowLeftIcon from 'assets/svgs/icons/arrow-left.svg'
+import BackLink from 'components/BackLink'
 import EvidenceAttachmentDisplay from 'components/AttachmentDisplay'
 import useAppealCost from 'hooks/useAppealCost'
 import useRegistryParameters from 'hooks/useRegistryParameters'
 import { itemToStatusCode, STATUS_CODE } from 'utils/itemStatus'
-import { registryMap, revRegistryMap, registryDisplayNames, getItemDisplayStatus } from 'utils/items'
+import { formatXdai } from 'utils/formatXdai'
+import { GraphItem, registryMap, revRegistryMap, registryDisplayNames } from 'utils/items'
 import { getAppealInfo, isRemovalRequest } from 'utils/itemDetails'
-import Item from '../Registries/ItemsList/Item'
-import Breadcrumb from './components/Breadcrumb'
-import Deadline from './components/Deadline'
+import ActionPanel from './components/ActionPanel'
+import EntryHead from './components/EntryHead'
+import ItemTimeline from './components/ItemTimeline'
+import LoadingEntry from './components/LoadingEntry'
 import ItemDetailsContent from './components/ItemDetailsContent'
 import ItemUnavailable from './components/ItemUnavailable'
 import WithdrawRewards from './components/WithdrawRewards'
-import { hoverShortTransitionTiming } from 'styles/commonStyles'
-import { IdenticonOrAvatar, AddressOrName } from 'components/ConnectWallet/AccountDisplay'
-import { formatTimestamp } from 'utils/formatTimestamp'
-import ArrowIcon from 'assets/svgs/icons/arrow.svg'
 import { errorToast, infoToast } from 'utils/wrapWithToast'
 import { isUserRejection, parseWagmiError } from 'utils/parseWagmiError'
 import { useCurateInteractions } from 'hooks/contracts/useCurateInteractions'
@@ -45,133 +39,84 @@ const ITEM_ID_PATTERN = /^0x[0-9a-fA-F]{64}$/
 const shortName = (name: string, max = 60) =>
   name.length > max ? `${name.slice(0, max - 1).trimEnd()}…` : name
 
-const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  color: ${({ theme }) => theme.primaryText};
-  padding: 32px 16px 64px;
-  font-family: "Manrope", sans-serif;
-  background: ${({ theme }) => theme.lightBackground};
-  width: 100%;
-  max-width: ${MAX_WIDTH_LANDSCAPE};
-  margin: 0 auto;
-
-  ${landscapeStyle(
-    () => css`
-      padding: 48px ${responsiveSize(0, 48)} 60px;
-    `,
-  )}
-`
-
 const TopBar = styled.div`
   display: flex;
-  width: 100%;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
   gap: 16px;
-  flex-wrap: wrap;
-`
-
-const TopActions = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-`
-
-const ReturnButton = styled(Link)`
-  background: none;
-  border: none;
-  color: ${({ theme }) => theme.secondaryBlue};
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  padding: 8px 16px;
-  border-radius: 8px;
-  text-decoration: none;
-  ${hoverShortTransitionTiming}
-
-  &:hover {
-    color: ${({ theme }) => theme.primaryBlue};
-  }
-
-  svg {
-    width: 16px;
-    height: 16px;
-
-    path {
-      fill: ${({ theme }) => theme.secondaryBlue};
-      ${hoverShortTransitionTiming}
-    }
-  }
-
-  &:hover svg path {
-    fill: ${({ theme }) => theme.primaryBlue};
-  }
+  min-height: 38px;
+  margin-bottom: 20px;
 `
 
 const AttentionSlot = styled.div`
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 
   &:empty {
     display: none;
   }
 `
 
-const MainCard = styled.div`
-  background: transparent;
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 12px;
-  padding: 32px;
+/* The entry on the left; what can be done about it, and what happened to it, on the right. */
+const Columns = styled.div`
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 32px;
-  width: 100%;
+  grid-template:
+    'head side' auto
+    'main side' 1fr / minmax(0, 1fr) 368px;
+  gap: 24px 40px;
+  align-items: start;
 
-  ${landscapeStyle(
-    () => css`
-      grid-template-columns: 1fr 380px;
-      gap: 40px;
-    `,
-  )}
+  @media (max-width: 960px) {
+    grid-template:
+      'head' auto
+      'side' auto
+      'main' auto
+      'past' auto / minmax(0, 1fr);
+    gap: 20px;
+  }
 `
 
-const LeftSection = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  order: 1;
-
-  ${landscapeStyle(
-    () => css`
-      order: 2;
-    `,
-  )}
-`
-
-const RightSection = styled.div`
-  display: flex;
-  flex-direction: column;
+const HeadCell = styled.div`
+  grid-area: head;
   min-width: 0;
-  order: 2;
-
-  ${landscapeStyle(
-    () => css`
-      order: 1;
-    `,
-  )}
 `
 
-const ItemCardWrapper = styled.div`
-  width: 100%;
-  display: flex;
-  flex-direction: column;
+const MainCell = styled.div`
+  grid-area: main;
+  min-width: 0;
+`
 
-  > div {
-    margin-bottom: 0;
+const SideCell = styled.aside`
+  grid-area: side;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+
+  @media (max-width: 960px) {
+    display: contents;
+  }
+`
+
+const ActionCell = styled.div`
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+
+  @media (max-width: 960px) {
+    grid-area: side;
+  }
+`
+
+const HistoryCell = styled(Panel)`
+  padding: 18px 20px 20px;
+
+  h2 {
+    margin: 0 0 16px;
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  @media (max-width: 960px) {
+    grid-area: past;
   }
 `
 
@@ -179,12 +124,13 @@ const IpfsWarning = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: ${({ theme }) => theme.lightBackground};
-  border: 1px solid ${({ theme }) => theme.warning};
-  border-radius: 8px;
-  padding: 12px 16px;
-  font-size: 13px;
-  color: ${({ theme }) => theme.warning};
+  margin-top: 20px;
+  border: 1px solid var(--open);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
   word-break: break-word;
 `
 
@@ -201,8 +147,7 @@ const IpfsActions = styled.div`
     border: none;
     background: none;
     font: inherit;
-    font-weight: 600;
-    color: ${({ theme }) => theme.primaryText};
+    color: var(--accent);
     text-decoration: underline;
     text-underline-offset: 2px;
     cursor: pointer;
@@ -211,81 +156,6 @@ const IpfsActions = styled.div`
   button:disabled {
     cursor: not-allowed;
     opacity: 0.6;
-  }
-`
-
-const SubmissionDetailsSection = styled.div`
-  background: transparent;
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-top: none;
-  border-bottom-left-radius: 12px;
-  border-bottom-right-radius: 12px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin-top: -12px;
-`
-
-const DetailRow = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  row-gap: 4px;
-  font-size: 12px;
-  color: ${({ theme }) => theme.secondaryText};
-  line-height: 1.5;
-  text-align: center;
-`
-
-const SubmitterLink = styled(Link)`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  text-decoration: none;
-  cursor: pointer !important;
-
-  label {
-    color: ${({ theme }) => theme.secondaryText};
-    cursor: pointer;
-  }
-
-  svg {
-    width: 12px;
-    height: 12px;
-    path {
-      fill: ${({ theme }) => theme.secondaryText};
-    }
-  }
-
-  &:hover {
-    cursor: pointer !important;
-    label {
-      color: ${({ theme }) => theme.primaryText};
-    }
-
-    svg {
-      path {
-        fill: ${({ theme }) => theme.primaryText};
-      }
-    }
-  }
-`
-
-const SubmissionDate = styled(Link)`
-  color: ${({ theme }) => theme.secondaryText};
-  font-size: 12px;
-  font-style: italic;
-  text-decoration: none;
-  cursor: pointer;
-  transition: color 0.2s ease;
-
-  &:hover {
-    color: ${({ theme }) => theme.primaryText};
-    text-decoration: underline;
   }
 `
 
@@ -341,18 +211,17 @@ const ItemDetails: React.FC = () => {
 
   useDocumentTitle(
     !isValidItemId || detailsData === null
-      ? `Item not found · ${registryName}`
+      ? `Entry not found · ${registryName}`
       : detailsData
         ? `${shortName(displayName)} · ${registryName}`
         : detailsFailed
-          ? `Item did not load · ${registryName}`
+          ? `Entry did not load · ${registryName}`
           : undefined,
   )
 
   // Fetch registry parameters
   const {
     data: registryParameters,
-    isLoading: registryParametersLoading,
     isError: registryParametersError,
     isFetching: registryParametersFetching,
     refetch: refetchRegistryParameters,
@@ -400,9 +269,7 @@ const ItemDetails: React.FC = () => {
 
   const formattedDepositCost = useMemo(() => {
     if (!detailsData || !deposits || arbitrationCostData === undefined) {
-      // Show loading indicator if registry parameters are being fetched; nothing when they failed
-      // (the error under the card says so and offers to try again).
-      return registryParametersLoading ? 'Loading...' : undefined
+      return undefined
     }
     let sum = 0n
     if (detailsData.status === 'Registered') {
@@ -412,8 +279,8 @@ const ItemDetails: React.FC = () => {
     } else if (detailsData.status === 'ClearingRequested') {
       sum = arbitrationCostData + deposits.removalChallengeBaseDeposit
     }
-    return `${Number(formatEther(sum))} xDAI`
-  }, [detailsData, deposits, arbitrationCostData, registryParametersLoading])
+    return formatXdai(sum)
+  }, [detailsData, deposits, arbitrationCostData])
 
   // Fetch appeal cost for disputed items
   const {
@@ -463,11 +330,6 @@ const ItemDetails: React.FC = () => {
     !!detailsData?.disputed &&
     !latestRequest?.resolved &&
     (statusCode === STATUS_CODE.CROWDFUNDING || statusCode === STATUS_CODE.CROWDFUNDING_WINNER)
-
-  // A fresh object when the status changes, so the card re-reads it too (it memoises on the item):
-  // at the end of the challenge period "Challenge Item" becomes "Execute Submission" in place.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const cardItem = useMemo(() => (detailsData ? { ...detailsData } : detailsData), [detailsData, statusCode])
 
   const appealDataFailed = shouldShowCrowdfunding && (registryParametersFailed || appealCostFailed)
   const retryAppealData = () => {
@@ -532,21 +394,39 @@ const ItemDetails: React.FC = () => {
     }
   }
 
+  const openAction = (actionType: string) => {
+    // The dialog needs the deposit: say why it cannot open yet.
+    if (!deposits || arbitrationCostData === undefined) {
+      if (registryParametersFailed) {
+        refetchRegistryParameters()
+        infoToast('Loading the deposit from Gnosis again. Try again in a moment.')
+      } else {
+        infoToast('The deposit is still loading. Try again in a moment.')
+      }
+      return
+    }
+    setIsConfirmationOpen(true)
+    setEvidenceConfirmationType(actionType)
+    // The page is no longer polled every few seconds: read the item again as the
+    // dialog opens, so it acts on the item as it is now.
+    refetchDetails()
+  }
+
   // A registry address no registry has leads back home rather than to a "Page not found".
   const knownRegistry = !!registryMap[registrySlug]
   const backUrl = knownRegistry ? `/${registrySlug}` : '/home'
   const backLabel = knownRegistry ? `Back to ${registryName}` : 'Go to Home'
   if (!isValidItemId) {
     return (
-      <Container>
+      <Page>
         <ItemUnavailable kind="invalid" registryName={registryName} backUrl={backUrl} backLabel={backLabel} />
-      </Container>
+      </Page>
     )
   }
 
   if (detailsData === undefined) {
     return (
-      <Container>
+      <Page>
         {detailsFailed ? (
           <ItemUnavailable
             kind="error"
@@ -557,36 +437,22 @@ const ItemDetails: React.FC = () => {
             retrying={detailsFetching}
           />
         ) : (
-          <LoadingItems label="Loading the item" />
+          <LoadingEntry />
         )}
-      </Container>
+      </Page>
     )
   }
 
   if (detailsData === null) {
     return (
-      <Container>
+      <Page>
         <ItemUnavailable kind="not-found" registryName={registryName} backUrl={backUrl} backLabel={backLabel} />
-      </Container>
+      </Page>
     )
   }
 
-  const returnButton = (
-    <ReturnButton to={registryUrl} onClick={handleBackClick}>
-      <ArrowLeftIcon aria-hidden="true" />
-      Return
-    </ReturnButton>
-  )
-
-  const isPendingRequest =
-    !detailsData.disputed && (detailsData.status === 'RegistrationRequested' || detailsData.status === 'ClearingRequested')
-  const isRemoval = isRemovalRequest(latestRequest, detailsData.status)
-  // Deposits matter wherever the card offers to challenge or remove.
-  const showParametersError =
-    registryParametersFailed && !detailsData.disputed && detailsData.status !== 'Absent'
-
   return (
-    <Container>
+    <Page>
       <ScrollTop />
       {isAttachmentOpen ? (
         <EvidenceAttachmentDisplay />
@@ -607,20 +473,11 @@ const ItemDetails: React.FC = () => {
             />
           )}
 
-          {/* The page's heading for screen readers; the name is shown in the breadcrumb and the card. */}
-          <h1 className="visually-hidden">
-            {displayName} · {registryName}
-          </h1>
           <TopBar>
-            <Breadcrumb registryName={breadcrumbName} itemName={displayName} registryUrl={registryUrl} useHistoryBack={cameFromApp} />
-            {NOTIFY_ENABLED ? (
-              <TopActions>
-                <FollowButton itemId={itemId} />
-                {returnButton}
-              </TopActions>
-            ) : (
-              returnButton
-            )}
+            <BackLink to={registryUrl} onClick={handleBackClick}>
+              {breadcrumbName}
+            </BackLink>
+            {NOTIFY_ENABLED ? <FollowButton itemId={itemId} /> : null}
           </TopBar>
 
           <AttentionSlot>
@@ -634,8 +491,46 @@ const ItemDetails: React.FC = () => {
             />
           </AttentionSlot>
 
-          <MainCard>
-            <RightSection>
+          <Columns>
+            <HeadCell>
+              <EntryHead item={detailsData as unknown as GraphItem} />
+              {(!detailsData.props || detailsData.props.length === 0) && detailsData.data && (
+                <IpfsWarning role="alert">
+                  <span>What this entry says could not be loaded from IPFS.</span>
+                  <IpfsActions>
+                    <button type="button" onClick={() => refetchDetails()} disabled={detailsFetching}>
+                      {detailsFetching ? 'Trying again...' : 'Try again'}
+                    </button>
+                    <a href={`${KLEROS_CDN_BASE}${detailsData.data}`} target="_blank" rel="noopener noreferrer">
+                      Open the raw file
+                    </a>
+                  </IpfsActions>
+                </IpfsWarning>
+              )}
+            </HeadCell>
+            <SideCell>
+              <ActionCell>
+                <ActionPanel
+                  item={detailsData}
+                  registryName={registrySlug}
+                  cost={formattedDepositCost}
+                  deadline={challengeDeadline}
+                  now={now}
+                  failed={registryParametersFailed}
+                  retrying={registryParametersFetching}
+                  onRetry={() => refetchRegistryParameters()}
+                  onAct={openAction}
+                  onExecute={handleExecuteRequest}
+                  executing={isExecuting}
+                />
+                <WithdrawRewards item={detailsData} registryAddress={registryAddress} />
+              </ActionCell>
+              <HistoryCell aria-labelledby="entry-history">
+                <h2 id="entry-history">History</h2>
+                <ItemTimeline detailsData={detailsData} />
+              </HistoryCell>
+            </SideCell>
+            <MainCell>
               <ItemDetailsContent
                 detailsData={detailsData}
                 statusCode={statusCode}
@@ -653,121 +548,11 @@ const ItemDetails: React.FC = () => {
                 itemID={itemID}
                 compositeItemId={itemId}
               />
-            </RightSection>
-
-            <LeftSection>
-              <ItemCardWrapper>
-                <Item
-                  item={cardItem ?? detailsData}
-                  challengePeriodDuration={challengePeriodDuration}
-                  showActionButtons={true}
-                  showFileLinks
-                  onActionButtonClick={(actionType) => {
-                    // The dialog needs the deposit: say why it cannot open yet.
-                    if (!deposits || arbitrationCostData === undefined) {
-                      if (registryParametersFailed) {
-                        refetchRegistryParameters()
-                        infoToast('Loading the deposit from Gnosis again. Try again in a moment.')
-                      } else {
-                        infoToast('The deposit is still loading. Try again in a moment.')
-                      }
-                      return
-                    }
-                    setIsConfirmationOpen(true)
-                    setEvidenceConfirmationType(actionType)
-                    // The page is no longer polled every few seconds: read the item again as the
-                    // dialog opens, so it acts on the item as it is now.
-                    refetchDetails()
-                  }}
-                  onExecuteButtonClick={handleExecuteRequest}
-                  isExecuting={isExecuting}
-                  actionButtonCost={formattedDepositCost}
-                  hideBottomTimers={true}
-                  seamlessBottom={true}
-                />
-              </ItemCardWrapper>
-
-              {(!detailsData.props || detailsData.props.length === 0) && detailsData.data && (
-                <IpfsWarning role="alert">
-                  <span>This item&apos;s data could not be loaded from IPFS.</span>
-                  <IpfsActions>
-                    <button type="button" onClick={() => refetchDetails()} disabled={detailsFetching}>
-                      {detailsFetching ? 'Trying again...' : 'Try again'}
-                    </button>
-                    <a href={`${KLEROS_CDN_BASE}${detailsData.data}`} target="_blank" rel="noopener noreferrer">
-                      Open the raw file
-                    </a>
-                  </IpfsActions>
-                </IpfsWarning>
-              )}
-
-              <SubmissionDetailsSection>
-                <DetailRow>
-                  Submitted on:
-                  <SubmissionDate
-                    to={`/tx/${detailsData.requests[detailsData.requests.length - 1].creationTx}`}
-                  >
-                    {formatTimestamp(Number(detailsData.requests[detailsData.requests.length - 1].submissionTime), true)}
-                  </SubmissionDate>
-                  by
-                  <SubmitterLink
-                    to={`/profile/pending?address=${detailsData.requests[detailsData.requests.length - 1].requester}`}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <IdenticonOrAvatar size="20" address={detailsData.requests[detailsData.requests.length - 1].requester as `0x${string}`} />
-                    <AddressOrName address={detailsData.requests[detailsData.requests.length - 1].requester as `0x${string}`} smallDisplay />
-                    <ArrowIcon />
-                  </SubmitterLink>
-                </DetailRow>
-                {showParametersError && (
-                  // In place of the deadline row: what failed, and a way to try again.
-                  <ErrorState
-                    compact
-                    title="The deposit and the challenge period did not load."
-                    message="Scout reads them from Gnosis, which did not answer. Check your connection and try again."
-                    onRetry={() => refetchRegistryParameters()}
-                    retrying={registryParametersFetching}
-                  />
-                )}
-                {isPendingRequest && challengeDeadline !== null && (
-                  now <= challengeDeadline ? (
-                    <DetailRow>
-                      Challenge period ends in <Deadline at={challengeDeadline} />
-                    </DetailRow>
-                  ) : (
-                    <DetailRow>
-                      Challenge period over with no challenge. Anyone can now execute the request to{' '}
-                      {isRemoval ? 'remove the item' : 'include the item'}, and the{' '}
-                      {isRemoval ? 'remover' : 'submitter'} gets the deposit back.
-                    </DetailRow>
-                  )
-                )}
-                {detailsData.status === 'Registered' && (() => {
-                  // Find the successful registration request (may not be requests[0] if a removal was challenged)
-                  const registrationRequest = detailsData.requests?.find(
-                    req => req.requestType?.toLowerCase() === 'registrationrequested' && req.resolved && req.resolutionTime
-                  )
-                  return registrationRequest?.resolutionTime ? (
-                    <DetailRow>
-                      Included on: {formatTimestamp(Number(registrationRequest.resolutionTime), true)}
-                    </DetailRow>
-                  ) : null
-                })()}
-                {detailsData.status === 'Absent' && detailsData.requests?.[0]?.resolutionTime && (
-                  <DetailRow>
-                    {/* A rejected submission was never in the registry, so it was not "removed". */}
-                    {getItemDisplayStatus(detailsData) === 'Rejected' ? 'Rejected on:' : 'Removed on:'}{' '}
-                    {formatTimestamp(Number(detailsData.requests[0].resolutionTime), true)}
-                  </DetailRow>
-                )}
-              </SubmissionDetailsSection>
-
-              <WithdrawRewards item={detailsData} registryAddress={registryAddress} />
-            </LeftSection>
-          </MainCard>
+            </MainCell>
+          </Columns>
         </>
       )}
-    </Container>
+    </Page>
   )
 }
 

@@ -54,7 +54,7 @@ const StyledDayPickerWrapper = styled.div`
       border: 1px solid ${({ theme }) => theme.stroke};
       border-radius: 8px;
       color: ${({ theme }) => theme.primaryText};
-      font-family: "Manrope", sans-serif;
+      font-family: var(--font-sans);
       font-size: 14px;
       font-weight: 600;
       padding: 6px 28px 6px 12px;

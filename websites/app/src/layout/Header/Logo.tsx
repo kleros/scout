@@ -1,38 +1,49 @@
 import React from "react";
 import styled from "styled-components";
-
-import { hoverShortTransitionTiming } from "styles/commonStyles";
-
 import { Link } from "react-router-dom";
 
-import KlerosScoutLogo from "svgs/header/kleros-scout.svg";
+import ScoutMark from "svgs/header/scout-mark.svg";
 
-const Container = styled.div`
+/*
+ * The winged horse exactly as Kleros draws it, and the name beside it in capitals. Only the drawing
+ * is the brand: the name is live text in the site's own face, a third of the drawing's height.
+ */
+const LogoLink = styled(Link)`
   display: flex;
-  flex-direction: row;
   align-items: center;
-  gap: 16px;
-`;
-
-const StyledKlerosScoutLogo = styled(KlerosScoutLogo)`
-  ${hoverShortTransitionTiming}
-  max-height: 40px;
-  width: auto;
+  flex: none;
+  gap: 10px;
+  color: var(--text);
+  font-size: 17px;
+  line-height: 1;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: opacity 0.18s var(--ease);
 
   &:hover {
-    path {
-      fill: ${({ theme }) => theme.white}BF;
-    }
+    opacity: 0.8;
+  }
+
+  svg {
+    display: block;
+    flex: none;
+    width: auto;
+    height: 36px;
   }
 `;
 
+/* The space after the last letter is not part of the word. */
+const Name = styled.span`
+  margin-right: -0.1em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+`;
+
 const Logo: React.FC = () => (
-  <Container>
-    {" "}
-    <Link to={"/"} aria-label="Kleros Scout home">
-      <StyledKlerosScoutLogo aria-hidden="true" focusable="false" />
-    </Link>
-  </Container>
+  <LogoLink to="/home" aria-label="Kleros Scout, home">
+    <ScoutMark aria-hidden="true" focusable="false" />
+    <Name aria-hidden="true">Scout</Name>
+  </LogoLink>
 );
 
 export default Logo;

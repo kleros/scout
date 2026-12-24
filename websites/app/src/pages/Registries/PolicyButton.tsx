@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import styled, { keyframes } from 'styled-components';
+import styled from 'styled-components';
 import { useItemCountsQuery } from 'hooks/queries';
 import { usePolicyHistory } from 'hooks/usePolicyHistory';
 import { useAttachment } from 'hooks/useAttachment';
@@ -7,63 +7,30 @@ import { registryMap } from 'utils/items';
 import { formatUpdatedAgo, POLICY_RECENT_THRESHOLD_DAYS } from 'utils/date';
 import { formatTimestamp } from 'utils/formatTimestamp';
 import { KLEROS_CDN_BASE } from 'consts/index';
-import { hoverShortTransitionTiming } from 'styles/commonStyles';
-import InfoCircleIcon from 'svgs/icons/info-circle.svg';
-import PolicyIcon from 'svgs/icons/policy.svg';
 
 type Status = 'idle' | 'fetching' | 'recent' | 'old' | 'unavailable';
 
-const StyledLink = styled.a<{ $status: Status; $disabled: boolean }>`
-  ${hoverShortTransitionTiming}
-  cursor: ${({ $disabled }) => ($disabled ? 'default' : 'pointer')};
+const StyledLink = styled.a<{ $disabled: boolean }>`
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
   gap: 6px;
+  min-height: 28px;
+  color: ${({ $disabled }) => ($disabled ? 'var(--muted)' : 'var(--accent)')};
   font-size: 14px;
-  font-weight: 400;
-  text-decoration: none;
-  color: ${({ theme, $status }) =>
-    $status === 'recent' ? theme.warning : theme.secondaryText};
+  line-height: 20px;
+  cursor: ${({ $disabled }) => ($disabled ? 'default' : 'pointer')};
+  transition: color 0.18s var(--ease);
 
-  svg {
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-    path {
-      fill: currentColor;
-    }
-  }
-
-  :hover {
-    color: ${({ theme, $status, $disabled }) =>
-      $disabled
-        ? $status === 'recent'
-          ? theme.warning
-          : theme.secondaryText
-        : $status === 'recent'
-          ? theme.warning
-          : theme.primaryText};
+  &:not([aria-disabled]):hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 `;
 
-const Suffix = styled.span`
-  font-style: italic;
-`;
-
-const spin = keyframes`
-  to { transform: rotate(360deg); }
-`;
-
-const Spinner = styled.span`
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid currentColor;
-  border-top-color: transparent;
-  border-radius: 50%;
-  display: inline-block;
-  animation: ${spin} 0.9s linear infinite;
-  flex-shrink: 0;
+/* A policy that changed lately is worth a second read; an old date is only a fact. */
+const Suffix = styled.span<{ $recent?: boolean }>`
+  color: ${({ $recent }) => ($recent ? 'var(--open)' : 'var(--faint)')};
 `;
 
 interface PolicyButtonProps {
@@ -118,7 +85,6 @@ const PolicyButton: React.FC<PolicyButtonProps> = ({
 
   return (
     <StyledLink
-      $status={status}
       $disabled={!href}
       href={href}
       role={href ? undefined : 'link'}
@@ -142,15 +108,10 @@ const PolicyButton: React.FC<PolicyButtonProps> = ({
         openAttachment(policyUrl, true);
       }}
     >
-      {status === 'fetching' && <Spinner />}
-      {status === 'recent' && <InfoCircleIcon />}
-      {status === 'old' && <PolicyIcon />}
       Policy
-      {status === 'fetching' && <Suffix>(fetching...)</Suffix>}
-      {status === 'unavailable' && <Suffix>(unavailable)</Suffix>}
+      {status === 'unavailable' && <Suffix>unavailable</Suffix>}
       {(status === 'recent' || status === 'old') && updatedInfo && (
-        <Suffix>
-          (
+        <Suffix $recent={status === 'recent'}>
           {Number.isFinite(startedAt) ? (
             <time dateTime={current!.startDate} title={formatTimestamp(startedAt / 1000, true)}>
               {updatedInfo.text}
@@ -158,7 +119,6 @@ const PolicyButton: React.FC<PolicyButtonProps> = ({
           ) : (
             updatedInfo.text
           )}
-          )
         </Suffix>
       )}
     </StyledLink>

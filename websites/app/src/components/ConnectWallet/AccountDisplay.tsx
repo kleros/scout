@@ -1,5 +1,5 @@
 import React from "react";
-import styled, { css } from "styled-components";
+import styled from "styled-components";
 
 import Identicon from "react-identicons";
 import { isAddress } from "viem";
@@ -9,92 +9,50 @@ import { getChain } from "consts/chains";
 import { shortenAddress } from "utils/shortenAddress";
 import CheckedImage from "components/CheckedImage";
 
-import { landscapeStyle } from "styles/landscapeStyle";
-
 const Container = styled.div`
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  height: auto;
+  align-items: center;
   gap: 8px;
-  background-color: ${({ theme }) => theme.whiteBackground};
-  padding: 0px;
-  cursor: pointer;
+  height: 38px;
+  padding: 0 14px 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9999px;
+  transition: background 0.18s var(--ease);
 
   &:hover {
-    label {
-      color: ${({ theme }) => theme.white} !important;
-      transition: color 0.2s;
+    background: var(--raised);
+  }
+
+  canvas {
+    border-radius: 50%;
+  }
+
+  /* Long ENS names stay on one line (the whole name is in the account panel). */
+  > label {
+    max-width: 150px;
+    overflow: hidden;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: inherit;
+  }
+
+  /* On a phone the picture alone: the name is one tap away. */
+  @media (max-width: 480px) {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+
+    > label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
     }
   }
-
-  ${landscapeStyle(
-    () => css`
-      background-color: ${({ theme }) => theme.whiteLowOpacitySubtle};
-      &:hover {
-        transition: background-color 0.1s;
-        background-color: ${({ theme }) => theme.whiteLowOpacityStrong};
-      }
-      flex-direction: row;
-      align-content: center;
-      border-radius: 300px;
-      gap: 0px;
-      padding: 0 12px;
-    `
-  )}
-`;
-
-const AccountContainer = styled.div`
-  min-height: 32px;
-  display: flex;
-  align-items: center;
-  width: fit-content;
-  gap: 8px;
-
-  > label {
-    font-size: 16px;
-    font-weight: 600;
-    color: ${({ theme }) => theme.white};
-  }
-
-  ${landscapeStyle(
-    () => css`
-      gap: 12px;
-      > label {
-        color: ${({ theme }) => theme.white}CC !important;
-        font-weight: 400;
-        font-size: 14px;
-      }
-    `
-  )}
-`;
-
-const ChainConnectionContainer = styled.div`
-  display: flex;
-  width: fit-content;
-  min-height: 32px;
-  align-items: center;
-  padding-left: 0px;
-  > label {
-    color: ${({ theme }) => theme.white};
-    font-size: 16px;
-    font-weight: 500;
-  }
-
-  :before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    margin: 0px 13px 0px 3px;
-    border-radius: 50%;
-    background-color: ${({ theme }) => theme.success};
-  }
-
-  ${landscapeStyle(
-    () => css`
-      display: none;
-    `
-  )}
 `;
 
 const StyledIdenticon = styled(Identicon)<{ size: `${number}` }>`
@@ -168,18 +126,11 @@ export const ChainDisplay: React.FC = () => {
   return <label>{chain?.name}</label>;
 };
 
-const AccountDisplay: React.FC = () => {
-  return (
-    <Container>
-      <AccountContainer>
-        <IdenticonOrAvatar size="20" />
-        <AddressOrName />
-      </AccountContainer>
-      <ChainConnectionContainer>
-        <ChainDisplay />
-      </ChainConnectionContainer>
-    </Container>
-  );
-};
+const AccountDisplay: React.FC = () => (
+  <Container>
+    <IdenticonOrAvatar size="20" />
+    <AddressOrName />
+  </Container>
+);
 
 export default AccountDisplay;

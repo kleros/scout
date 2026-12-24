@@ -1,11 +1,11 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
-import styled, { css } from 'styled-components'
+import styled from 'styled-components'
 import { useNavigate } from 'react-router-dom'
 import { useAccount } from 'wagmi'
 import { formatEther, parseEther } from 'viem'
-import { landscapeStyle } from 'styles/landscapeStyle'
-import { responsiveSize } from 'styles/responsiveSize'
 import { DepositParams } from 'utils/fetchRegistryDeposits'
+import { getEntryName } from 'utils/entry'
+import { baseButtonStyles, secondaryButtonStyles } from 'components/Button'
 import CloseIcon from 'svgs/icons/close.svg'
 import { GraphItemDetails } from 'utils/itemDetails'
 import { useCurateInteractions } from 'hooks/contracts/useCurateInteractions'
@@ -40,12 +40,12 @@ import type { WrapWithToastReturnType } from 'utils/wrapWithToast'
  * the remover's deposit is returned.
  */
 const buildChallengeWarning = (bounty: string, opposingParty: string) =>
-  `If the jurors rule for you, you get your deposit back plus a bounty of ${bounty}. If they rule for the ${opposingParty}, you lose your deposit. Read the Policy below before you challenge.`
+  `If the jurors rule for you, you get your deposit back plus a bounty of ${bounty}. If they rule for the ${opposingParty}, you lose your deposit.`
 
 const buildRemovalWarning = (challengePeriod: string | null) =>
   `If nobody challenges your request within the challenge period${
     challengePeriod ? ` (${challengePeriod})` : ''
-  }, anyone can then execute it: the item is removed and your deposit is returned. If someone challenges it and the jurors rule against you, you lose your deposit. Read the Policy below before you request the removal.`
+  }, anyone can then execute it: the entry is removed and your deposit is returned. If someone challenges it and the jurors rule against you, you lose your deposit.`
 
 /**
  * The network fee is paid on top of the deposit. On Gnosis it is a fraction of a cent, so 0.01 xDAI
@@ -70,92 +70,122 @@ const formatPeriod = (seconds: number): string =>
     .replace(/(\d+)min/, (_, n) => `${n} minute${n === '1' ? '' : 's'}`)
 
 /**
- * The title repeats the page button that opened the dialog (in every registry it said "Token",
- * "Tag" or "Query" here but "Item" on the page); the submit button says what it does.
+ * The title and the button repeat the words of the page button that opened the dialog. The
+ * evidence titles go on IPFS with the evidence: they stay as they were.
  */
-const ACTION_LABELS: Record<string, { title: string; submit: string; evidenceTitle: string }> = {
-  RegistrationRequested: { title: 'Challenge item', submit: 'Challenge item', evidenceTitle: 'Challenge Justification' },
-  Registered: { title: 'Remove item', submit: 'Request removal', evidenceTitle: 'Removal Justification' },
-  ClearingRequested: { title: 'Challenge removal', submit: 'Challenge removal', evidenceTitle: 'Challenge Removal Justification' },
+const ACTION_LABELS: Record<
+  string,
+  { title: string; question: string; submit: string; evidenceTitle: string }
+> = {
+  RegistrationRequested: {
+    title: 'Challenge this entry',
+    question: 'What is wrong with it?',
+    submit: 'Challenge',
+    evidenceTitle: 'Challenge Justification',
+  },
+  Registered: {
+    title: 'Ask for its removal',
+    question: 'Why should it be removed?',
+    submit: 'Ask for its removal',
+    evidenceTitle: 'Removal Justification',
+  },
+  ClearingRequested: {
+    title: 'Challenge the removal',
+    question: 'Why should it stay?',
+    submit: 'Challenge the removal',
+    evidenceTitle: 'Challenge Removal Justification',
+  },
 }
 
 const ModalOverlay = styled.div<{ $isOpen: boolean }>`
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: ${({ theme }) => theme.modalOverlay};
-  display: ${({ $isOpen }) => ($isOpen ? 'flex' : 'none')};
-  justify-content: center;
-  align-items: center;
+  inset: 0;
   z-index: 1000;
+  display: ${({ $isOpen }) => ($isOpen ? 'flex' : 'none')};
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: ${({ theme }) => theme.modalOverlay};
+
+  @media (max-width: 700px) {
+    align-items: flex-end;
+    padding: 0;
+  }
 `
 
 const Container = styled.div`
-  position: relative;
-  width: 90vw;
-  max-width: 900px;
-  background: ${({ theme }) => theme.modalBackground};
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 20px;
-  color: ${({ theme }) => theme.primaryText};
-  display: flex;
-  flex-direction: column;
-  box-shadow: ${({ theme }) => theme.shadowModal};
-  max-height: 90vh;
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  box-shadow: ${({ theme }) => theme.shadowModal};
+  color: var(--text);
 
-  ${landscapeStyle(
-    () => css`
-      width: 70%;
-    `
-  )}
+  @media (max-width: 700px) {
+    max-width: none;
+    border-width: 1px 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
 `
 
 const InnerContainer = styled.div`
   display: flex;
-  position: relative;
   flex-direction: column;
-  padding: ${responsiveSize(16, 24)};
-  gap: 16px;
+  gap: 18px;
+  padding: 24px;
+
+  @media (max-width: 700px) {
+    padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  }
 `
 
 const TitleRow = styled.div`
   display: flex;
-  flex-direction: row;
-  justify-content: space-between;
   align-items: flex-start;
+  justify-content: space-between;
   gap: 24px;
+
+  p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+  }
 `
 
 const ConfirmationTitle = styled.h3`
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 22px;
+  line-height: 28px;
 `
 
 const CloseButton = styled.button`
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  margin: -4px -4px 0 0;
-  padding: 4px;
+  width: 36px;
+  height: 36px;
+  margin: -4px -8px 0 0;
+  padding: 8px;
   border: none;
-  border-radius: 6px;
+  border-radius: 50%;
   background: transparent;
   cursor: pointer;
 
   svg {
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
   }
 
   &:hover:not(:disabled) {
-    background: ${({ theme }) => theme.hoverBackground};
+    background: var(--raised);
   }
 
   &:disabled {
@@ -164,116 +194,115 @@ const CloseButton = styled.button`
   }
 `
 
-const FieldLabel = styled.label`
-  font-size: 14px;
-  color: ${({ theme }) => theme.primaryText};
-`
-
-const MissingStep = styled.p`
-  width: 100%;
-  margin: 0;
-  font-size: 13px;
-  color: ${({ theme }) => theme.secondaryText};
-`
-
-const TextArea = styled.textarea`
-  width: 93%;
-  padding: 12px;
-  border: 1px solid ${({ theme }) => theme.stroke};
-  overflow: auto;
-  border-radius: 8px;
-  background: ${({ theme }) => theme.modalInputBackground};
-  color: ${({ theme }) => theme.primaryText};
-  font-family: "Manrope", sans-serif;
-  font-size: 16px;
-  resize: vertical;
-  transition: all 0.2s ease;
-
-  &:hover {
-    background: ${({ theme }) => theme.backgroundFour};
-  }
-
-  &:focus {
-    background: ${({ theme }) => theme.backgroundFour};
-  }
-
-  &::placeholder {
-    color: ${({ theme }) => theme.secondaryText};
-  }
-
-  ${landscapeStyle(
-    () => css`
-      width: 97%;
-    `
-  )}
-`
-
-const ButtonWrapper = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  width: 100%;
-  flex-wrap: wrap;
-
-  button {
-    width: auto;
-    max-width: 200px;
-  }
-`
-
-const DepositText = styled.span`
-  font-size: 14px;
-  font-weight: 500;
-  color: ${({ theme }) => theme.primaryText};
-  opacity: 0.9;
-`
-
-const InsufficientBalanceText = styled.div`
-  color: ${({ theme }) => theme.error};
-  font-size: 13px;
-  font-weight: 500;
-  width: 100%;
-`
-
-const FileUploadContainer = styled.div`
+const Field = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
 `
 
-const FileUploadButton = styled.label`
-  cursor: pointer;
-  width: fit-content;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  background: ${({ theme }) => theme.modalInputBackground};
-  color: ${({ theme }) => theme.primaryText};
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 8px;
+const FieldLabel = styled.label`
+  color: var(--text);
   font-size: 14px;
-  font-weight: 400;
-  transition: all 0.2s ease;
+  line-height: 20px;
+
+  small {
+    color: var(--faint);
+    font-size: inherit;
+  }
+`
+
+const MissingStep = styled.p`
+  margin: 0;
+  color: var(--faint);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+`
+
+const TextArea = styled.textarea`
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  resize: vertical;
+  transition: border-color 0.18s var(--ease);
 
   &:hover {
-    background: ${({ theme }) => theme.backgroundFour};
-    border-color: ${({ theme }) => theme.secondaryBlue}80;
+    border-color: var(--faint);
   }
+`
+
+/* What is paid, and what it is made of. */
+const Deposit = styled.dl`
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 20px;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    color: var(--muted);
+  }
+
+  > div:last-child {
+    color: var(--text);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+`
+
+const Send = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  button {
+    width: 100%;
+    min-height: 46px;
+  }
+`
+
+const InsufficientBalanceText = styled.div`
+  color: ${({ theme }) => theme.error};
+  font-size: 13.5px;
+  line-height: 20px;
+`
+
+const FileUploadButton = styled.label`
+  ${baseButtonStyles}
+  ${secondaryButtonStyles}
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 8px 14px;
+  font-size: 13px;
+  line-height: 18px;
 
   /* The file input inside is visually hidden: show its keyboard focus on the button. */
   &:has(input:focus-visible) {
-    outline: 2px solid ${({ theme }) => theme.primaryBlue};
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 
   svg {
-    width: 16px;
-    height: 16px;
-
-    path {
-      fill: ${({ theme }) => theme.primaryText};
-    }
+    width: 13px;
+    height: 13px;
   }
 `
 
@@ -288,13 +317,9 @@ const FilePreview = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  background: ${({ theme }) => theme.backgroundThree};
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 8px;
-  font-size: 13px;
-  color: ${({ theme }) => theme.secondaryText};
-  width: fit-content;
+  color: var(--text);
+  font-size: 14px;
+  overflow-wrap: anywhere;
 `
 
 const RemoveFileButton = styled.button`
@@ -365,6 +390,7 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
 
   const labels = ACTION_LABELS[evidenceConfirmationType] ?? {
     title: 'Submit',
+    question: 'Description',
     submit: 'Submit',
     evidenceTitle: '',
   }
@@ -491,13 +517,7 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
     }
   }, [deposits, arbitrationCostData, evidenceConfirmationType])
 
-  // What the deposit is made of, shown before anything is signed.
-  const depositBreakdown = (() => {
-    if (baseDeposit === undefined || arbitrationCostData === undefined) return null
-    const baseName = evidenceConfirmationType === 'Registered' ? 'removal deposit' : 'challenge deposit'
-    if (BigInt(baseDeposit) === 0n) return `the arbitration cost`
-    return `${formatEther(BigInt(baseDeposit))} xDAI ${baseName} + ${formatEther(arbitrationCostData)} xDAI arbitration cost`
-  })()
+  const baseName = evidenceConfirmationType === 'Registered' ? 'Removal deposit' : 'Challenge deposit'
 
   const { balance: nativeBalance } = useNativeBalance()
   const insufficientBalance =
@@ -514,11 +534,11 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
   const missingDescription = !evidenceText.trim()
   const missingStep =
     missingDescription && !acknowledged
-      ? 'Add a description and confirm that you have read the Policy to continue.'
+      ? 'Say why, and confirm that you have read the policy.'
       : missingDescription
-        ? 'Add a description to continue.'
+        ? 'Say why first.'
         : !acknowledged
-          ? 'Confirm that you have read the Policy to continue.'
+          ? 'Confirm that you have read the policy.'
           : null
 
   const handleSubmit = async () => {
@@ -647,26 +667,33 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
       <Container {...dialogProps} aria-labelledby={titleId}>
         <InnerContainer>
           <TitleRow>
-            <ConfirmationTitle id={titleId}>{labels.title}</ConfirmationTitle>
+            <div>
+              <ConfirmationTitle id={titleId}>{labels.title}</ConfirmationTitle>
+              <p>{getEntryName(detailsData).title}</p>
+            </div>
             <CloseButton type="button" aria-label="Close" onClick={handleClose} disabled={isLoading}>
               <CloseIcon aria-hidden="true" />
             </CloseButton>
           </TitleRow>
-          <FieldLabel htmlFor={descriptionId}>Description (required)</FieldLabel>
-          <TextArea
-            id={descriptionId}
-            ref={descriptionRef}
-            rows={3}
-            required
-            value={evidenceText}
-            onChange={(e) => setEvidenceText(e.target.value)}
-          ></TextArea>
-          <FileUploadContainer>
-            <FieldLabel as="span">Attach file (Optional)</FieldLabel>
+          <Field>
+            <FieldLabel htmlFor={descriptionId}>{labels.question}</FieldLabel>
+            <TextArea
+              id={descriptionId}
+              ref={descriptionRef}
+              rows={4}
+              required
+              value={evidenceText}
+              onChange={(e) => setEvidenceText(e.target.value)}
+            />
+          </Field>
+          <Field>
+            <FieldLabel as="span">
+              A file that proves it <small>· optional</small>
+            </FieldLabel>
             {!attachedFile ? (
               <FileUploadButton>
                 <UploadIcon aria-hidden="true" />
-                Choose File
+                Choose a file
                 <HiddenFileInput
                   type="file"
                   onChange={handleFileChange}
@@ -687,7 +714,7 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
                 </RemoveFileButton>
               </FilePreview>
             )}
-          </FileUploadContainer>
+          </Field>
           <PayoutWarning
             address={connectedAddress}
             registry={detailsData.registryAddress}
@@ -699,32 +726,28 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
             checked={acknowledged}
             onCheckedChange={setAcknowledged}
           />
-          <ButtonWrapper>
-            <EnsureChain>
-              <EnsureAuth>
-              <TransactionButton
-                isLoading={isLoading}
-                loadingText="Processing..."
-                disabled={!!missingStep || insufficientBalance}
-                aria-describedby={missingStep ? missingStepId : undefined}
-                onClick={handleSubmit}
-              >
-                {labels.submit}
-              </TransactionButton>
-              </EnsureAuth>
-            </EnsureChain>
-            {depositValue !== undefined && (
-              <DepositText>
-                Deposit: {formatEther(depositValue)} xDAI
-                {depositBreakdown ? ` (${depositBreakdown})` : ''}
-              </DepositText>
-            )}
-            {missingStep && !isLoading && (
-              <MissingStep id={missingStepId}>{missingStep}</MissingStep>
-            )}
+          {depositValue !== undefined && baseDeposit !== undefined && arbitrationCostData !== undefined ? (
+            <Deposit>
+              {BigInt(baseDeposit) > 0n ? (
+                <div>
+                  <dt>{baseName}</dt>
+                  <dd>{formatEther(BigInt(baseDeposit))} xDAI</dd>
+                </div>
+              ) : null}
+              <div>
+                <dt>Jurors’ fee</dt>
+                <dd>{formatEther(arbitrationCostData)} xDAI</dd>
+              </div>
+              <div>
+                <dt>You pay now</dt>
+                <dd>{formatEther(depositValue)} xDAI</dd>
+              </div>
+            </Deposit>
+          ) : null}
+          <Send>
             {insufficientBalance && (
               <InsufficientBalanceText>
-                Insufficient balance. You have {formatValue(nativeBalance!)} xDAI but need {formatValue(depositValue!)} xDAI.
+                You have {formatValue(nativeBalance!)} xDAI and need {formatValue(depositValue!)} xDAI.
               </InsufficientBalanceText>
             )}
             {feeMayNotBeCovered && (
@@ -733,7 +756,21 @@ const ConfirmationBox: React.FC<IConfirmationBox> = ({
                 little xDAI (0.01 is plenty) before you {ACTION_VERBS[evidenceConfirmationType] ?? 'continue'}.
               </InsufficientBalanceText>
             )}
-          </ButtonWrapper>
+            <EnsureChain>
+              <EnsureAuth>
+                <TransactionButton
+                  isLoading={isLoading}
+                  loadingText="Processing…"
+                  disabled={!!missingStep || insufficientBalance}
+                  aria-describedby={missingStep ? missingStepId : undefined}
+                  onClick={handleSubmit}
+                >
+                  {labels.submit}
+                </TransactionButton>
+              </EnsureAuth>
+            </EnsureChain>
+            {missingStep && !isLoading && <MissingStep id={missingStepId}>{missingStep}</MissingStep>}
+          </Send>
         </InnerContainer>
       </Container>
     </ModalOverlay>

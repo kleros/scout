@@ -19,13 +19,13 @@ export const ModalWrapper = styled.div`
   width: 90vw;
   max-width: 900px;
   max-height: 90vh;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
 `;
 
 export const ModalContainer = styled.div`
   background: ${({ theme }) => theme.modalBackground};
-  border-radius: 20px;
-  border: 1px solid ${({ theme }) => theme.stroke};
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-strong);
   width: 100%;
   height: 100%;
   max-height: 90vh;
@@ -262,7 +262,7 @@ export const DateRangeChip = styled.button<{ $isSelected: boolean }>`
   color: ${({ $isSelected, theme }) => ($isSelected ? theme.secondaryBlue : theme.secondaryText)};
   font-size: 13px;
   font-weight: ${({ $isSelected }) => ($isSelected ? 600 : 400)};
-  font-family: "Manrope", sans-serif;
+  font-family: var(--font-sans);
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;

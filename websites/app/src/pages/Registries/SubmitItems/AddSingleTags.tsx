@@ -5,10 +5,9 @@ import { useSubmissionChecks } from 'hooks/useSubmissionChecks'
 import { useCurateSubmit } from 'hooks/useCurateSubmit'
 import { parseCaip10 } from 'utils/parseCaip10'
 import RichAddressForm, { NetworkOption } from './RichAddressForm'
-import FormHeader from './FormHeader'
+import SubmitForm from './SubmitForm'
 import SubmitFooter from './SubmitFooter'
 import {
-  AddContainer,
   StyledTextArea,
   StyledTextInput,
   FieldLabel,
@@ -155,11 +154,33 @@ const AddAddressTag: React.FC = () => {
   const handleSubmit = () => submit(values)
 
   return (
-    <AddContainer>
-      <FormHeader
-        title="Submit Address Tag"
-        googleFormUrl="https://docs.google.com/forms/d/e/1FAIpQLSdTwlrcbbPOkSCMKuUj42d_koSAEkWjMLz5hhTc5lB6aGCO9w/viewform"
+    <SubmitForm
+      title="Submit an address tag"
+      lead="Say what a contract is and whose it is, so that people know what they are signing."
+      suggestionUrl="https://docs.google.com/forms/d/e/1FAIpQLSdTwlrcbbPOkSCMKuUj42d_koSAEkWjMLz5hhTc5lB6aGCO9w/viewform"
+      preview={{ title: publicNameTag, empty: 'Contract name', detail: projectName, chainId: network.value.split(':')[1] }}
+      checks={
+        <ChecksPanel
+        results={checks.results}
+        checking={checks.checking}
+        onRetry={checks.retry}
+        onApplyFix={applyFix}
       />
+      }
+      footer={
+        <SubmitFooter
+        deposits={deposits}
+        depositsStatus={depositsStatus}
+        onRetryDeposits={retryDeposits}
+        retryingDeposits={retryingDeposits}
+        disabled={submittingDisabled}
+        isSubmitting={isSubmitting}
+        onSubmit={handleSubmit}
+        registryName="single-tags"
+        submitLabel="Submit"
+      />
+      }
+    >
       <RichAddressForm
         networkOption={network}
         setNetwork={setNetwork}
@@ -172,7 +193,7 @@ const AddAddressTag: React.FC = () => {
       />
       <FieldChecks id={`${id}-address-checks`} results={checks.results} field="Contract Address" onApplyFix={applyFix} />
       <FieldLabel htmlFor={`${id}-project`} help={columns[2].description}>
-        Project name
+        Project
       </FieldLabel>
       <StyledTextInput
         id={`${id}-project`}
@@ -183,7 +204,7 @@ const AddAddressTag: React.FC = () => {
       />
       <FieldChecks id={`${id}-project-checks`} results={checks.results} field="Project Name" onApplyFix={applyFix} />
       <FieldLabel htmlFor={`${id}-name-tag`} help={columns[1].description}>
-        Public Name Tag
+        Name of the contract
       </FieldLabel>
       <StyledTextInput
         id={`${id}-name-tag`}
@@ -206,7 +227,7 @@ const AddAddressTag: React.FC = () => {
       />
       <FieldChecks id={`${id}-note-checks`} results={checks.results} field="Public Note" onApplyFix={applyFix} />
       <FieldLabel htmlFor={`${id}-website`} help={columns[3].description}>
-        UI/Website link
+        Website
       </FieldLabel>
       <StyledTextInput
         id={`${id}-website`}
@@ -220,24 +241,7 @@ const AddAddressTag: React.FC = () => {
         onChange={(e) => setWebsite(e.target.value)}
       />
       <FieldChecks id={`${id}-website-checks`} results={checks.results} field="UI/Website Link" onApplyFix={applyFix} />
-      <ChecksPanel
-        results={checks.results}
-        checking={checks.checking}
-        onRetry={checks.retry}
-        onApplyFix={applyFix}
-      />
-      <SubmitFooter
-        deposits={deposits}
-        depositsStatus={depositsStatus}
-        onRetryDeposits={retryDeposits}
-        retryingDeposits={retryingDeposits}
-        disabled={submittingDisabled}
-        isSubmitting={isSubmitting}
-        onSubmit={handleSubmit}
-        registryName="single-tags"
-        submitLabel="Submit Tag"
-      />
-    </AddContainer>
+    </SubmitForm>
   )
 }
 

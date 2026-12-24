@@ -16,6 +16,7 @@ import { formatTimestamp } from '../../utils/formatTimestamp'
 import { formatValue } from '../../utils/formatValue'
 import useNativeBalance from '../../hooks/useNativeBalance'
 import { queryKeys } from '../../hooks/queries/consts'
+import { StyledButton } from 'components/Button'
 import { EnsureChain } from 'components/EnsureChain'
 import PayoutWarning from 'components/PayoutWarning'
 import Deadline from 'pages/ItemDetails/components/Deadline'
@@ -66,43 +67,26 @@ const exactAmountLabel = (wei: bigint): string => {
 }
 
 const Card = styled.div`
-  background: ${({ theme }) => theme.backgroundThree};
-  border: 1px solid ${({ theme }) => theme.lightGrey};
-  border-radius: 12px;
-  padding: 24px;
-  margin: 16px 0;
-  color: ${({ theme }) => theme.primaryText};
-  position: relative;
-  z-index: 1;
-`
-
-const CardHeader = styled.div`
-  margin-bottom: 24px;
-  text-align: center;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
 `
 
 const CardTitle = styled.h3`
-  margin: 0 0 8px 0;
-  font-size: 20px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.primaryText};
-`
-
-const CardDescription = styled.p`
   margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: ${({ theme }) => theme.secondaryText};
+  font-size: 16px;
+  line-height: 22px;
 `
 
 const Content = styled.div`
   display: grid;
   grid-template-columns: 1fr;
-  gap: 24px;
+  gap: 24px 40px;
+  margin-top: 18px;
 
   ${landscapeStyle(
     () => css`
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     `
   )}
 `
@@ -110,52 +94,38 @@ const Content = styled.div`
 const Section = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 20px;
-  background: ${({ theme }) => theme.backgroundFour};
-  border: 1px solid ${({ theme }) => theme.lightGrey};
-  border-radius: 8px;
-  position: relative;
-  z-index: 1;
+  gap: 10px;
+  min-width: 0;
 `
 
 const SectionHeader = styled.div`
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
 `
 
 const Title = styled.h4`
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.primaryText};
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
 `
 
 const StatusBadge = styled.span<{ funded: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 600;
-  background: ${({ funded, theme }) => (funded ? `${theme.success}1A` : `${theme.secondaryPurple}1A`)};
-  color: ${({ funded, theme }) => (funded ? theme.success : theme.secondaryPurple)};
-  border: 1px solid ${({ funded, theme }) => (funded ? theme.success : theme.secondaryPurple)};
+  color: ${({ funded }) => (funded ? 'var(--listed)' : 'var(--muted)')};
+  font-size: 13px;
 `
 
-const Description = styled.p`
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: ${({ theme }) => theme.secondaryText};
+const Description = styled.div`
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 20px;
 `
 
 const ProgressBarContainer = styled.div`
   width: 100%;
   height: 6px;
-  background: ${({ theme }) => theme.lightGrey};
+  background: var(--line-strong);
   border-radius: 3px;
   overflow: hidden;
 `
@@ -163,32 +133,20 @@ const ProgressBarContainer = styled.div`
 const ProgressBarFill = styled.div<{ percent: number; status: 'active' | 'success' }>`
   height: 100%;
   width: ${(props) => props.percent}%;
-  background: ${({ status, theme }) => (status === 'success' ? theme.success : theme.secondaryPurple)};
+  border-radius: 3px;
+  background: ${({ status }) => (status === 'success' ? 'var(--listed)' : 'var(--accent)')};
   transition: width 0.3s ease;
 `
 
-const InfoBox = styled.div`
-  grid-column: 1 / -1;
-  padding: 16px;
-  background: ${({ theme }) => theme.backgroundFour};
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 8px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: ${({ theme }) => theme.secondaryText};
-`
-
 const ContributionSection = styled.div`
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid ${({ theme }) => theme.lightGrey};
+  margin-top: 6px;
 `
 
 const ContributionLabel = styled.label`
   display: block;
   margin-bottom: 8px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   color: ${({ theme }) => theme.primaryText};
 `
 
@@ -269,50 +227,25 @@ const Input = styled.input`
 `
 
 const Unit = styled.span`
-  font-weight: 600;
+  font-weight: 500;
   font-size: 14px;
   color: ${({ theme }) => theme.secondaryText};
 `
 
-const ContributeButton = styled.button<{ disabled?: boolean }>`
+const ContributeButton = styled(StyledButton)`
   width: 100%;
-  padding: 12px 24px;
-  margin-top: 12px;
-  border: none;
-  border-radius: 9999px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  background: ${({ theme }) => theme.buttonWhite};
-  color: ${({ theme }) => theme.black};
-  font-family: "Manrope", sans-serif;
-
-  &:hover:not(:disabled) {
-    background: ${({ theme }) => theme.buttonWhiteHover};
-  }
-
-  &:active:not(:disabled) {
-    background: ${({ theme }) => theme.buttonWhiteActive};
-  }
-
-  &:disabled {
-    background: ${({ theme }) => theme.buttonDisabled};
-    color: ${({ theme }) => theme.buttonDisabledText};
-    border: 1px solid ${({ theme }) => theme.buttonDisabled};
-    cursor: not-allowed;
-  }
+  min-height: 44px;
 `
 
 const ContributionInfo = styled.div`
-  margin-top: 12px;
-  padding: 12px;
-  background: ${({ theme }) => theme.backgroundFour};
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 6px;
-  font-size: 12px;
-  color: ${({ theme }) => theme.secondaryText};
-  line-height: 1.5;
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 20px;
+
+  strong {
+    font-weight: 500;
+  }
 `
 
 const InfoRow = styled.div`
@@ -336,7 +269,7 @@ const SideFacts = styled.div`
 
   strong {
     color: ${({ theme }) => theme.primaryText};
-    font-weight: 600;
+    font-weight: 500;
   }
 `
 
@@ -537,8 +470,8 @@ const CrowdfundingCard: React.FC<CrowdfundingCardProps> = ({
     return (
       <ContributionSection>
         {!isSelected ? (
-          <ContributeButton type="button" onClick={() => selectSide(side)}>
-            Contribute to {partyLabel(appeal, side)}
+          <ContributeButton type="button" variant="secondary" onClick={() => selectSide(side)}>
+            Back the {sideName(side)}
           </ContributeButton>
         ) : (
           <>
@@ -637,8 +570,9 @@ const CrowdfundingCard: React.FC<CrowdfundingCardProps> = ({
             {selectedSide !== PARTY.NONE && (
               <ContributeButton
                 type="button"
+                variant="secondary"
                 onClick={() => selectSide(PARTY.NONE)}
-                style={{ marginTop: '8px', background: 'transparent', border: `1px solid ${theme.borderSubtle}`, color: 'inherit' }}
+                style={{ marginTop: 8 }}
               >
                 Cancel
               </ContributeButton>
@@ -659,7 +593,7 @@ const CrowdfundingCard: React.FC<CrowdfundingCardProps> = ({
         <SectionHeader>
           <Title>{partyLabel(appeal, side)}</Title>
           <StatusBadge funded={isFunded}>
-            {isFunded ? '✓ Funded' : 'Funding'}
+            {isFunded ? 'Fully paid' : 'Not paid yet'}
           </StatusBadge>
         </SectionHeader>
         <ProgressBarContainer>
@@ -672,7 +606,7 @@ const CrowdfundingCard: React.FC<CrowdfundingCardProps> = ({
         <Description>
           {isFunded
             ? `Fully funded. If the ${sideName(other)} is not fully funded too, the ${sideName(side)} wins.`
-            : `Contribute to earn up to ${formatValue(fees.potentialReward)} ${nativeCurrency} if the ${sideName(side)} wins the dispute.`}
+            : `Back it to earn up to ${formatValue(fees.potentialReward)} ${nativeCurrency} if the ${sideName(side)} wins the dispute.`}
         </Description>
         {renderContributionUI(side)}
       </Section>
@@ -681,21 +615,17 @@ const CrowdfundingCard: React.FC<CrowdfundingCardProps> = ({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Appeal Crowdfunding</CardTitle>
-        <CardDescription>
-          Anyone can fund either side&apos;s appeal fees. If both sides are fully funded, the appeal goes ahead:
-          backers of the side that wins the dispute get their contribution back plus a share of the other
-          side&apos;s fees, and backers of the other side lose theirs. If the appeal does not go ahead, every
-          contribution is reimbursed.
-        </CardDescription>
-      </CardHeader>
-
+      <CardTitle>Pay for an appeal</CardTitle>
+      <p>
+        Anyone can help pay either side’s appeal fees. If both sides are fully paid, new jurors decide: those who backed
+        the side that wins get their money back plus a share of the other side’s, and those who backed the other side
+        lose theirs. If the appeal does not go ahead, everybody is paid back.
+      </p>
       <Content>
         {renderSide(PARTY.REQUESTER)}
         {renderSide(PARTY.CHALLENGER)}
-
-        <InfoBox>
+      </Content>
+      <p>
           {appeal.decisive ? (
             <>
               The {sideName(appeal.loser)}, against the current ruling, must be fully funded by{' '}
@@ -711,8 +641,7 @@ const CrowdfundingCard: React.FC<CrowdfundingCardProps> = ({
           If only one side is fully funded, that side wins; if neither is, the current ruling stands. If the
           jurors end with no decisive ruling, backers get their contributions back, less their share of the
           court&apos;s appeal fee.
-        </InfoBox>
-      </Content>
+      </p>
     </Card>
   )
 }

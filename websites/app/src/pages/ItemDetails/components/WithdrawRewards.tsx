@@ -5,6 +5,7 @@ import { useAccount, usePublicClient } from 'wagmi'
 import { Address, formatEther } from 'viem'
 import { gnosis } from 'viem/chains'
 import { StyledButton } from 'components/Button'
+import { Panel } from 'components/Page'
 import { EnsureChain } from 'components/EnsureChain'
 import { useCurateInteractions } from 'hooks/contracts/useCurateInteractions'
 import { errorToast } from 'utils/wrapWithToast'
@@ -35,29 +36,24 @@ const exactXdai = (wei: bigint): string => {
   return fraction && fraction !== '0' ? `${grouped}.${fraction}` : grouped
 }
 
-const Panel = styled.section`
+const Box = styled(Panel)`
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 12px;
-  padding: 16px;
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 12px;
-  text-align: center;
+  padding: 20px;
 `
 
 const Heading = styled.h2`
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.primaryText};
+  font-size: 18px;
+  line-height: 24px;
 `
 
 const Text = styled.p`
   margin: 0;
+  color: var(--muted);
   font-size: 14px;
-  line-height: 1.5;
-  color: ${({ theme }) => theme.secondaryText};
+  line-height: 21px;
 `
 
 const WithdrawButton = styled(StyledButton).attrs({ variant: 'primary', size: 'medium' })`
@@ -130,10 +126,10 @@ const WithdrawRewards: React.FC<WithdrawRewardsProps> = ({ item, registryAddress
   }
 
   return (
-    <Panel aria-labelledby="withdraw-rewards-heading">
+    <Box aria-labelledby="withdraw-rewards-heading">
       <Heading id="withdraw-rewards-heading">Your appeal rewards</Heading>
       <Text>
-        You funded appeals on this item. {amount} is yours to withdraw: your share of the rewards if you backed
+        You funded appeals on this entry. {amount} is yours to withdraw: your share of the rewards if you backed
         the side that won, and your contributions back if an appeal did not go ahead.
       </Text>
       <EnsureChain>
@@ -141,7 +137,7 @@ const WithdrawRewards: React.FC<WithdrawRewardsProps> = ({ item, registryAddress
           {busy ? 'Withdrawing...' : `Withdraw rewards · ${amount}`}
         </WithdrawButton>
       </EnsureChain>
-    </Panel>
+    </Box>
   )
 }
 

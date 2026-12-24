@@ -7,8 +7,8 @@ const Container = styled.div<{ hide?: boolean }>`
   display: ${({ hide }) => (hide ? 'none' : 'flex')};
   align-items: center;
   gap: 0;
-  background: ${({ theme }) => theme.gradientCard};
-  border: 1px solid ${({ theme }) => theme.stroke};
+  border: 1px solid ${({ theme }) => theme.borderSubtle};
+  overflow: hidden;
   border-radius: 9999px;
   padding: 0;
   height: 40px;
@@ -20,7 +20,8 @@ const ViewButton = styled.button<{ isActive: boolean; disabled?: boolean }>`
   display: ${({ disabled }) => (disabled ? 'none' : 'flex')};
   align-items: center;
   justify-content: center;
-  padding: 8px;
+  width: 42px;
+  padding: 0;
   flex: 1;
   height: 100%;
   border-radius: 0;

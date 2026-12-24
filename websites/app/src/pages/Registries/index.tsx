@@ -1,149 +1,90 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
-import styled, { css } from 'styled-components';
+import styled from 'styled-components';
 import { useSearchParams, useParams } from 'react-router-dom';
 import { useItemsQuery, useItemCountsQuery } from '../../hooks/queries';
-import { registryMap, registryDisplayNames } from 'utils/items';
-import { useRegistryFilters, ALL_NETWORK_FILTERS, getActiveFilterCount } from 'context/FilterContext';
+import { registryMap, registryDisplayNames, registryNouns } from 'utils/items';
+import { courtCount, openCount } from 'utils/itemCounts';
+import {
+  useRegistryFilters,
+  ALL_NETWORK_FILTERS,
+  getActiveFilterCount,
+  getListView,
+  ListView,
+  LIST_VIEWS,
+} from 'context/FilterContext';
 import { useDocumentTitle } from 'hooks/useDocumentTitle';
 import ErrorState from 'components/ErrorState';
 import { StyledButton } from 'components/Button';
-import SubmitButton from './SubmitButton';
-import Search from './Search';
-import LoadingItems from './LoadingItems';
-import ItemsList from './ItemsList';
+import { formatNumber, Page, Panel } from 'components/Page';
+import { TabItem, Tabs } from 'components/Tabs';
 import { StyledPagination } from 'components/StyledPagination';
-import ParametersModal from './ParametersModal';
 import FilterModal from 'components/FilterModal';
 import FilterButton from 'components/FilterButton';
 import ViewSwitcher from 'components/ViewSwitcher';
+import EvidenceAttachmentDisplay from 'components/AttachmentDisplay';
+import ScrollTop from 'components/ScrollTop';
 import { useViewMode } from 'hooks/useViewMode';
 import { usePolicyHistory } from 'hooks/usePolicyHistory';
-import CloseIcon from 'svgs/icons/close.svg';
-import EvidenceAttachmentDisplay from 'components/AttachmentDisplay';
-import PolicyButton from './PolicyButton';
-import ExportButton from './ExportButton';
+import SortIcon from 'svgs/icons/sort.svg';
+import AppliedFilters from './AppliedFilters';
 import ExportModal from './ExportModal';
-import { hoverShortTransitionTiming } from 'styles/commonStyles';
-import HeroShadowSVG from 'svgs/header/hero-shadow.svg';
-import { MAX_WIDTH_LANDSCAPE, landscapeStyle } from 'styles/landscapeStyle';
-import { responsiveSize } from 'styles/responsiveSize';
-import ScrollTop from 'components/ScrollTop';
+import ItemsList from './ItemsList';
+import { ListKey } from './ItemsList/EntryTable';
+import ListHeader from './ListHeader';
+import ParametersModal from './ParametersModal';
+import Search from './Search';
 
-const Container = styled.div`
-  width: 100%;
-  background-color: ${({ theme }) => theme.lightBackground};
-  padding: 24px 16px 40px;
-  max-width: ${MAX_WIDTH_LANDSCAPE};
-  margin: 0 auto;
-  color: ${({ theme }) => theme.primaryText};
-  font-family: "Manrope", sans-serif;
+const Body = styled(Page)`
   display: flex;
   flex-direction: column;
-
-  ${landscapeStyle(
-    () => css`
-      padding: 36px ${responsiveSize(0, 48)} 60px;
-    `
-  )}
+  gap: 20px;
 `;
 
-const PageInner = styled.div`
-  position: relative;
-  width: 100%;
+const Controls = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 24px;
-  z-index: 0;
-`;
-
-const FullWidthSection = styled.div`
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  align-items: center;
-  gap: 24px;
-  overflow: visible;
-`;
-
-const ActionablesContainer = styled.div`
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  align-items: center;
   flex-wrap: wrap;
-
-  ${landscapeStyle(
-    () => css`
-      gap: 24px;
-    `
-  )}
-`;
-
-const SearchAndFiltersContainer = styled.div`
-  display: flex;
-  flex-direction: row;
-  gap: 8px;
   align-items: center;
-  flex-wrap: wrap;
-  flex: 1 1 100%;
+  gap: 10px;
 
-  ${landscapeStyle(
-    () => css`
-      flex: 1 1 auto;
-      flex-wrap: nowrap;
-    `
-  )}
-`;
+  /* The order and the view go to the right edge, over the column they change. */
+  > :nth-child(3) {
+    margin-left: auto;
+  }
 
-const PolicyAndSubmitItemContainer = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-
-  ${landscapeStyle(
-    () => css`
-      gap: 24px;
-    `
-  )}
-`;
-
-const ParametersButton = styled.button.attrs({ type: 'button' })`
-  ${hoverShortTransitionTiming}
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  padding: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: ${({ theme }) => theme.secondaryText};
-  font-family: "Manrope", sans-serif;
-  font-size: 14px;
-  font-weight: 400;
-
-  :hover {
-    color: ${({ theme }) => theme.primaryText};
+  @media (max-width: 700px) {
+    > :first-child {
+      flex: 1 1 100%;
+    }
   }
 `;
 
-export const StyledCloseButton = styled(CloseIcon)`
-  display: flex;
-  z-index: 100;
-  background: transparent;
-  border: none;
-  color: ${({ theme }) => theme.white};
-  font-size: 24px;
-  cursor: pointer;
+const OrderButton = styled(StyledButton)`
+  font-weight: 400;
+
+  svg {
+    width: 12px;
+    height: 12px;
+  }
 `;
 
-export const ClosedButtonContainer = styled.div`
+const Wide = styled.span`
+  @media (max-width: 700px) {
+    display: none;
+  }
+`;
+
+const Applied = styled.div`
   display: flex;
-  width: 24px;
-  height: 24px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+`;
+
+const Found = styled.p`
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
 `;
 
 export const ITEMS_PER_PAGE = 20;
@@ -151,9 +92,9 @@ export const ITEMS_PER_PAGE = 20;
 /** The filtered count asks the indexer for at most this many ids (see useItemsQuery). */
 const COUNT_LIMIT = 1000;
 
-const MessageContainer = styled.div`
+const MessageContainer = styled(Panel).attrs({ as: 'div' })`
   width: 100%;
-  padding: 40px 16px;
+  padding: 56px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -164,9 +105,9 @@ const MessageContainer = styled.div`
 const MessageTitle = styled.p`
   margin: 0;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 24px;
-  color: ${({ theme }) => theme.primaryText};
+  color: var(--text);
   overflow-wrap: anywhere;
 `;
 
@@ -217,119 +158,7 @@ const joinGroups = (groups: string[]) =>
     ? groups.join('')
     : `${groups.slice(0, -1).join(', one ')} and one ${groups[groups.length - 1]}`;
 
-const HeroWrapper = styled.div`
-  position: relative;
-  width: 100%;
-  border-radius: 20px;
-  overflow: visible;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 6px;
-`;
-
-const HeroShadow = styled.div`
-  position: absolute;
-  top: -280px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 1000px;
-  height: 600px;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0;
-  display: none;
-
-  ${landscapeStyle(
-    () => css`
-      display: none;
-    `
-  )}
-`;
-
-const HeroTitle = styled.h1`
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1.15;
-  margin: 0;
-  position: relative;
-  z-index: 1;
-  letter-spacing: 0.5px;
-  filter: drop-shadow(0 0 12px ${({ theme }) => theme.secondaryBlue}59)
-          drop-shadow(0 0 24px ${({ theme }) => theme.secondaryBlue}33);
-  text-shadow: 0 0 15px ${({ theme }) => theme.secondaryBlue}66,
-               0 0 30px ${({ theme }) => theme.secondaryBlue}40;
-
-  ${landscapeStyle(
-    () => css`
-      filter: drop-shadow(0 0 15px ${({ theme }) => theme.secondaryBlue}66)
-              drop-shadow(0 0 30px ${({ theme }) => theme.secondaryBlue}40);
-      text-shadow: 0 0 18px ${({ theme }) => theme.secondaryBlue}73,
-                   0 0 36px ${({ theme }) => theme.secondaryBlue}4D;
-    `
-  )}
-`;
-
-const HeroSubtitle = styled.h2`
-  font-size: 16px;
-  font-weight: 400;
-  color: ${({ theme }) => theme.secondaryText};
-  margin: 0;
-  position: relative;
-  z-index: 1;
-  letter-spacing: 0.3px;
-`;
-
-const HeroDescription = styled.p`
-  font-size: 14px;
-  line-height: 1.4;
-  max-width: 880px;
-  margin: 0;
-  color: ${({ theme }) => theme.secondaryText};
-  position: relative;
-  z-index: 1;
-`;
-
-const REGISTRY_INFO: Record<string, { title: string; subtitle?: string; description: string; }> = {
-  'cdn': {
-    title: 'Contract Domain Name - CDN',
-    description:
-      'The Contract Domain Name (CDN) prevents front-end DNS attacks. It associates smart contracts to specific domains, ensuring users interact with the correct contract. If a website is hacked and the contract is altered, the change will be detected.'
-  },
-  'single-tags': {
-    title: 'Single Tags',
-    description:
-      'A registry that links addresses to verified public tags to help users avoid scams.'
-  },
-  'tags-queries': {
-    title: 'Tag Queries',
-    description:
-      'A registry of verified query modules that retrieve address tags for many contracts at once.'
-  },
-  'tokens': {
-    title: 'Kleros Tokens',
-    description:
-      'A community-curated list of safe, whitelisted cryptoassets.'
-  }
-};
-
-const Hero: React.FC<{ registryKey: string; }> = ({ registryKey }) => {
-  const info = REGISTRY_INFO[registryKey];
-  if (!info) return null;
-  return (
-    <HeroWrapper>
-      <HeroShadow>
-        <HeroShadowSVG />
-      </HeroShadow>
-      <HeroTitle>{info.title}</HeroTitle>
-      {info.subtitle && <HeroSubtitle>{info.subtitle}</HeroSubtitle>}
-      <HeroDescription>{info.description}</HeroDescription>
-    </HeroWrapper>
-  );
-};
-
-const Home: React.FC = () => {
+const Registry: React.FC = () => {
   const { registryName = '' } = useParams<{ registryName: string }>();
   const [searchParams] = useSearchParams();
   const filters = useRegistryFilters();
@@ -346,6 +175,7 @@ const Home: React.FC = () => {
   );
   const isPolicyOpen = isAttachmentOpen && (searchParams.has('isPolicy') || searchParams.has('policyTx'));
   const registryLabel = registryDisplayNames[registryName];
+  const list = registryName as ListKey;
   useDocumentTitle(registryLabel ? (isPolicyOpen ? `${registryLabel} policy` : registryLabel) : undefined);
 
   const searchText = filters.text.trim();
@@ -511,18 +341,25 @@ const Home: React.FC = () => {
     }
     if (searchFailed && !searchData) {
       return (
-        <ErrorState
-          title="The list did not load."
-          onRetry={() => refetchSearch()}
-          retrying={searchFetching}
-        />
+        <Panel as="div">
+          <ErrorState
+            title="The list did not load."
+            onRetry={() => refetchSearch()}
+            retrying={searchFetching}
+          />
+        </Panel>
       );
     }
     if (searchLoading || isFilterChanging || !searchData) {
-      return <LoadingItems label="Loading items" />;
+      return (
+        <div role="status">
+          <span className="visually-hidden">Loading entries</span>
+          <ItemsList list={list} items={undefined} viewMode={viewMode} />
+        </div>
+      );
     }
     if (searchData.length > 0) {
-      return <ItemsList searchData={searchData} viewMode={viewMode} />;
+      return <ItemsList list={list} items={searchData.slice(0, ITEMS_PER_PAGE)} viewMode={viewMode} />;
     }
     if (filters.page > 1) {
       return (
@@ -536,7 +373,7 @@ const Home: React.FC = () => {
     if (searchText) {
       return (
         <ListMessage
-          title={`No items match "${searchText}"${activeFilterCount > 0 ? ' with the current filters' : ''}.`}
+          title={`Nothing matches "${searchText}"${activeFilterCount > 0 ? ' with the current filters' : ''}.`}
           actions={[
             { label: 'Clear search', onClick: () => filters.setText('') },
             ...(activeFilterCount > 0 ? [{ label: 'Reset filters', onClick: filters.resetFilters }] : []),
@@ -547,93 +384,123 @@ const Home: React.FC = () => {
     if (activeFilterCount > 0) {
       return (
         <ListMessage
-          title="No items match the current filters."
+          title="Nothing matches the current filters."
           actions={[{ label: 'Reset filters', onClick: filters.resetFilters }]}
         />
       );
     }
+    const view = getListView(filters);
     return (
       <ListMessage
-        title="No items to show."
-        line="Removed and rejected items are hidden by default. You can show them from Filters."
-        actions={[{ label: 'Open filters', onClick: openFilters }]}
+        title={
+          view === 'open'
+            ? 'No request is open right now.'
+            : view === 'court'
+              ? 'No case is in court right now.'
+              : 'Nothing to show here.'
+        }
+        actions={
+          view && view !== 'current'
+            ? [{ label: `See all ${registryNouns[registryName] ?? 'entries'}`, onClick: () => filters.setView(LIST_VIEWS.current) }]
+            : []
+        }
       />
     );
   };
 
+  const counts = countsData?.[list];
+  // The counts are of the whole list: beside a search or a filter they would contradict the rows.
+  const count = (value: number | undefined) => (hasComplexFilters ? undefined : value);
+  const tabs: TabItem<ListView>[] = [
+    {
+      key: 'current',
+      label: 'All',
+      count: count(counts && counts.numberOfRegistered + openCount(counts) + courtCount(counts)),
+    },
+    { key: 'open', label: 'Open requests', count: count(counts && openCount(counts)) },
+    { key: 'court', label: 'In court', count: count(counts && courtCount(counts)) },
+    { key: 'registered', label: 'Registered', count: count(counts?.numberOfRegistered) },
+    { key: 'off', label: 'Removed or rejected', count: count(counts?.numberOfAbsent) },
+  ];
+
+  const found =
+    hasComplexFilters && searchResult && !isFilterChanging && emptyGroups.length === 0 && searchResult.totalCount > 0
+      ? `${formatNumber(searchResult.totalCount)}${searchResult.totalCount >= COUNT_LIMIT ? '+' : ''} ${
+          searchResult.totalCount === 1 ? 'match' : 'matches'
+        }`
+      : undefined;
+
   const showPagination =
     emptyGroups.length === 0 && !!pagination && (pagination.numPages > 1 || pagination.moreBeyondLast);
 
+  if (isAttachmentOpen)
+    return (
+      <Body>
+        <ScrollTop />
+        <EvidenceAttachmentDisplay />
+      </Body>
+    );
+
   return (
-    <Container>
+    <Body>
       <ScrollTop />
-      {isAttachmentOpen ? (
-        <PageInner>
-          <EvidenceAttachmentDisplay />
-        </PageInner>
-      ) : (
-        <>
-          <PageInner>
-              <FullWidthSection>
-                {registryName && REGISTRY_INFO[registryName] && <Hero registryKey={registryName} />}
-                <ActionablesContainer>
-                  <SearchAndFiltersContainer>
-                    <Search
-                      text={filters.text}
-                      setText={filters.setText}
-                      label={registryLabel ? `Search ${registryLabel}` : 'Search this registry'}
-                    />
-                    <FilterButton onClick={openFilters} activeCount={activeFilterCount} />
-                    <ViewSwitcher
-                      viewMode={viewMode}
-                      onViewModeChange={setViewMode}
-                    />
-                  </SearchAndFiltersContainer>
-                  <PolicyAndSubmitItemContainer>
-                    <ExportButton onClick={() => setIsExportModalOpen(true)} registryName={registryName} />
-                    <ParametersButton aria-haspopup="dialog" onClick={() => setIsParamsModalOpen(true)}>
-                      Parameters
-                    </ParametersButton>
-                    <PolicyButton registryName={registryName} openInNewTab={false} />
-                    <SubmitButton registryName={registryName} />
-                  </PolicyAndSubmitItemContainer>
-                </ActionablesContainer>
-              </FullWidthSection>
-              <FullWidthSection>
-                {renderList()}
-                {showPagination && pagination && (
-                  <StyledPagination
-                    currentPage={filters.page}
-                    numPages={pagination.numPages}
-                    moreBeyondLast={pagination.moreBeyondLast}
-                    callback={goToPage}
-                  />
-                )}
-              </FullWidthSection>
-            </PageInner>
-          <FilterModal
-            isOpen={isFilterModalOpen}
-            onClose={() => setIsFilterModalOpen(false)}
-            chainFilters={chainFilters}
-            onChainFiltersChange={filters.setChainFilters}
-            scope="registry"
-          />
-          {isExportModalOpen && currentRegistryAddress && (
-            <ExportModal
-              registryAddress={currentRegistryAddress}
-              onClose={() => setIsExportModalOpen(false)}
-            />
-          )}
-          {isParamsModalOpen && (
-            <ParametersModal
-              registryName={registryName}
-              onClose={() => setIsParamsModalOpen(false)}
-            />
-          )}
-        </>
+      <ListHeader
+        registryName={registryName}
+        onOpenParameters={() => setIsParamsModalOpen(true)}
+        onOpenExport={() => setIsExportModalOpen(true)}
+      />
+      <Tabs label="Show" items={tabs} value={getListView(filters)} onChange={(key) => filters.setView(LIST_VIEWS[key])} />
+      <Controls>
+        <Search
+          text={filters.text}
+          setText={filters.setText}
+          label={registryLabel ? `Search ${registryLabel}` : 'Search this list'}
+        />
+        <FilterButton onClick={openFilters} activeCount={activeFilterCount} />
+        <OrderButton
+          type="button"
+          variant="secondary"
+          onClick={() => filters.setOrderDirection(filters.orderDirection === 'asc' ? 'desc' : 'asc')}
+          aria-label={`${filters.orderDirection === 'asc' ? 'Oldest' : 'Newest'} first. Change the order.`}
+        >
+          <span>
+            {filters.orderDirection === 'asc' ? 'Oldest' : 'Newest'}
+            <Wide> first</Wide>
+          </span>
+          <SortIcon aria-hidden="true" />
+        </OrderButton>
+        <ViewSwitcher viewMode={viewMode} onViewModeChange={setViewMode} />
+      </Controls>
+      {hasComplexFilters || !getListView(filters) ? (
+        <Applied>
+          <Found role="status">{found}</Found>
+          <AppliedFilters filters={filters} />
+        </Applied>
+      ) : null}
+      {renderList()}
+      {showPagination && pagination && (
+        <StyledPagination
+          currentPage={filters.page}
+          numPages={pagination.numPages}
+          moreBeyondLast={pagination.moreBeyondLast}
+          callback={goToPage}
+        />
       )}
-    </Container>
+      <FilterModal
+        isOpen={isFilterModalOpen}
+        onClose={() => setIsFilterModalOpen(false)}
+        chainFilters={chainFilters}
+        onChainFiltersChange={filters.setChainFilters}
+        scope="registry"
+      />
+      {isExportModalOpen && currentRegistryAddress && (
+        <ExportModal registryAddress={currentRegistryAddress} onClose={() => setIsExportModalOpen(false)} />
+      )}
+      {isParamsModalOpen && (
+        <ParametersModal registryName={registryName} onClose={() => setIsParamsModalOpen(false)} />
+      )}
+    </Body>
   );
 };
 
-export default Home;
+export default Registry;

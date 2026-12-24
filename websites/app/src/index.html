@@ -1,13 +1,15 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
   <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#07070d" />
     <meta name="color-scheme" content="dark" />
     <meta
       name="description"
@@ -48,6 +50,48 @@
     <link rel="icon" type="image/x-icon" href="./favicon.ico" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Scout · Kleros</title>
+    <style>
+      /* The page's light: three still pools of Scout's violet and blue under
+         the header, gone before the content gets dense. Nothing moves. A fine
+         black grain keeps the fall of the light from showing as bands. Written
+         here so that the first paint already has it. */
+      body {
+        background-color: #07070d;
+        --sky-1: rgba(96, 70, 255, 0.4);
+        --sky-2: rgba(72, 95, 255, 0.28);
+        --sky-3: rgba(40, 130, 255, 0.24);
+        background-image:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+          radial-gradient(
+            max(56vw, 300px) 620px at 14% -80px,
+            var(--sky-1),
+            color-mix(in srgb, var(--sky-1) 72%, transparent) 24%,
+            color-mix(in srgb, var(--sky-1) 42%, transparent) 46%,
+            color-mix(in srgb, var(--sky-1) 17%, transparent) 68%,
+            color-mix(in srgb, var(--sky-1) 4%, transparent) 86%,
+            transparent
+          ),
+          radial-gradient(
+            max(46vw, 240px) 420px at 54% -100px,
+            var(--sky-2),
+            color-mix(in srgb, var(--sky-2) 72%, transparent) 24%,
+            color-mix(in srgb, var(--sky-2) 42%, transparent) 46%,
+            color-mix(in srgb, var(--sky-2) 17%, transparent) 68%,
+            color-mix(in srgb, var(--sky-2) 4%, transparent) 86%,
+            transparent
+          ),
+          radial-gradient(
+            max(50vw, 260px) 620px at 100% -80px,
+            var(--sky-3),
+            color-mix(in srgb, var(--sky-3) 72%, transparent) 24%,
+            color-mix(in srgb, var(--sky-3) 42%, transparent) 46%,
+            color-mix(in srgb, var(--sky-3) 17%, transparent) 68%,
+            color-mix(in srgb, var(--sky-3) 4%, transparent) 86%,
+            transparent
+          );
+        background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+      }
+    </style>
     <noscript>
       <style>
         #app {
@@ -56,18 +100,18 @@
       </style>
     </noscript>
   </head>
-  <body style="background-color: #000000;">
+  <body>
     <div id="app">
       <!-- Shown until the app starts (React replaces it). -->
       <div
-        style="display: flex; min-height: 100vh; align-items: center; justify-content: center; font-family: Manrope, sans-serif; font-size: 16px; color: #bebec5;"
+        style="display: flex; min-height: 100vh; align-items: center; justify-content: center; font-family: Geist, system-ui, sans-serif; font-size: 16px; color: #abadc2;"
       >
         Loading Scout…
       </div>
     </div>
     <noscript>
       <p
-        style="margin: 0; padding: 96px 24px; text-align: center; font-family: Manrope, sans-serif; font-size: 16px; color: #ffffff;"
+        style="margin: 0; padding: 96px 24px; text-align: center; font-family: Geist, system-ui, sans-serif; font-size: 16px; color: #f4f4fb;"
       >
         Scout needs JavaScript. Turn it on in your browser settings, then reload the page.
       </p>

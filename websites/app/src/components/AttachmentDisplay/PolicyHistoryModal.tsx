@@ -193,9 +193,9 @@ const EmptyState = styled.div`
 
 const REGISTRY_DISPLAY_NAMES: Record<string, string> = {
   tokens: 'Kleros Tokens',
-  cdn: 'CDN',
-  'single-tags': 'Single Tags',
-  'tags-queries': 'Tag Queries',
+  cdn: 'Domains',
+  'single-tags': 'Address tags',
+  'tags-queries': 'Tag queries',
 }
 
 const formatDate = (iso: string): string => {

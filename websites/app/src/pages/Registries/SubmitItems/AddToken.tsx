@@ -9,13 +9,13 @@ import { parseCaip10 } from 'utils/parseCaip10'
 import { errorToast } from 'utils/wrapWithToast'
 import RichAddressForm, { NetworkOption } from './RichAddressForm'
 import ImageUpload from './ImageUpload'
-import FormHeader from './FormHeader'
+import SubmitForm from './SubmitForm'
 import SubmitFooter from './SubmitFooter'
 import {
-  AddContainer,
   ErrorMessage,
   StyledTextInput,
   FieldLabel,
+  FieldPair,
 } from './index'
 import { ChecksPanel, FieldChecks, describeChecks } from 'components/SubmissionChecks'
 
@@ -180,11 +180,33 @@ const AddToken: React.FC = () => {
     )
 
   return (
-    <AddContainer>
-      <FormHeader
-        title="Submit Token"
-        googleFormUrl="https://docs.google.com/forms/d/e/1FAIpQLSchZ5RBd1Y8RNpGCUGY9tZyQZSBgnN_4B9oLfKeKuer9oxGnA/viewform"
+    <SubmitForm
+      title="Submit a token"
+      lead="Its contract, name and logo, so that wallets and explorers show the right one."
+      suggestionUrl="https://docs.google.com/forms/d/e/1FAIpQLSchZ5RBd1Y8RNpGCUGY9tZyQZSBgnN_4B9oLfKeKuer9oxGnA/viewform"
+      preview={{ title: name, empty: 'Token name', detail: symbol, chainId: network.value.split(':')[1], logo: image }}
+      checks={
+        <ChecksPanel
+        results={checks.results}
+        checking={checks.checking}
+        onRetry={checks.retry}
+        onApplyFix={applyFix}
       />
+      }
+      footer={
+        <SubmitFooter
+        deposits={deposits}
+        depositsStatus={depositsStatus}
+        onRetryDeposits={retryDeposits}
+        retryingDeposits={retryingDeposits}
+        disabled={submittingDisabled}
+        isSubmitting={isSubmitting}
+        onSubmit={handleSubmit}
+        registryName="tokens"
+        submitLabel="Submit"
+      />
+      }
+    >
       <RichAddressForm
         networkOption={network}
         setNetwork={setNetwork}
@@ -199,26 +221,6 @@ const AddToken: React.FC = () => {
         id={`${id}-address-checks`}
         results={checks.results}
         field="Address"
-        onApplyFix={applyFix}
-      />
-      <FieldLabel htmlFor={`${id}-decimals`} help={columns[3].description}>
-        Decimals
-      </FieldLabel>
-      <StyledTextInput
-        id={`${id}-decimals`}
-        {...describeChecks(`${id}-decimals-checks`, checks.results, 'Decimals')}
-        placeholder="e.g. 18"
-        inputMode="numeric"
-        value={decimals}
-        onChange={(e) => {
-          const value = e.target.value
-          if (/^\d*$/.test(value)) setDecimals(value)
-        }}
-      />
-      <FieldChecks
-        id={`${id}-decimals-checks`}
-        results={checks.results}
-        field="Decimals"
         onApplyFix={applyFix}
       />
       <FieldLabel htmlFor={`${id}-name`} help={columns[1].description}>
@@ -237,31 +239,57 @@ const AddToken: React.FC = () => {
         field="Name"
         onApplyFix={applyFix}
       />
-      <FieldLabel htmlFor={`${id}-symbol`} help={columns[2].description}>
-        Symbol
-      </FieldLabel>
-      <StyledTextInput
-        id={`${id}-symbol`}
-        {...describeChecks(`${id}-symbol-checks`, checks.results, 'Symbol')}
-        placeholder="e.g. PNK"
-        autoCorrect="off"
-        spellCheck={false}
-        value={symbol}
-        onChange={(e) => setSymbol(e.target.value)}
-      />
-      <FieldChecks
-        id={`${id}-symbol-checks`}
-        results={checks.results}
-        field="Symbol"
-        onApplyFix={applyFix}
-      />
+      <FieldPair>
+        <div>
+          <FieldLabel htmlFor={`${id}-symbol`} help={columns[2].description}>
+            Symbol
+          </FieldLabel>
+          <StyledTextInput
+            id={`${id}-symbol`}
+            {...describeChecks(`${id}-symbol-checks`, checks.results, 'Symbol')}
+            placeholder="e.g. PNK"
+            autoCorrect="off"
+            spellCheck={false}
+            value={symbol}
+            onChange={(e) => setSymbol(e.target.value)}
+          />
+          <FieldChecks
+            id={`${id}-symbol-checks`}
+            results={checks.results}
+            field="Symbol"
+            onApplyFix={applyFix}
+          />
+        </div>
+        <div>
+          <FieldLabel htmlFor={`${id}-decimals`} help={columns[3].description}>
+            Decimals
+          </FieldLabel>
+          <StyledTextInput
+            id={`${id}-decimals`}
+            {...describeChecks(`${id}-decimals-checks`, checks.results, 'Decimals')}
+            placeholder="e.g. 18"
+            inputMode="numeric"
+            value={decimals}
+            onChange={(e) => {
+              const value = e.target.value
+              if (/^\d*$/.test(value)) setDecimals(value)
+            }}
+          />
+          <FieldChecks
+            id={`${id}-decimals-checks`}
+            results={checks.results}
+            field="Decimals"
+            onApplyFix={applyFix}
+          />
+        </div>
+      </FieldPair>
       <ImageUpload
         value={image}
         onChange={setImage}
         registry="tokens"
         role={Roles.Logo}
         label="Logo"
-        buttonLabel="Upload logo"
+        buttonLabel="Choose a logo"
         hint="PNG, at least 128 × 128 px, max 1 MB."
         setImageError={setImageError}
         errorId={imageError ? `${id}-image-error` : undefined}
@@ -290,24 +318,7 @@ const AddToken: React.FC = () => {
         field="Website"
         onApplyFix={applyFix}
       />
-      <ChecksPanel
-        results={checks.results}
-        checking={checks.checking}
-        onRetry={checks.retry}
-        onApplyFix={applyFix}
-      />
-      <SubmitFooter
-        deposits={deposits}
-        depositsStatus={depositsStatus}
-        onRetryDeposits={retryDeposits}
-        retryingDeposits={retryingDeposits}
-        disabled={submittingDisabled}
-        isSubmitting={isSubmitting}
-        onSubmit={handleSubmit}
-        registryName="tokens"
-        submitLabel="Submit Token"
-      />
-    </AddContainer>
+    </SubmitForm>
   )
 }
 

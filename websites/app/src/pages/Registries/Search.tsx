@@ -11,7 +11,7 @@ const Container = styled.div`
   align-items: center;
   background-color: transparent;
   border-radius: 9999px;
-  border: 1px solid ${({ theme }) => theme.stroke};
+  border: 1px solid ${({ theme }) => theme.borderSubtle};
   padding-left: 16px;
   padding-right: 4px;
   width: 100%;
@@ -25,8 +25,11 @@ const Container = styled.div`
     `
   )}
 
-  svg {
+  > svg {
     flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    color: var(--faint);
   }
 
   :hover {
@@ -111,7 +114,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   text,
   setText,
   className,
-  placeholder = "Search with keywords, address, etc.",
+  placeholder = "Name, address or website",
   label = 'Search',
 }) => {
   const [searchTerm, setSearchTerm] = useState<string>(text)

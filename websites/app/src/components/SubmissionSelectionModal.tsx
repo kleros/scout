@@ -167,13 +167,13 @@ const SUBMISSION_OPTIONS: SubmissionOption[] = [
     icon: CDNIcon,
   },
   {
-    title: 'Single Tags',
+    title: 'Address tags',
     description: 'Verify the ownership and purpose of a contract.',
     registryKey: 'single-tags',
     icon: SingleTagsIcon,
   },
   {
-    title: 'Tag Queries',
+    title: 'Tag queries',
     description: 'Submit a GitHub repository whose code returns address tags in bulk for one chain.',
     registryKey: 'tags-queries',
     icon: QueryTagsIcon,

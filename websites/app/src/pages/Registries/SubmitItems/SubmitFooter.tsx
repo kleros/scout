@@ -13,42 +13,62 @@ import type { DepositsStatus } from 'hooks/useCurateSubmit'
 import { formatValue } from 'utils/formatValue'
 import { registryMap } from 'utils/items'
 import useNativeBalance from 'hooks/useNativeBalance'
-import { SubmitButton } from './index'
+import { StyledButton } from 'components/Button'
+import { Placeholder } from 'components/Page'
 
 const InsufficientBalanceText = styled.div`
   color: ${({ theme }) => theme.error};
-  font-size: 13px;
-  font-weight: 500;
-  width: 100%;
+  font-size: 13.5px;
+  line-height: 20px;
 `
 
 const Wrapper = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin-top: 8px;
+  gap: 18px;
+  margin-top: 20px;
 `
 
-const DepositSummary = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 8px;
-`
-
-const DepositTotal = styled.p`
+/* What is paid now, what it is made of, and when it comes back. */
+const DepositSummary = styled.dl`
+  display: grid;
+  gap: 6px;
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
-  color: ${({ theme }) => theme.primaryText};
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  > div:first-child {
+    align-items: baseline;
+    color: var(--text);
+    font-size: 15px;
+
+    dd {
+      font-size: 24px;
+      line-height: 32px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+  }
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
 `
 
 const DepositDetail = styled.p`
   margin: 0;
+  color: var(--muted);
   font-size: 14px;
-  line-height: 20px;
-  color: ${({ theme }) => theme.secondaryText};
+  line-height: 21px;
 `
 
 const DepositError = styled(ErrorState)`
@@ -60,12 +80,21 @@ const DepositError = styled(ErrorState)`
 const Actions = styled.div`
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
+  gap: 10px;
+
+  button {
+    width: 100%;
+    min-height: 46px;
+  }
 `
 
-const SUBMIT_WARNING =
-  'Deposits for compliant entries are 100% refunded. Every time. If a submission is not compliant the deposit will be lost in favor of the challenger. Please ensure you read and understand the rules contained in the Policy below before submitting.'
+const Missing = styled.p`
+  margin: 0;
+  color: var(--faint);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+`
 
 const xdai = (value: bigint) => `${formatEther(value)} xDAI`
 
@@ -127,36 +156,36 @@ const SubmitFooter: React.FC<Props> = ({
 
   return (
     <Wrapper>
-      <PayoutWarning
-        address={address}
-        registry={registryName ? registryMap[registryName] : undefined}
-        stake="Your deposit refund"
-      />
-      <PolicyAcknowledgement
-        registryName={registryName}
-        warningText={SUBMIT_WARNING}
-        checked={acknowledged}
-        onCheckedChange={setAcknowledged}
-      />
       {deposits && requiredValue !== undefined ? (
-        <DepositSummary>
-          <DepositTotal id={depositId}>Deposit: {xdai(requiredValue)}</DepositTotal>
+        <>
+          <DepositSummary id={depositId}>
+            <div>
+              <dt>Deposit</dt>
+              <dd>{xdai(requiredValue)}</dd>
+            </div>
+            <div>
+              <dt>For whoever proves it wrong</dt>
+              <dd>{xdai(deposits.submissionBaseDeposit)}</dd>
+            </div>
+            <div>
+              <dt>Jurors’ fee, if it is challenged</dt>
+              <dd>{xdai(deposits.arbitrationCost)}</dd>
+            </div>
+          </DepositSummary>
           <DepositDetail>
-            {xdai(deposits.submissionBaseDeposit)} base deposit +{' '}
-            {xdai(deposits.arbitrationCost)} arbitration cost.
+            All of it comes back when the entry is accepted: after{' '}
+            {challengePeriod > 0 ? formatPeriod(challengePeriod) : 'the challenge period'} without a challenge, or when
+            the jurors side with you. If they do not, you lose it.
           </DepositDetail>
-          <DepositDetail>
-            You get it back when the entry is accepted:{' '}
-            {challengePeriod > 0
-              ? `after a challenge period of ${formatPeriod(challengePeriod)} with no challenge`
-              : 'after the challenge period if nobody challenges it'}
-            , or by winning a dispute. If you lose a dispute, it goes to the
-            challenger.
-          </DepositDetail>
-        </DepositSummary>
+        </>
       ) : depositsStatus === 'loading' ? (
         <DepositSummary aria-busy="true">
-          <DepositTotal>Deposit: loading...</DepositTotal>
+          <div>
+            <dt>Deposit</dt>
+            <dd>
+              <Placeholder $width="96px" $height={22} />
+            </dd>
+          </div>
         </DepositSummary>
       ) : (
         <DepositError
@@ -167,10 +196,20 @@ const SubmitFooter: React.FC<Props> = ({
           retrying={retryingDeposits}
         />
       )}
+      <PolicyAcknowledgement
+        registryName={registryName}
+        checked={acknowledged}
+        onCheckedChange={setAcknowledged}
+      />
+      <PayoutWarning
+        address={address}
+        registry={registryName ? registryMap[registryName] : undefined}
+        stake="Your deposit refund"
+      />
       <Actions>
         <EnsureChain>
           <EnsureAuth>
-            <SubmitButton
+            <StyledButton
               type="button"
               disabled={
                 disabled || !acknowledged || insufficientBalance || !deposits
@@ -178,14 +217,13 @@ const SubmitFooter: React.FC<Props> = ({
               onClick={onSubmit}
               aria-describedby={deposits ? depositId : undefined}
             >
-              {isSubmitting ? 'Submitting...' : submitLabel}
-            </SubmitButton>
+              {isSubmitting ? 'Submitting…' : submitLabel}
+            </StyledButton>
           </EnsureAuth>
         </EnsureChain>
         {insufficientBalance && (
           <InsufficientBalanceText role="alert">
-            Insufficient balance. You have {formatValue(nativeBalance!)} xDAI
-            but need {formatValue(requiredValue!)} xDAI.
+            You have {formatValue(nativeBalance!)} xDAI and need {formatValue(requiredValue!)} xDAI.
           </InsufficientBalanceText>
         )}
         {feeMayNotBeCovered && (
@@ -195,6 +233,11 @@ const SubmitFooter: React.FC<Props> = ({
             submitting.
           </InsufficientBalanceText>
         )}
+        {!isSubmitting && (disabled || !acknowledged) ? (
+          <Missing>
+            {disabled ? 'The checks say what is still missing.' : 'Confirm that you have read the policy.'}
+          </Missing>
+        ) : null}
       </Actions>
     </Wrapper>
   )

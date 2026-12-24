@@ -88,10 +88,11 @@ export const useKlerosDisputes = (first = 10) => {
 export const getDisputePeriodName = (period: string): string => {
   const periods: Record<string, string> = {
     'EVIDENCE': 'Evidence',
-    'COMMIT': 'Commit',
-    'VOTE': 'Vote',
+    // Jurors first commit to a vote, then reveal it: both are the vote.
+    'COMMIT': 'Voting',
+    'VOTE': 'Voting',
     'APPEAL': 'Appeal',
-    'EXECUTED': 'Executed',
+    'EXECUTED': 'Ruled',
   };
   return periods[period] || period;
 };
@@ -111,12 +112,6 @@ export const formatElapsed = (unixSeconds: string | number): string | null => {
   if (diffHours > 0) return `${diffHours}h`;
   const diffMinutes = Math.floor(diffMs / (1000 * 60));
   return `${Math.max(1, diffMinutes)}m`;
-};
-
-export const formatDisputeDeadline = (lastPeriodChangeTs: string): string => {
-  const elapsed = formatElapsed(lastPeriodChangeTs);
-  // A timestamp in the future is most likely indexer clock skew.
-  return elapsed ? `${elapsed} ago` : 'Recently updated';
 };
 
 const PERIOD_LEADS: Record<string, string> = {

@@ -1,6 +1,7 @@
 import React from 'react'
 import styled from 'styled-components'
 import { useAccount } from 'wagmi'
+import { StyledButton } from 'components/Button'
 import NotificationsIcon from 'svgs/menu-icons/notifications.svg'
 import {
   offeredChannels,
@@ -11,36 +12,13 @@ import {
 } from 'hooks/useNotifications'
 import { errorToast, successToast } from 'utils/wrapWithToast'
 
-const Button = styled.button<{ active: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border-radius: 9999px;
-  border: 1px solid
-    ${({ theme, active }) => (active ? theme.secondaryBlue : theme.stroke)};
-  background: ${({ theme, active }) =>
-    active ? theme.subtleBackground : 'transparent'};
-  color: ${({ theme, active }) =>
-    active ? theme.secondaryBlue : theme.primaryText};
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
+const Button = styled(StyledButton)<{ $active: boolean }>`
+  color: ${({ $active }) => ($active ? 'var(--accent)' : 'var(--text)')};
 
   svg {
     width: 14px;
     height: 14px;
     fill: currentColor;
-  }
-
-  &:hover:not(:disabled) {
-    border-color: ${({ theme }) => theme.secondaryBlue};
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
   }
 `
 
@@ -85,10 +63,12 @@ const FollowButton: React.FC<{ itemId: string }> = ({ itemId }) => {
   return (
     <Button
       type="button"
-      active={following}
+      variant="secondary"
+      size="small"
+      $active={following}
       disabled={busy}
       onClick={onClick}
-      title="Get notified about challenges, evidence, rulings and appeals on this item"
+      title="Get notified about challenges, evidence, rulings and appeals on this entry"
       aria-pressed={following}
     >
       <NotificationsIcon aria-hidden />

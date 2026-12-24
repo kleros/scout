@@ -1,193 +1,83 @@
 import React, { useMemo } from 'react'
-import styled, { css, useTheme } from 'styled-components'
-import { landscapeStyle } from 'styles/landscapeStyle'
+import styled from 'styled-components'
 import { Link } from 'react-router-dom'
-import { CustomTimeline } from '@kleros/ui-components-library'
+import { Person } from 'components/Person'
 import { formatTimestamp } from 'utils/formatTimestamp'
-import { IdenticonOrAvatar, AddressOrName } from 'components/ConnectWallet/AccountDisplay'
-import ArrowIcon from 'assets/svgs/icons/arrow.svg'
-import NewTabIcon from 'assets/svgs/icons/new-tab.svg'
-import { hoverShortTransitionTiming } from 'styles/commonStyles'
+
+type Tone = 'open' | 'court' | 'listed' | 'off' | 'accent'
 
 type TimelineItem = {
   title: string
   party?: string | React.ReactNode
   subtitle?: React.ReactNode
-  rightSided?: boolean
-  variant?: string
+  variant: Tone
 }
 
-const Container = styled.div`
-  display: flex;
+const Steps = styled.ol`
+  margin: 0;
+  padding: 0;
+  list-style: none;
+`
+
+const Step = styled.li<{ $tone: Tone }>`
   position: relative;
-  flex-direction: column;
-  z-index: 1;
-`
+  padding: 0 0 18px 22px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 20px;
 
-const StyledTimeline = styled(CustomTimeline)`
-  width: 100%;
+  &::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: ${({ $tone }) => `var(--${$tone})`};
+  }
 
-  li {
-    margin-bottom: 0;
+  &:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 20px;
+    bottom: 0;
+    left: 3.5px;
+    width: 1px;
+    background: var(--line-strong);
+  }
 
-    > div:not(:first-child) {
-      margin-left: 16px;
-      margin-bottom: 16px;
-      gap: 4px;
+  &:last-child {
+    padding-bottom: 0;
+  }
 
-      ${landscapeStyle(
-        () => css`
-          margin-left: 20px;
-          margin-bottom: 18px;
-          gap: 2px;
-        `
-      )}
-    }
+  b {
+    display: block;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+  }
 
-    &:last-child > div:not(:first-child) {
-      margin-bottom: 0;
-    }
-
-    h2 {
-      font-size: 14px;
-      line-height: 1.5;
-      font-weight: 600;
-      color: ${({ theme }) => theme.primaryText};
-      margin: 0;
-    }
-
-    p {
-      font-size: 14px;
-      line-height: 1.5;
-      font-weight: 400;
-      color: ${({ theme }) => theme.primaryBlue};
-      margin: 0;
-    }
-
-    small {
-      font-size: 12px;
-      line-height: 1.5;
-      color: ${({ theme }) => theme.secondaryText};
-
-      a {
-        font-size: 12px;
-        line-height: 1.5;
-        color: ${({ theme }) => theme.secondaryText};
-      }
-    }
-
-    /* Make bullet circles transparent - target the rounded circle */
-    > div:first-child div[class*="rounded"] {
-      background: transparent !important;
-    }
-
-    /* Override the connecting line color to match theme stroke */
-    > div:first-child div[class*="border-l"] {
-      border-left-color: ${({ theme }) => theme.stroke} !important;
-    }
+  a {
+    font-size: 13.5px;
   }
 `
 
-const StyledNewTabIcon = styled(NewTabIcon)`
-  margin-bottom: 2px;
-  width: 16px;
-  height: 16px;
-  path {
-    fill: ${({ theme }) => theme.primaryBlue};
-  }
-  :hover {
-    path {
-      fill: ${({ theme }) => theme.secondaryBlue};
-    }
-  }
-`
-
-/* 24px tall at least: on phones the address and the date under it are separate targets. */
-const AddressLink = styled(Link)`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 24px;
-  text-decoration: none;
-  cursor: pointer !important;
-  ${hoverShortTransitionTiming}
-
-  label {
-    color: ${({ theme }) => theme.secondaryText};
-    cursor: pointer;
-  }
-
-  svg {
-    width: 12px;
-    height: 12px;
-    path {
-      fill: ${({ theme }) => theme.secondaryText};
-    }
-  }
-
-  &:hover {
-    cursor: pointer !important;
-    label {
-      color: ${({ theme }) => theme.primaryText};
-    }
-
-    svg {
-      path {
-        fill: ${({ theme }) => theme.primaryText};
-      }
-    }
-  }
-`
-
-const TxLink = styled(Link)`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 24px;
-  min-height: 24px;
-  text-decoration: none;
-  ${hoverShortTransitionTiming}
-
-  svg {
-    width: 12px;
-    height: 12px;
-    path {
-      fill: ${({ theme }) => theme.secondaryText};
-    }
-  }
-
-  &:hover svg path {
-    fill: ${({ theme }) => theme.primaryText};
-  }
+const Said = styled.div`
+  color: var(--text);
 `
 
 const DateLink = styled(Link)`
   display: inline-flex;
   align-items: center;
   min-height: 24px;
-  color: ${({ theme }) => theme.secondaryText};
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.5;
-  text-decoration: none;
-  ${hoverShortTransitionTiming}
+  color: var(--faint);
 
   &:hover {
-    color: ${({ theme }) => theme.primaryText};
+    color: var(--text);
     text-decoration: underline;
+    text-underline-offset: 3px;
   }
-`
-
-const ByText = styled.span`
-  color: ${({ theme }) => theme.secondaryText};
-  font-size: 14px;
-  margin-right: 4px;
-`
-
-const PartyWrapper = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 4px;
 `
 
 interface ItemTimelineProps {
@@ -195,9 +85,7 @@ interface ItemTimelineProps {
 }
 
 const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
-  const theme = useTheme()
-
-  const timelineItems = useMemo<[TimelineItem, ...TimelineItem[]] | undefined>(() => {
+    const timelineItems = useMemo<[TimelineItem, ...TimelineItem[]] | undefined>(() => {
     if (!detailsData) return undefined
 
     const items: TimelineItem[] = []
@@ -209,24 +97,11 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
     sortedRequests.forEach((request: any, requestIndex: number) => {
       // Submission - always present for each request
       const creationTx = request?.creationTx
-      const requestTypeLabel = request.requestType === 'RegistrationRequested' ? 'Registration Requested' : 'Removal Requested'
+      const requestTypeLabel = request.requestType === 'RegistrationRequested' ? 'Submitted' : 'Removal requested'
 
       items.push({
-        title: requestIndex === 0 ? 'Item Submitted' : requestTypeLabel,
-        party: request?.requester ? (
-          <PartyWrapper>
-            <ByText>by </ByText>
-            <AddressLink to={`/profile/pending?address=${request.requester}`}>
-              <IdenticonOrAvatar size="20" address={request.requester as `0x${string}`} />
-              <AddressOrName address={request.requester as `0x${string}`} smallDisplay />
-              <ArrowIcon />
-            </AddressLink>
-          </PartyWrapper>
-        ) : (
-          <TxLink to={`/tx/${creationTx}`}>
-            <StyledNewTabIcon />
-          </TxLink>
-        ),
+        title: requestTypeLabel,
+        party: request?.requester ? <Person address={request.requester} /> : null,
         subtitle: creationTx ? (
           <DateLink to={`/tx/${creationTx}`}>
             {formatTimestamp(Number(request?.submissionTime), true)}
@@ -234,23 +109,22 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
         ) : (
           formatTimestamp(Number(request?.submissionTime), true)
         ),
-        rightSided: true,
-        variant: theme.secondaryPurple,
+        variant: 'open',
       })
 
       // Challenge - only if actually disputed
       if (request.disputed && request?.challenger) {
         // Determine what was challenged based on request type
         const normalizedRequestType = request.requestType?.toLowerCase()
-        let challengeTitle = 'Item Challenged'
+        let challengeTitle = 'Challenged'
 
         if (normalizedRequestType === 'clearingrequested') {
-          challengeTitle = 'Removal Challenged'
+          challengeTitle = 'Removal challenged'
         } else if (normalizedRequestType === 'registrationrequested') {
-          challengeTitle = 'Registration Challenged'
+          challengeTitle = 'Challenged'
         } else {
           // Fallback: infer from position
-          challengeTitle = requestIndex === 0 ? 'Registration Challenged' : 'Removal Challenged'
+          challengeTitle = requestIndex === 0 ? 'Challenged' : 'Removal challenged'
         }
 
         // Prefer the indexer-provided challengeTime (the actual challengeRequest tx block timestamp).
@@ -265,16 +139,7 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
 
         items.push({
           title: challengeTitle,
-          party: (
-            <PartyWrapper>
-              <ByText>by </ByText>
-              <AddressLink to={`/profile/pending?address=${request.challenger}`}>
-                <IdenticonOrAvatar size="20" address={request.challenger as `0x${string}`} />
-                <AddressOrName address={request.challenger as `0x${string}`} smallDisplay />
-                <ArrowIcon />
-              </AddressLink>
-            </PartyWrapper>
-          ),
+          party: <Person address={request.challenger} />,
           subtitle: challengeTime
             ? challengeTxHash
               ? (
@@ -284,8 +149,7 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
               )
               : formatTimestamp(Number(challengeTime), true)
             : '',
-          rightSided: true,
-          variant: theme.orange,
+          variant: 'court',
         })
       }
 
@@ -309,31 +173,31 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
             if (round.ruling === 'Accept') {
               // "Accept" means accept the request
               if (normalizedRequestType === 'clearingrequested') {
-                rulingText = 'Accept Removal'
+                rulingText = 'Remove it'
               } else if (normalizedRequestType === 'registrationrequested') {
-                rulingText = 'Accept Registration'
+                rulingText = 'Accept it'
               } else {
                 // Fallback: try to infer from position
-                rulingText = requestIndex === 0 ? 'Accept Registration' : 'Accept Removal'
+                rulingText = requestIndex === 0 ? 'Accept it' : 'Remove it'
               }
             } else if (round.ruling === 'Reject') {
               // "Reject" means reject the request
               if (normalizedRequestType === 'clearingrequested') {
-                rulingText = 'Reject Removal'
+                rulingText = 'Keep it on the list'
               } else if (normalizedRequestType === 'registrationrequested') {
-                rulingText = 'Reject Registration'
+                rulingText = 'Reject it'
               } else {
                 // Fallback: try to infer from position
-                rulingText = requestIndex === 0 ? 'Reject Registration' : 'Reject Removal'
+                rulingText = requestIndex === 0 ? 'Reject it' : 'Keep it on the list'
               }
             } else {
-              rulingText = 'Refuse to Arbitrate'
+              rulingText = 'They refused to rule'
             }
 
             const txHashAppealPossible = round.txHashAppealPossible
 
             items.push({
-              title: `Jury Decision - Round ${displayedRoundNumber}`,
+              title: displayedRoundNumber > 1 ? `Jurors ruled, round ${displayedRoundNumber}` : 'Jurors ruled',
               party: rulingText,
               subtitle: txHashAppealPossible ? (
                 <DateLink to={`/tx/${txHashAppealPossible}`}>
@@ -342,8 +206,7 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
               ) : (
                 formatTimestamp(Number(round.appealPeriodStart), true)
               ),
-              rightSided: true,
-              variant: theme.secondaryPurple,
+                  variant: 'open',
             })
           }
 
@@ -354,11 +217,11 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
             // Show requester funding if they paid
             if (round.hasPaidRequester && request?.requester) {
               // Determine if requester is on winning or losing side based on ruling
-              let fundingTitle = 'Appeal Funded by Requester'
+              let fundingTitle = 'Appeal funded by the requester'
               if (round.ruling === 'Accept') {
-                fundingTitle = 'Winning Side Funded Appeal'
+                fundingTitle = 'The winning side funded an appeal'
               } else if (round.ruling === 'Reject') {
-                fundingTitle = 'Losing Side Funded Appeal'
+                fundingTitle = 'The losing side funded an appeal'
               }
 
               const requesterFundedAt =
@@ -370,15 +233,7 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
                 at: Number(requesterFundedAt),
                 item: {
                   title: fundingTitle,
-                  party: (
-                    <PartyWrapper>
-                      <AddressLink to={`/profile/pending?address=${request.requester}`}>
-                        <IdenticonOrAvatar size="20" address={request.requester as `0x${string}`} />
-                        <AddressOrName address={request.requester as `0x${string}`} smallDisplay />
-                        <ArrowIcon />
-                      </AddressLink>
-                    </PartyWrapper>
-                  ),
+                  party: <Person address={request.requester} />,
                   subtitle: requesterFundedTx ? (
                     <DateLink to={`/tx/${requesterFundedTx}`}>
                       {formatTimestamp(Number(requesterFundedAt), true)}
@@ -386,8 +241,7 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
                   ) : (
                     formatTimestamp(Number(requesterFundedAt), true)
                   ),
-                  rightSided: true,
-                  variant: theme.primaryBlue,
+                          variant: 'accent',
                 },
               })
             }
@@ -395,11 +249,11 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
             // Show challenger funding if they paid
             if (round.hasPaidChallenger && request?.challenger) {
               // Determine if challenger is on winning or losing side based on ruling
-              let fundingTitle = 'Appeal Funded by Challenger'
+              let fundingTitle = 'Appeal funded by the challenger'
               if (round.ruling === 'Accept') {
-                fundingTitle = 'Losing Side Funded Appeal'
+                fundingTitle = 'The losing side funded an appeal'
               } else if (round.ruling === 'Reject') {
-                fundingTitle = 'Winning Side Funded Appeal'
+                fundingTitle = 'The winning side funded an appeal'
               }
 
               const challengerFundedAt =
@@ -411,15 +265,7 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
                 at: Number(challengerFundedAt),
                 item: {
                   title: fundingTitle,
-                  party: (
-                    <PartyWrapper>
-                      <AddressLink to={`/profile/pending?address=${request.challenger}`}>
-                        <IdenticonOrAvatar size="20" address={request.challenger as `0x${string}`} />
-                        <AddressOrName address={request.challenger as `0x${string}`} smallDisplay />
-                        <ArrowIcon />
-                      </AddressLink>
-                    </PartyWrapper>
-                  ),
+                  party: <Person address={request.challenger} />,
                   subtitle: challengerFundedTx ? (
                     <DateLink to={`/tx/${challengerFundedTx}`}>
                       {formatTimestamp(Number(challengerFundedAt), true)}
@@ -427,8 +273,7 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
                   ) : (
                     formatTimestamp(Number(challengerFundedAt), true)
                   ),
-                  rightSided: true,
-                  variant: theme.primaryBlue,
+                          variant: 'accent',
                 },
               })
             }
@@ -448,7 +293,7 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
               const txHashAppealDecision = round.txHashAppealDecision
 
               items.push({
-                title: 'Appeal Proceeds to Next Round',
+                title: 'Appealed to the next round',
                 party: '',
                 subtitle: txHashAppealDecision ? (
                   <DateLink to={`/tx/${txHashAppealDecision}`}>
@@ -457,8 +302,7 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
                 ) : (
                   formatTimestamp(appealedAt, true)
                 ),
-                rightSided: true,
-                variant: theme.primaryBlue,
+                      variant: 'accent',
               })
             }
           }
@@ -476,44 +320,44 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
         if (normalizedRequestType === 'registrationrequested') {
           // Registration request was resolved
           if (!request.disputed || request.disputeOutcome === 'Accept') {
-            resolutionTitle = 'Item Included'
+            resolutionTitle = 'Registered'
           } else {
-            resolutionTitle = 'Item Rejected'
+            resolutionTitle = 'Rejected'
           }
         } else if (normalizedRequestType === 'clearingrequested') {
           // Removal request was resolved
           if (!request.disputed || request.disputeOutcome === 'Accept') {
-            resolutionTitle = 'Item Removed'
+            resolutionTitle = 'Removed'
           } else {
-            resolutionTitle = 'Item Kept'
+            resolutionTitle = 'Kept on the list'
           }
         } else {
           // Fallback - requestType is null/undefined or doesn't match expected values
           if (requestIndex === 0) {
             // This is the first/original request - it was always a registration
             if (!request.disputed || request.disputeOutcome === 'Accept') {
-              resolutionTitle = 'Item Included'
+              resolutionTitle = 'Registered'
             } else {
-              resolutionTitle = 'Item Rejected'
+              resolutionTitle = 'Rejected'
             }
           } else {
             // For subsequent requests (removal attempts)
             if (!request.disputed) {
               // Not disputed - check final status to see if removal went through
               if (detailsData.status === 'Absent') {
-                resolutionTitle = 'Item Removed'
+                resolutionTitle = 'Removed'
               } else {
-                resolutionTitle = 'Item Kept'
+                resolutionTitle = 'Kept on the list'
               }
             } else if (request.disputeOutcome === 'Accept') {
               // Dispute outcome was Accept - the removal request was accepted
-              resolutionTitle = 'Item Removed'
+              resolutionTitle = 'Removed'
             } else if (request.disputeOutcome === 'Reject') {
               // Dispute outcome was Reject - the removal request was rejected
-              resolutionTitle = 'Item Kept'
+              resolutionTitle = 'Kept on the list'
             } else {
               // No clear outcome
-              resolutionTitle = 'Request Resolved'
+              resolutionTitle = 'Decided'
             }
           }
         }
@@ -521,11 +365,11 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
         const resolutionTx = request?.resolutionTx
 
         // Set color based on resolution outcome
-        let resolutionColor = theme.primaryBlue
-        if (resolutionTitle === 'Item Removed' || resolutionTitle === 'Item Rejected') {
-          resolutionColor = theme.error
-        } else if (resolutionTitle === 'Item Included' || resolutionTitle === 'Item Kept') {
-          resolutionColor = theme.success
+        let resolutionColor: Tone = 'accent'
+        if (resolutionTitle === 'Removed' || resolutionTitle === 'Rejected') {
+          resolutionColor = 'off'
+        } else if (resolutionTitle === 'Registered' || resolutionTitle === 'Kept on the list') {
+          resolutionColor = 'listed'
         }
 
         items.push({
@@ -538,21 +382,26 @@ const ItemTimeline: React.FC<ItemTimelineProps> = ({ detailsData }) => {
           ) : (
             formatTimestamp(Number(request.resolutionTime), true)
           ),
-          rightSided: true,
           variant: resolutionColor,
         })
       }
     })
 
     return items.length > 0 ? items as [TimelineItem, ...TimelineItem[]] : undefined
-  }, [detailsData, theme])
+  }, [detailsData])
 
   if (!timelineItems) return null
 
   return (
-    <Container>
-      <StyledTimeline items={timelineItems} />
-    </Container>
+    <Steps>
+      {timelineItems.map(({ title, party, subtitle, variant }, index) => (
+        <Step key={index} $tone={variant}>
+          <b>{title}</b>
+          {party ? typeof party === 'string' ? <Said>{party}</Said> : <div>{party}</div> : null}
+          {subtitle ? <div>{subtitle}</div> : null}
+        </Step>
+      ))}
+    </Steps>
   )
 }
 
