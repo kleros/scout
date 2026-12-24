@@ -8,6 +8,7 @@ import {
   Panel,
   PanelHeader,
   PanelNote,
+  Placeholder,
   RowList,
 } from 'components/Page'
 import { useItemsQuery } from 'hooks/queries/useItemsQuery'
@@ -15,8 +16,17 @@ import {
   getDisputePeriodName,
   useKlerosDisputes,
 } from 'hooks/useKlerosDisputes'
+import { useOpenPrize } from 'hooks/useOpenPrize'
+import { getReward } from 'pages/Registries/ItemsList/EntryMoment'
+import { formatXdai } from 'utils/formatXdai'
 import { groupEntries } from 'utils/groupEntries'
-import { getItemDisplayStatus, GraphItem, registryList } from 'utils/items'
+import {
+  bountyDescriptionMap,
+  getItemDisplayStatus,
+  GraphItem,
+  registryList,
+} from 'utils/items'
+import { formatDollars } from 'utils/openPrize'
 
 const ROWS = 7
 const LISTS = registryList.map(({ key }) => key)
@@ -58,6 +68,33 @@ const Switch = styled.div`
   button[aria-pressed='true'] {
     background: rgba(255, 255, 255, 0.1);
     color: var(--text);
+  }
+`
+
+/* Beside the title, and on a phone on a line of its own under it. */
+const Prize = styled(PanelNote)`
+  flex: 1;
+  min-width: max-content;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    margin-right: 2px;
+    color: var(--text);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+
+  @media (max-width: 560px) {
+    flex: 1 0 100%;
+  }
+`
+
+/* On a phone the names need the room, and the head has said what is up for grabs. */
+const ToWin = styled.span`
+  @media (max-width: 560px) {
+    display: none;
   }
 `
 
@@ -112,6 +149,7 @@ const shared = { registryNames: LISTS, text: '', page: 1, chainFilters: [] }
 const OpenEntries: React.FC = () => {
   const [order, setOrder] = useState<'asc' | 'desc'>('desc')
   const periods = useRegistryChallengePeriods()
+  const { prize, price } = useOpenPrize(periods)
   const query = useItemsQuery({
     ...shared,
     status: ['RegistrationRequested', 'ClearingRequested'],
@@ -129,6 +167,25 @@ const OpenEntries: React.FC = () => {
     <Panel aria-labelledby="home-open">
       <PanelHeader>
         <h2 id="home-open">Open to challenge</h2>
+        {prize && prize.count > 0 ? (
+          <Prize
+            title={`The deposits behind ${prize.count}${prize.capped ? '+' : ''} open entries, ${formatXdai(prize.wei)} in all. A challenge that wins takes its entry’s.`}
+          >
+            {price === undefined ? (
+              <Placeholder $width="150px" />
+            ) : (
+              <>
+                <strong>
+                  {price
+                    ? formatDollars(prize.wei, price)
+                    : formatXdai(prize.wei)}
+                  {prize.capped ? '+' : ''}
+                </strong>{' '}
+                up for grabs
+              </>
+            )}
+          </Prize>
+        ) : null}
         <Switch role="group" aria-label="Order">
           <button
             type="button"
@@ -153,19 +210,22 @@ const OpenEntries: React.FC = () => {
       >
         {(item, count) => {
           const end = endOf(item)
+          const reward = getReward(item)
+          const removal = item.status === 'ClearingRequested'
           return (
             <EntryRow item={item} count={count}>
               {order === 'asc' && end ? (
-                <TimeLeft until={end} />
+                <span>
+                  <TimeLeft until={end} /> left
+                </span>
               ) : (
                 <TimeAgo at={Number(item.latestRequestSubmissionTime)} />
               )}
-              <small>
-                {item.status === 'ClearingRequested'
-                  ? 'Removal'
-                  : order === 'asc'
-                    ? 'left'
-                    : 'Submitted'}
+              <small title={reward && bountyDescriptionMap[item.status]}>
+                {removal ? 'Removal' : null}
+                {removal && reward ? ' · ' : null}
+                {reward}
+                {reward ? <ToWin> to win</ToWin> : null}
               </small>
             </EntryRow>
           )
