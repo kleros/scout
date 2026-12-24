@@ -1,101 +1,51 @@
 import React from 'react'
-import styled, { css } from 'styled-components'
-import { responsiveSize } from 'styles/responsiveSize'
-import { landscapeStyle } from 'styles/landscapeStyle'
+import styled from 'styled-components'
 import CurateBackground from 'pngs/curate-background.jpg'
 import { ButtonLink } from 'components/Button'
+import { Actions, external, SectionLead, SectionTitle } from 'components/Page'
+import { CONTACT_URL } from 'consts/urls'
 
-const Container = styled.div`
-  display: flex;
-  background: url(${CurateBackground}) no-repeat center center;
-  height: ${responsiveSize(640, 600)};
-  width: 100%;
-  background-size: cover;
-  color: #fff;
-  justify-content: center;
-  gap: ${responsiveSize(0, 580)};
-  flex-wrap: wrap;
+const Container = styled.section`
+  overflow: hidden;
+  padding: clamp(32px, 5vw, 72px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  /* The drawing keeps to the right; a veil on the left lets the text read at every width. */
+  background:
+    linear-gradient(90deg, rgba(7, 7, 13, 0.92) 30%, rgba(7, 7, 13, 0.1) 75%),
+    url(${CurateBackground}) right center / cover no-repeat;
+
+  > div {
+    max-width: 540px;
+  }
+
+  @media (max-width: 860px) {
+    padding: 32px 20px;
+    background:
+      linear-gradient(rgba(7, 7, 13, 0.84), rgba(7, 7, 13, 0.84)),
+      url(${CurateBackground}) right center / cover no-repeat;
+  }
 `
 
-const LeftContent = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: ${responsiveSize(16, 32)};
-  width: 84vw;
-  align-items: center;
-  margin-top: 40px;
-
-  ${landscapeStyle(
-    () => css`
-      width: auto;
-      max-width: 500px;
-      align-items: flex-start;
-    `
-  )}
-`
-
-const StyledTitle = styled.h2`
-  font-size: 2em;
-  margin: 0;
-  text-align: center;
-  height: auto;
-
-  ${landscapeStyle(
-    () => css`
-      text-align: start;
-    `
-  )}
-`
-
-const DescriptionsContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-`
-
-const StyledDescription = styled.p`
-  text-align: center;
-  margin: 0;
-
-  ${landscapeStyle(
-    () => css`
-      text-align: start;
-    `
-  )}
-`
-
-const StyledButtonLink = styled(ButtonLink)`
-  margin-top: ${responsiveSize(20, 12)};
-`
-
-const PoweredBy = () => {
-  return (
-    <Container>
-      <LeftContent>
-        <StyledTitle>Powered by Kleros Curate</StyledTitle>
-        <DescriptionsContainer>
-          <StyledDescription>
-            Kleros Curate harnesses game theory and blockchain to power
-            decentralised curation of ANYTHING.
-          </StyledDescription>
-          <StyledDescription>
-            Contract metadata, content or profile tagging on social platforms,
-            whitelisting validators - it’s a one-stop solution for unbiased,
-            community driven and censorship free whitelisting/blacklisting based
-            on conditions.
-          </StyledDescription>
-        </DescriptionsContainer>
-        <StyledButtonLink
-          href="https://t.me/KlerosCurate"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Get in Touch
-        </StyledButtonLink>
-      </LeftContent>
-      <div></div>
-    </Container>
-  )
-}
+const PoweredBy: React.FC = () => (
+  <Container>
+    <div>
+      <SectionTitle>Need a list of your own?</SectionTitle>
+      <SectionLead>
+        Scout runs on Kleros Curate, which can hold a list of anything: content or profile tags on a
+        social platform, validators to trust, contract metadata. People keep it honest with
+        deposits, and jurors settle the disputes.
+      </SectionLead>
+      <Actions>
+        <ButtonLink href={CONTACT_URL} {...external}>
+          Talk to us on Telegram
+        </ButtonLink>
+        <ButtonLink $secondary href="https://curate.kleros.io" {...external}>
+          Open Curate
+        </ButtonLink>
+      </Actions>
+    </div>
+  </Container>
+)
 
 export default PoweredBy

@@ -1,16 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Manrope:wght@200..800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#08020E" />
+    <meta name="theme-color" content="#07070d" />
+    <meta name="color-scheme" content="dark" />
     <meta
       name="description"
-      content="Kleros Scout: community-curated registries of tokens, contract domains and address tags, shown in explorers and wallets. Submit entries, challenge wrong ones and earn rewards."
+      content="Kleros Scout: verified names for smart contracts, shown in block explorers and wallets. Anyone can add an entry with a deposit, and anyone can challenge a wrong one."
     />
     <meta
       name="keywords"
@@ -21,7 +24,7 @@
     <meta property="og:title" content="Kleros Scout" />
     <meta
       property="og:description"
-      content="Kleros Scout: community-curated registries of tokens, contract domains and address tags, shown in explorers and wallets. Submit entries, challenge wrong ones and earn rewards."
+      content="Kleros Scout: verified names for smart contracts, shown in block explorers and wallets. Anyone can add an entry with a deposit, and anyone can challenge a wrong one."
     />
     <meta property="og:image" content="https://scout.kleros.io/share-card.png" />
     <meta property="og:image:type" content="image/png" />
@@ -35,7 +38,7 @@
     <meta name="twitter:title" content="Kleros Scout" />
     <meta
       name="twitter:description"
-      content="Kleros Scout: community-curated registries of tokens, contract domains and address tags, shown in explorers and wallets. Submit entries, challenge wrong ones and earn rewards."
+      content="Kleros Scout: verified names for smart contracts, shown in block explorers and wallets. Anyone can add an entry with a deposit, and anyone can challenge a wrong one."
     />
     <meta name="twitter:image" content="https://scout.kleros.io/share-card.png" />
     <meta
@@ -44,8 +47,50 @@
     />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <title>Kleros Scout</title>
+    <style>
+      /* The page's light: three still pools of Scout's violet and blue under
+         the header, gone before the content gets dense. Nothing moves. A fine
+         black grain keeps the fall of the light from showing as bands. Written
+         here so that the first paint already has it. */
+      body {
+        background-color: #07070d;
+        --sky-1: rgba(96, 70, 255, 0.4);
+        --sky-2: rgba(72, 95, 255, 0.28);
+        --sky-3: rgba(40, 130, 255, 0.24);
+        background-image:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+          radial-gradient(
+            max(56vw, 300px) 620px at 14% -80px,
+            var(--sky-1),
+            color-mix(in srgb, var(--sky-1) 72%, transparent) 24%,
+            color-mix(in srgb, var(--sky-1) 42%, transparent) 46%,
+            color-mix(in srgb, var(--sky-1) 17%, transparent) 68%,
+            color-mix(in srgb, var(--sky-1) 4%, transparent) 86%,
+            transparent
+          ),
+          radial-gradient(
+            max(46vw, 240px) 420px at 54% -100px,
+            var(--sky-2),
+            color-mix(in srgb, var(--sky-2) 72%, transparent) 24%,
+            color-mix(in srgb, var(--sky-2) 42%, transparent) 46%,
+            color-mix(in srgb, var(--sky-2) 17%, transparent) 68%,
+            color-mix(in srgb, var(--sky-2) 4%, transparent) 86%,
+            transparent
+          ),
+          radial-gradient(
+            max(50vw, 260px) 620px at 100% -80px,
+            var(--sky-3),
+            color-mix(in srgb, var(--sky-3) 72%, transparent) 24%,
+            color-mix(in srgb, var(--sky-3) 42%, transparent) 46%,
+            color-mix(in srgb, var(--sky-3) 17%, transparent) 68%,
+            color-mix(in srgb, var(--sky-3) 4%, transparent) 86%,
+            transparent
+          );
+        background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+      }
+    </style>
   </head>
-  <body style="background-color: #08020E;">
+  <body>
     <div id="app"></div>
     <script type="module" src="index.tsx"></script>
   </body>

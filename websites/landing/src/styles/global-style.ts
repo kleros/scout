@@ -1,20 +1,96 @@
 import { createGlobalStyle } from 'styled-components'
-import { responsiveSize } from './responsiveSize'
 
+/* The same type, colours and shapes as the Scout app (websites/app/src/styles). */
 export const GlobalStyle = createGlobalStyle`
-  body {
-    font-family: 'Manrope', sans-serif;
-    margin: 0;
-    line-height: 1.5;
+  :root {
+    color-scheme: dark;
 
-    p {
-      font-weight: 300;
-      font-size: ${responsiveSize(20, 24)};
-    }
+    /* Urbanist for titles, Geist for text, Geist Mono for code only. */
+    --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --font-display: "Urbanist", "Geist", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --page-width: 1344px;
+    --page-padding: max(16px, min(4.6875vw, 56px));
+    --header-height: 64px;
+
+    --radius: 12px;
+    --radius-lg: 18px;
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    --bg: #07070d;
+    --surface: #0e0e18;
+    --raised: rgba(255, 255, 255, 0.06);
+    --text: #f4f4fb;
+    --muted: #abadc2;
+    --faint: #8b8da6;
+    --line: rgba(255, 255, 255, 0.075);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --accent: #8492ff;
+    --accent-hover: #a3aeff;
+    --accent-fill: #4f5fea;
+    --accent-fill-hover: #5e6df4;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Space Grotesk', sans-serif;
+  html {
+    box-sizing: border-box;
+    min-height: 100%;
+    scroll-padding-top: 80px;
+    background-color: var(--bg);
+  }
+
+  *, *::before, *::after {
+    box-sizing: inherit;
+  }
+
+  /* The light at the top of the page is drawn in index.html, so that the first paint already has it. */
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 23px;
+    color: var(--text);
+    background-color: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button {
+    font-family: inherit;
+  }
+
+  h1, h2, h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    color: var(--text);
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  img, svg {
+    vertical-align: middle;
+  }
+
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgba(132, 146, 255, 0.35);
   }
 
   /* Text that only assistive technology reads */
@@ -30,18 +106,10 @@ export const GlobalStyle = createGlobalStyle`
     border: 0 !important;
   }
 
-  .os-theme-dark {
-    --os-handle-bg: #7186FF;
-    --os-handle-bg-hover: #8A9AFF;
-    --os-handle-bg-active: #5A70E5;
-  }
-
-  .react-loading-skeleton {
-    --base-color: #7186FF;
-    --highlight-color: #8A9AFF;
-  }
-
-  .ReactModal__Overlay {
-    background-color: rgba(0, 0, 0, 0.8) !important;
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 `

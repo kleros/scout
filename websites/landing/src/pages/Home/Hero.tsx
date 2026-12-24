@@ -1,132 +1,55 @@
 import React from 'react'
-import styled, { css } from 'styled-components'
-import { landscapeStyle } from 'styles/landscapeStyle'
-import { responsiveSize } from 'styles/responsiveSize'
+import styled from 'styled-components'
 import { SCOUT_APP_URL } from 'consts/urls'
-import SecuredByKleros from 'svgs/footer/secured-by-kleros.svg'
 import EtherscanAndMetamaskImage from 'pngs/hero/etherscan-and-metamask.webp'
 import { ButtonLink } from 'components/Button'
+import { Actions, external, Lead, PageTitle } from 'components/Page'
 
-const Container = styled.div`
-  display: flex;
-  flex-direction: row;
-  color: #fff;
-  font-family: 'Manrope', sans-serif;
-  justify-content: center;
+const Section = styled.section`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
   align-items: center;
-  flex-wrap: wrap;
-  gap: ${responsiveSize(48, 0)};
-  width: 84vw;
-  margin: 0 auto;
+  gap: 40px 64px;
 
-  ${landscapeStyle(
-    () => css`
-      width: auto;
-    `
-  )}
+  > img {
+    width: 100%;
+    height: auto;
+  }
+
+  @media (max-width: 1000px) {
+    grid-template-columns: minmax(0, 1fr);
+
+    > img {
+      max-width: 640px;
+    }
+  }
 `
 
-const LeftSide = styled.div`
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  text-align: center;
-
-  ${landscapeStyle(
-    () => css`
-      width: 560px;
-      text-align: left;
-    `
-  )}
-`
-
-const Intro = styled.p`
-  display: flex;
-  font-size: ${responsiveSize(20, 24)};
-  text-align: center;
-  margin: 0 auto;
-
-  ${landscapeStyle(
-    () => css`
-      margin: 0;
-      margin-bottom: 16px;
-    `
-  )}
-`
-
-const Title = styled.h1`
-  display: flex;
-  margin: 0 auto;
-  font-size: ${responsiveSize(48, 64)};
-  font-weight: 600;
-  font-family: 'Space Grotesk', sans-serif;
-
-  ${landscapeStyle(
-    () => css`
-      margin: 0;
-      margin-bottom: 20px;
-    `
-  )}
-`
-
-const Description = styled.p`
-  display: flex;
-  font-size: ${responsiveSize(20, 24)};
-  margin: 0;
-  margin-bottom: ${responsiveSize(32, 60)};
-
-  ${landscapeStyle(
-    () => css`
-      width: 520px;
-    `
-  )}
-`
-
-const RightSide = styled.div`
-  display: flex;
-  flex-direction: column;
-  flex-wrap: wrap;
-  gap: 32px;
-  align-items: center;
-`
-
-const StyledImg = styled.img`
-  height: ${responsiveSize(200, 340)};
-`
-
-const StyledSecuredByKleros = styled(SecuredByKleros)`
-  align-self: center;
-
-  ${landscapeStyle(
-    () => css`
-      align-self: flex-start;
-    `
-  )}
-`
-
-const Hero: React.FC = () => {
-  return (
-    <Container>
-      <LeftSide>
-        <Intro>Powerful smart contract insights with</Intro>
-        <Title>Kleros Scout</Title>
-        <Description>
-          Kleros Scout pulls contract metadata from Kleros' community curated
-          registries to provide insights into the smart contract you are
-          interacting with.
-        </Description>
-        <StyledSecuredByKleros role="img" aria-label="Secured by Kleros" />
-      </LeftSide>
-      <RightSide>
-        <StyledImg
-          src={EtherscanAndMetamaskImage}
-          alt="Etherscan contract page showing a name tag submitted by Kleros Curate, and a MetaMask transaction popup with Kleros Scout contract insights"
-        />
-        <ButtonLink href={SCOUT_APP_URL} target="_blank" rel="noopener noreferrer">
-          Submit & earn rewards!
+const Hero: React.FC = () => (
+  <Section>
+    <div>
+      <PageTitle>Know the contract before you sign</PageTitle>
+      <Lead>
+        Scout gives smart contracts readable, verified names, right where you meet them: in your
+        block explorer and in your wallet. Anyone can add an entry with a deposit, and anyone can
+        challenge a wrong one.
+      </Lead>
+      <Actions>
+        <ButtonLink href={SCOUT_APP_URL} {...external}>
+          Open Scout
         </ButtonLink>
-      </RightSide>
-    </Container>
-  )
-}
+        <ButtonLink $secondary href="#snap">
+          Add it to MetaMask
+        </ButtonLink>
+      </Actions>
+    </div>
+    <img
+      src={EtherscanAndMetamaskImage}
+      width={1122}
+      height={693}
+      alt="Etherscan contract page showing a name tag submitted by Kleros Curate, and a MetaMask transaction popup with Kleros Scout contract insights"
+    />
+  </Section>
+)
+
 export default Hero

@@ -1,44 +1,66 @@
 import React from 'react'
-import styled from 'styled-components'
-import { responsiveSize } from 'styles/responsiveSize'
-import SubgraphSection from 'components/SubgraphSection'
-import ProjectsUsingScout from 'components/ProjectsUsingScout'
-import HowToSubmit from 'components/HowToSubmit'
+import Examples from './Examples'
 import PoweredBy from './PoweredBy'
+import { ButtonLink } from 'components/Button'
+import {
+  Actions,
+  external,
+  Lead,
+  Page,
+  PageTitle,
+  SectionLead,
+  SectionTitle,
+} from 'components/Page'
+import ProjectsUsingScout from 'components/ProjectsUsingScout'
+import Steps from 'components/Steps'
+import { SUBGRAPH_URL } from 'consts/urls'
 import { useDocumentTitle } from 'hooks/useDocumentTitle'
 
-const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: ${responsiveSize(96, 200)};
-  margin-top: ${responsiveSize(36, 80)};
-  margin-bottom: ${responsiveSize(80, 160)};
-`
-
-const SubgraphSectionAndProjectsUsingScout = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: ${responsiveSize(48, 100)};
-`
+const STEPS = [
+  {
+    title: 'A deposit behind every entry',
+    text: 'Whoever adds an entry risks money on it being right, so careless and dishonest entries cost their author.',
+  },
+  {
+    title: 'A public challenge period',
+    text: 'An entry is accepted only after a few days in the open, when anyone can challenge it against the policy.',
+  },
+  {
+    title: 'A ruling when people disagree',
+    text: 'Kleros jurors decide disputes, and the evidence and their decision stay public. Accepted entries can still be removed later.',
+  },
+]
 
 const ForBuilders: React.FC = () => {
-  useDocumentTitle('For Builders')
+  useDocumentTitle('For builders')
 
   return (
-    <Container>
-      <SubgraphSectionAndProjectsUsingScout>
-        <SubgraphSection isForBuildersTab={true} />
-        <ProjectsUsingScout />
-      </SubgraphSectionAndProjectsUsingScout>
-      <HowToSubmit
-        titleText="How does Community Curation work?"
-        buttonText="Get in Touch"
-        buttonLink="https://t.me/KlerosCurate"
-        showStats={false} 
-      />
+    <Page>
+      <section>
+        <PageTitle>Contract names for your product</PageTitle>
+        <Lead>
+          Show people what they are about to interact with. Scout’s lists of names, domains and
+          tokens are open to read from one subgraph.
+        </Lead>
+        <Actions>
+          <ButtonLink href={SUBGRAPH_URL} {...external}>
+            Open the subgraph
+          </ButtonLink>
+          <ButtonLink $secondary href="https://docs.kleros.io/products/scout" {...external}>
+            Read the docs
+          </ButtonLink>
+        </Actions>
+      </section>
+      <ProjectsUsingScout />
+      <Examples />
+      <section>
+        <SectionTitle>Why you can rely on it</SectionTitle>
+        <SectionLead>Every entry passes the same public test.</SectionLead>
+        <Steps steps={STEPS} />
+      </section>
       <PoweredBy />
-    </Container>
+    </Page>
   )
 }
+
 export default ForBuilders
