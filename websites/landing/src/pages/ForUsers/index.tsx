@@ -88,8 +88,8 @@ const ForUsers: React.FC = () => {
         <div>
           <h2>Challenge wrong ones</h2>
           <p>
-            Found an entry that breaks the policy? Challenge it. When jurors agree with you, you win
-            the deposit of the person who submitted it.
+            Found an entry that breaks the policy? Challenge it. When jurors agree with you, your
+            deposit comes back with part of the submitter’s on top.
           </p>
         </div>
       </Ways>

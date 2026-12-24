@@ -308,9 +308,9 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
         <p>
           {hasOpenRequest
             ? 'What the jurors read when an entry goes to court. Anyone can add to it.'
-            : 'Evidence can be added while a request is open. This entry has none.'}
+            : 'What was filed about this entry. Anyone can still add to it, though no request is open for jurors to decide.'}
         </p>
-        {hasOpenRequest && evidences.length > 0 ? (
+        {evidences.length > 0 ? (
           <StyledButton
             type="button"
             variant="secondary"
@@ -372,17 +372,12 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
           })}
         </Panel>
       ) : null}
-      {evidences.length === 0 && !hasOpenRequest ? (
-        <Bar>Nobody submitted any.</Bar>
-      ) : null}
-      {hasOpenRequest ? (
-        <InlineEvidenceForm
-          ref={formRef}
-          registryAddress={registryAddress}
-          itemID={itemID}
-          compositeItemId={compositeItemId}
-        />
-      ) : null}
+      <InlineEvidenceForm
+        ref={formRef}
+        registryAddress={registryAddress}
+        itemID={itemID}
+        compositeItemId={compositeItemId}
+      />
     </>
   )
 }

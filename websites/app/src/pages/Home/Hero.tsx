@@ -405,10 +405,8 @@ export const Hero: React.FC<{ onSubmit: () => void }> = ({ onSubmit }) => {
         <div>
           <Title>Know the contract before you sign</Title>
           <Lead>
-            Scout gives smart contracts readable, verified names.{' '}
-            <strong>More than 2.6 million addresses</strong> are named so far.
-            Anyone can add an entry with a deposit, and anyone can challenge a
-            wrong one.
+            Scout gives smart contracts readable, verified names. Anyone can add
+            an entry with a deposit, and anyone can challenge a wrong one.
           </Lead>
           <SearchField
             type="button"

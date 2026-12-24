@@ -165,7 +165,7 @@ const ItemDetailsContent: React.FC<ItemDetailsContentProps> = ({
           <>
             <EntryFields item={detailsData} />
             <CourtCase
-              reason={evidences.filter(({ partyRole }) => partyRole === 'Challenger').pop()}
+              reason={evidences.filter(({ partyRole, isLatest }) => isLatest && partyRole === 'Challenger').pop()}
               onReadEvidence={() => setTab('evidence')}
             detailsData={detailsData}
             statusCode={statusCode}

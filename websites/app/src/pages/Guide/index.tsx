@@ -326,7 +326,7 @@ const HumanGuide = () => (
           <li>Confirm the deposit in your wallet.</li>
         </Steps>
         <p>
-          If the jurors agree with you, your deposit comes back with the
+          If the jurors agree with you, your deposit comes back with part of the
           submitter’s on top.{' '}
           <b>If they side with the submitter, you lose yours.</b>
         </p>

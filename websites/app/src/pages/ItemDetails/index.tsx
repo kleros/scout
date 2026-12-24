@@ -333,7 +333,7 @@ const ItemDetails: React.FC = () => {
   const evidences = useMemo(() => {
     if (!detailsData) return []
     return detailsData.requests
-      .flatMap((request) => {
+      .flatMap((request, requestIndex) => {
         const requester = request.requester?.toLowerCase()
         const challenger = request.challenger?.toLowerCase()
         return request.evidenceGroup.evidences.map((evidence) => {
@@ -346,7 +346,7 @@ const ItemDetails: React.FC = () => {
               : party && party === challenger
                 ? 'Challenger'
                 : undefined
-          return { ...evidence, partyRole }
+          return { ...evidence, partyRole, isLatest: requestIndex === 0 }
         })
       })
       .sort((a, b) => Number(a.timestamp) - Number(b.timestamp))

@@ -19,7 +19,7 @@ const STEPS = [
   },
   {
     title: 'Jurors settle the doubts',
-    text: 'A challenged entry goes to Kleros, where jurors read the evidence and vote. The side that is right wins the other’s deposit.',
+    text: 'A challenged entry goes to Kleros, where jurors read the evidence and vote. The side that is right gets its deposit back, plus part of the other’s.',
   },
 ]
 

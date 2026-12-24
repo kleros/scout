@@ -96,11 +96,7 @@ export const Totals: React.FC = () => {
         value={data?.registered}
         isLoading={isLoading}
       />
-      <Figure
-        label="Open to challenge"
-        value={data?.open}
-        isLoading={isLoading}
-      />
+      <Figure label="Open requests" value={data?.open} isLoading={isLoading} />
       <Figure
         label="Cases ruled by jurors"
         value={data?.ruledCases}
@@ -194,17 +190,21 @@ const DailyChart: React.FC<{ days: ScoutStats['days'] }> = ({ days }) => {
           <span>{days[0].label}</span>
           <span>Today</span>
         </Axis>
-        <table className="visually-hidden">
-          <caption>Requests per day (UTC), the last {days.length} days</caption>
-          <tbody>
-            {days.map((day) => (
-              <tr key={day.label}>
-                <th scope="row">{day.label}</th>
-                <td>{day.submissions}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="visually-hidden">
+          <table>
+            <caption>
+              Requests per day (UTC), the last {days.length} days
+            </caption>
+            <tbody>
+              {days.map((day) => (
+                <tr key={day.label}>
+                  <th scope="row">{day.label}</th>
+                  <td>{day.submissions}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Body>
     </>
   )

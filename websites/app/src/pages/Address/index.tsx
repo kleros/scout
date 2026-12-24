@@ -183,7 +183,10 @@ const groupByNetwork = (items: GraphItem[]) => {
 
 const SITES_SHOWN = 24
 
-const Websites: React.FC<{ entries: GraphItem[] }> = ({ entries }) => {
+const Websites: React.FC<{ entries: GraphItem[]; isCapped: boolean }> = ({
+  entries,
+  isCapped,
+}) => {
   const [showAll, setShowAll] = useState(false)
   if (entries.length === 0) return null
   const sorted = [...entries].sort(
@@ -196,7 +199,7 @@ const Websites: React.FC<{ entries: GraphItem[] }> = ({ entries }) => {
       <SitesTitle>
         {entries.length === 1
           ? 'A website uses it'
-          : `${entries.length} websites use it`}
+          : `${isCapped ? 'At least ' : ''}${entries.length} websites use it`}
       </SitesTitle>
       <Sites>
         {shown.map((item) => {
@@ -232,10 +235,11 @@ const Websites: React.FC<{ entries: GraphItem[] }> = ({ entries }) => {
   )
 }
 
-const EntryPanel: React.FC<{ items: GraphItem[]; address: string }> = ({
-  items,
-  address,
-}) => (
+const EntryPanel: React.FC<{
+  items: GraphItem[]
+  address: string
+  sitesCapped?: boolean
+}> = ({ items, address, sitesCapped = false }) => (
   <Groups>
     {groupByNetwork(items).map(({ id, entries }) => {
       const Icon = getChainIcon(id)
@@ -276,7 +280,7 @@ const EntryPanel: React.FC<{ items: GraphItem[]; address: string }> = ({
               ))}
             </RowList>
           ) : null}
-          <Websites entries={entries.filter(isSite)} />
+          <Websites entries={entries.filter(isSite)} isCapped={sitesCapped} />
         </Panel>
       )
     })}
@@ -287,9 +291,14 @@ const EntryPanel: React.FC<{ items: GraphItem[]; address: string }> = ({
 const AddressPage: React.FC = () => {
   const { address = '' } = useParams<{ address: string }>()
   const isValid = EVM.test(address) || SOLANA.test(address)
-  const { data, isError, isFetching, refetch } = useAddressEntries(
-    isValid ? address : undefined,
-  )
+  const {
+    data: found,
+    isError,
+    isFetching,
+    refetch,
+  } = useAddressEntries(isValid ? address : undefined)
+  const data = found?.items
+  const sitesCapped = !!found?.sitesCapped
   const [isChoosing, setIsChoosing] = useState(false)
   const [showPast, setShowPast] = useState(false)
   const current = useMemo(
@@ -342,8 +351,8 @@ const AddressPage: React.FC = () => {
           <h2>Scout has no entry for this address</h2>
           <PageLead>
             That says nothing about whether it is safe: most contracts have no
-            entry yet. Check it on an explorer, and if you know what it is, you
-            can add it.
+            entry yet, and a new one can take a while to show here. Check it on
+            an explorer, and if you know what it is, you can add it.
           </PageLead>
           <StyledButton
             type="button"
@@ -354,7 +363,11 @@ const AddressPage: React.FC = () => {
           </StyledButton>
         </>
       ) : (
-        <EntryPanel items={current} address={address} />
+        <EntryPanel
+          items={current}
+          address={address}
+          sitesCapped={sitesCapped}
+        />
       )}
       {past.length > 0 ? (
         <Past>

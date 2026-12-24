@@ -112,6 +112,13 @@ const OpenEntries: React.FC = () => {
     disputed: ['false'],
     orderDirection: order,
   })
+  const now = Date.now() / 1000
+  const endOf = (item: GraphItem) =>
+    getChallengeEnd(item, periods.byRegistry[item.registryAddress])
+  // Past its period an entry waits to be executed, and nobody can challenge it.
+  const open = query.data?.items.filter((item) => (endOf(item) ?? now) >= now)
+  if (order === 'asc')
+    open?.sort((a, b) => (endOf(a) ?? Infinity) - (endOf(b) ?? Infinity))
   return (
     <Panel aria-labelledby="home-open">
       <PanelHeader>
@@ -134,15 +141,12 @@ const OpenEntries: React.FC = () => {
         </Switch>
       </PanelHeader>
       <Rows
-        query={query}
+        query={open ? { ...query, data: { items: open } } : query}
         what="The open entries"
         empty="Nothing is open to challenge right now."
       >
         {(item) => {
-          const end = getChallengeEnd(
-            item,
-            periods.byRegistry[item.registryAddress],
-          )
+          const end = endOf(item)
           return (
             <EntryRow item={item}>
               {order === 'asc' && end ? (

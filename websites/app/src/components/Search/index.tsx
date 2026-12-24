@@ -294,13 +294,22 @@ const SearchDialog: React.FC<{ initialTerm: string; onClose: () => void }> = ({
       ? getSearchableHost(query)
       : undefined
 
+  // A result that is the page already open changes no path, so the click itself closes the search.
+  // One opened in a new tab leaves it as it was.
+  const handleResultClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const isNewTab =
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+    if (!isNewTab && (event.target as Element).closest('a[data-search-result]'))
+      onClose()
+  }
+
   // Down and Up move between the field and the results; Enter opens the focused one (it is a link).
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter' && document.activeElement === inputRef.current) {
       const first = ref.current?.querySelector<HTMLAnchorElement>(
         '[data-search-result]',
       )
-      if (first && !isWaiting) first.click()
+      if (first && term.trim() && !isWaiting) first.click()
       return
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
@@ -336,7 +345,12 @@ const SearchDialog: React.FC<{ initialTerm: string; onClose: () => void }> = ({
           if (event.target === event.currentTarget) onClose()
         }}
       >
-        <Panel {...dialogProps} aria-label="Search" onKeyDown={handleKeyDown}>
+        <Panel
+          {...dialogProps}
+          aria-label="Search"
+          onKeyDown={handleKeyDown}
+          onClick={handleResultClick}
+        >
           <Field role="search">
             <SearchIcon aria-hidden="true" focusable="false" />
             <Input
@@ -493,7 +507,8 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({
         !event.metaKey &&
         !event.ctrlKey &&
         !event.altKey &&
-        !isTyping(event.target)
+        // The wallet window keeps its fields in a shadow root.
+        !isTyping(event.composedPath()[0] ?? event.target)
       if (!isShortcut && !isSlash) return
       event.preventDefault()
       open()

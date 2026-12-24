@@ -2,7 +2,7 @@ import { JsonRpcProvider } from 'ethers'
 import { GNOSIS_RPC_URLS } from 'consts/index'
 
 // A public endpoint that has not answered by now is treated as down.
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = 5_000
 
 /**
  * The chain is known, so skip ethers' network detection: without `staticNetwork`
