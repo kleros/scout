@@ -33,8 +33,6 @@ interface RegistryConfig {
   noun: string
   /** What the list is for, in one line. */
   description: string
-  /** Long-form label: the list's title on its own page. */
-  navLabel: string
 }
 
 const registries: readonly RegistryConfig[] = [
@@ -44,7 +42,6 @@ const registries: readonly RegistryConfig[] = [
     displayName: 'Tokens',
     noun: 'token',
     description: 'Tokens with their contract, name, symbol and logo, checked against the policy.',
-    navLabel: 'Tokens',
   },
   {
     key: 'cdn',
@@ -52,7 +49,6 @@ const registries: readonly RegistryConfig[] = [
     displayName: 'Domains',
     noun: 'domain',
     description: 'Which contracts a website really uses, so a hacked front end stands out.',
-    navLabel: 'Contract domain names',
   },
   {
     key: 'single-tags',
@@ -60,7 +56,6 @@ const registries: readonly RegistryConfig[] = [
     displayName: 'Address tags',
     noun: 'tag',
     description: 'Readable names for contracts: the project behind an address, and what it does.',
-    navLabel: 'Address tags',
   },
   {
     key: 'tags-queries',
@@ -68,7 +63,6 @@ const registries: readonly RegistryConfig[] = [
     displayName: 'Tag queries',
     noun: 'query',
     description: 'Open-source modules that name thousands of contracts of a project at once.',
-    navLabel: 'Tag queries',
   },
 ]
 
@@ -107,7 +101,7 @@ export const buildItemPath = (compositeId: string, registryAddr?: string) => {
 
 /** Navigation menu options for registry selection */
 export const registryNavOptions = registries.map((r) => ({
-  label: r.navLabel,
+  label: r.displayName,
   value: r.key,
 }))
 

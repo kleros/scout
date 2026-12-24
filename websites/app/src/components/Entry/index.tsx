@@ -298,6 +298,16 @@ const Name = styled.span`
   }
 `
 
+/* A tag query is named by a sentence, and its end tells it from the next one: it gets two lines. */
+const Sentence = styled.span`
+  && {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+`
+
 const Facts = styled.span`
   overflow: hidden;
   font-size: 12.5px;
@@ -379,6 +389,7 @@ export const EntryRow: React.FC<{
   ...rest
 }) => {
   const { title, detail } = getEntryName(item)
+  const isQuery = revRegistryMap[item.registryAddress] === 'tags-queries'
   return (
     <Row
       to={buildItemPath(item.id)}
@@ -390,10 +401,12 @@ export const EntryRow: React.FC<{
       <EntryLogo item={item} size={size} />
       <Text>
         <Name>
-          <span title={title}>{title}</span>
-          {detail && revRegistryMap[item.registryAddress] !== 'tags-queries' ? (
-            <span title={detail}>{detail}</span>
-          ) : null}
+          {isQuery ? (
+            <Sentence title={title}>{title}</Sentence>
+          ) : (
+            <span title={title}>{title}</span>
+          )}
+          {detail && !isQuery ? <span title={detail}>{detail}</span> : null}
         </Name>
         {facts ? (
           <Facts>{facts}</Facts>

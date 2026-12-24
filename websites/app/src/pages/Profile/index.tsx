@@ -74,7 +74,7 @@ const Who = styled.div`
     border-radius: 50%;
   }
 
-  p {
+  [data-facts] {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -791,7 +791,7 @@ const Profile: React.FC = () => {
                     'Profile'
                   )}
                 </Title>
-                <p>
+                <div data-facts>
                   {isOwnProfile ? <span>This is you</span> : null}
                   {address ? (
                     <Copyable copyableContent={address} info="Copy address">
@@ -807,7 +807,7 @@ const Profile: React.FC = () => {
                       Gnosisscan
                     </a>
                   ) : null}
-                </p>
+                </div>
               </div>
             </Who>
             <Figures>

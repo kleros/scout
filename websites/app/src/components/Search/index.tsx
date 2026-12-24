@@ -375,9 +375,9 @@ const SearchDialog: React.FC<{ initialTerm: string; onClose: () => void }> = ({
           <Results id={resultsId}>
             {!term.trim() ? (
               <Lists>
-                {registryList.map(({ key, navLabel, description }) => (
+                {registryList.map(({ key, displayName, description }) => (
                   <ListLink key={key} to={`/${key}`} data-search-result="">
-                    {navLabel}
+                    {displayName}
                     <span>{description}</span>
                   </ListLink>
                 ))}

@@ -67,10 +67,11 @@ const Actions = styled.div`
   }
 
   @media (max-width: 700px) {
-    gap: 4px 14px;
+    gap: 4px 10px;
 
-    > * {
-      font-size: 13.5px;
+    > *,
+    button {
+      font-size: 13px;
     }
   }
 `
