@@ -95,12 +95,16 @@ const BellIcon = NotificationsIcon as unknown as React.FC<React.SVGAttributes<SV
 interface IMenu {
   isMobileNavbar?: boolean;
   toggleIsNotificationsOpen?: () => void;
+  isHelpOpen?: boolean;
+  isSettingsOpen?: boolean;
+  isNotificationsOpen?: boolean;
 }
 
 /** The bell, with the unread count; hidden where the notification service isn't available. */
-const NotificationsButton: React.FC<{ toggleIsNotificationsOpen: () => void; isMobileNavbar?: boolean }> = ({
+const NotificationsButton: React.FC<{ toggleIsNotificationsOpen: () => void; isMobileNavbar?: boolean; isOpen: boolean }> = ({
   toggleIsNotificationsOpen,
   isMobileNavbar,
+  isOpen,
 }) => {
   const config = useNotifyConfig();
   const profile = useNotifyProfile();
@@ -112,7 +116,10 @@ const NotificationsButton: React.FC<{ toggleIsNotificationsOpen: () => void; isM
       <BadgeAnchor>
         <LightButton
           text={unread > 0 ? `Notifications (${unread} unread)` : "Notifications"}
-          onClick={() => toggleIsNotificationsOpen()}
+          onPress={() => toggleIsNotificationsOpen()}
+          aria-label={unread > 0 ? `Notifications (${unread} unread)` : "Notifications"}
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
           Icon={BellIcon}
           isMobileNavbar={isMobileNavbar}
         />
@@ -127,30 +134,41 @@ const Menu: React.FC<ISettings & IHelp & IMenu> = ({
   toggleIsSettingsOpen,
   toggleIsNotificationsOpen,
   isMobileNavbar,
+  isHelpOpen = false,
+  isSettingsOpen = false,
+  isNotificationsOpen = false,
 }) => {
   const buttons = [
     {
       text: "Settings",
       Icon: SettingsIcon,
-      onClick: () => toggleIsSettingsOpen(),
+      onPress: () => toggleIsSettingsOpen(),
+      isOpen: isSettingsOpen,
     },
     {
       text: "Help",
       Icon: HelpIcon,
-      onClick: () => {
+      onPress: () => {
         toggleIsHelpOpen();
       },
+      isOpen: isHelpOpen,
     },
   ];
 
   return (
     <Container>
       {NOTIFY_ENABLED && toggleIsNotificationsOpen ? (
-        <NotificationsButton {...{ toggleIsNotificationsOpen, isMobileNavbar }} />
+        <NotificationsButton {...{ toggleIsNotificationsOpen, isMobileNavbar }} isOpen={isNotificationsOpen} />
       ) : null}
-      {buttons.map(({ text, Icon, onClick }) => (
+      {buttons.map(({ text, Icon, onPress, isOpen }) => (
         <ButtonContainer key={text}>
-          <LightButton {...{ text, onClick, Icon, isMobileNavbar }} />
+          {/* The text is hidden on wide screens, so the name comes from aria-label. */}
+          <LightButton
+            {...{ text, onPress, Icon, isMobileNavbar }}
+            aria-label={text}
+            aria-haspopup="dialog"
+            aria-expanded={isOpen}
+          />
         </ButtonContainer>
       ))}
     </Container>

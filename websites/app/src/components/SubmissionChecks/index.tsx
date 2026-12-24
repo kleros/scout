@@ -84,22 +84,46 @@ const FieldMessage = styled.div<{ $tone: Tone }>`
   line-height: 1.45;
 `
 
-/** Problems, open questions and suggestions for one column, shown under its input. */
-export const FieldChecks: React.FC<{
-  results: CheckResult[]
-  field: string
-  onApplyFix?: (field: string, value: string) => void
-}> = ({ results, field, onApplyFix }) => {
-  const relevant = results.filter(
+/** The messages shown under one column's input. */
+const fieldMessages = (results: CheckResult[], field: string) =>
+  results.filter(
     (r) =>
       r.field === field &&
       (r.outcome === 'fail' ||
         r.outcome === 'inconclusive' ||
         (r.outcome === 'pending' && r.message)),
   )
+
+/** Attributes that tie an input to its `<FieldChecks id>` messages, for assistive technology. */
+export const describeChecks = (
+  id: string,
+  results: CheckResult[],
+  field: string,
+) => {
+  const messages = fieldMessages(results, field)
+  if (messages.length === 0) return {}
+  return {
+    'aria-describedby': id,
+    'aria-invalid': messages.some((r) => toneOf(r) === 'error') || undefined,
+  }
+}
+
+const FieldMessages = styled.div`
+  display: contents;
+`
+
+/** Problems, open questions and suggestions for one column, shown under its input. */
+export const FieldChecks: React.FC<{
+  /** Pass the same id to `describeChecks` on the input. */
+  id: string
+  results: CheckResult[]
+  field: string
+  onApplyFix?: (field: string, value: string) => void
+}> = ({ id, results, field, onApplyFix }) => {
+  const relevant = fieldMessages(results, field)
   if (relevant.length === 0) return null
   return (
-    <>
+    <FieldMessages id={id}>
       {relevant.map((result) => (
         <FieldMessage
           key={result.id}
@@ -116,7 +140,7 @@ export const FieldChecks: React.FC<{
           <Fix result={result} onApplyFix={onApplyFix} />
         </FieldMessage>
       ))}
-    </>
+    </FieldMessages>
   )
 }
 

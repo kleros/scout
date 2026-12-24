@@ -139,7 +139,7 @@ const flush = async () => {
     // Refused (a rate limit reads as a failed fetch in the browser) or unreachable: hold the
     // next requests back before asking again. Callers already received their own error. Only a
     // failure after the last pause has run out lengthens it: several reads failing together are
-    // one outage, so the pause stays within seconds instead of compounding to minutes.
+    // one outage, so the pages say "did not load" within seconds rather than after minutes.
     if (Date.now() >= pausedUntil) {
       backoff = Math.min(BACKOFF_MAX_MS, backoff ? backoff * 2 : BACKOFF_START_MS)
       pausedUntil = Date.now() + backoff

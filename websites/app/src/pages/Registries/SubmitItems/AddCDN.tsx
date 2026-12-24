@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Roles } from '@kleros/kleros-app'
 import { useLocalStorage } from 'hooks/useLocalStorage'
@@ -17,8 +17,7 @@ import {
   StyledTextInput,
   FieldLabel,
 } from './index'
-import Tooltip from 'components/Tooltip'
-import { ChecksPanel, FieldChecks } from 'components/SubmissionChecks'
+import { ChecksPanel, FieldChecks, describeChecks } from 'components/SubmissionChecks'
 
 const columns = [
   {
@@ -45,7 +44,7 @@ const columns = [
 ]
 
 const DEFAULT_FORM = {
-  network: { value: 'eip155:1', label: 'Mainnet' } as NetworkOption,
+  network: { value: 'eip155:1', label: 'Ethereum Mainnet' } as NetworkOption,
   address: '',
   domain: '',
 }
@@ -65,6 +64,7 @@ const AddCDN: React.FC = () => {
   const [domain, setDomain] = useState<string>(formData.domain)
   const [imageError, setImageError] = useState<string | null>(null)
   const [searchParams] = useSearchParams()
+  const id = useId()
 
   useEffect(() => {
     const caip10 = searchParams.get('caip10Address')
@@ -104,7 +104,14 @@ const AddCDN: React.FC = () => {
     else if (field === 'Domain name') setDomain(value)
   }, [])
 
-  const { submit, isSubmitting, deposits } = useCurateSubmit({
+  const {
+    submit,
+    isSubmitting,
+    deposits,
+    depositsStatus,
+    retryDeposits,
+    retryingDeposits,
+  } = useCurateSubmit({
     registryKey: 'cdn',
     localStorageKey: 'addCDNForm',
     columns,
@@ -146,21 +153,31 @@ const AddCDN: React.FC = () => {
         setAddress={setAddress}
         registry="cdn"
         tooltip={columns[0].description}
+        inputId={`${id}-address`}
+        described={describeChecks(`${id}-address-checks`, checks.results, 'Contract address')}
       />
       <FieldChecks
+        id={`${id}-address-checks`}
         results={checks.results}
         field="Contract address"
         onApplyFix={applyFix}
       />
-      <FieldLabel>
-        <Tooltip data-tooltip={columns[1].description}>Domain</Tooltip>
+      <FieldLabel htmlFor={`${id}-domain`} help={columns[1].description}>
+        Domain
       </FieldLabel>
       <StyledTextInput
+        id={`${id}-domain`}
+        {...describeChecks(`${id}-domain-checks`, checks.results, 'Domain name')}
         placeholder="e.g. kleros.io"
+        inputMode="url"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         value={domain}
         onChange={(e) => setDomain(e.target.value)}
       />
       <FieldChecks
+        id={`${id}-domain-checks`}
         results={checks.results}
         field="Domain name"
         onApplyFix={applyFix}
@@ -170,10 +187,17 @@ const AddCDN: React.FC = () => {
         onChange={setImage}
         registry="cdn"
         role={Roles.CurateItemImage}
+        label="Visual proof"
+        buttonLabel="Upload screenshot"
+        hint="A screenshot of the page on this domain where the contract is used."
+        withSizeLimit
         tooltip={columns[2].description}
         setImageError={setImageError}
+        errorId={imageError ? `${id}-image-error` : undefined}
       />
-      {imageError && <ErrorMessage>{imageError}</ErrorMessage>}
+      {imageError && (
+        <ErrorMessage id={`${id}-image-error`}>{imageError}</ErrorMessage>
+      )}
       <ChecksPanel
         results={checks.results}
         checking={checks.checking}
@@ -182,6 +206,9 @@ const AddCDN: React.FC = () => {
       />
       <SubmitFooter
         deposits={deposits}
+        depositsStatus={depositsStatus}
+        onRetryDeposits={retryDeposits}
+        retryingDeposits={retryingDeposits}
         disabled={submittingDisabled}
         isSubmitting={isSubmitting}
         onSubmit={handleSubmit}

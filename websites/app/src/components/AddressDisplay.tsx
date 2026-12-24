@@ -79,8 +79,12 @@ const AddressDisplay: React.FC<IAddressDisplay> = ({ address }) => {
   return (
     <Container>
       {ChainIcon ? (
-        <IconWrapper>
-          <ChainIcon />
+        <IconWrapper
+          role="img"
+          aria-label={reference?.name ?? reference?.label ?? 'Unknown chain'}
+          title={reference?.name ?? reference?.label}
+        >
+          <ChainIcon aria-hidden="true" focusable="false" />
         </IconWrapper>
       ) : (
         <StyledSpan bgColor={bgColor}>{reference?.label}</StyledSpan>
@@ -89,7 +93,7 @@ const AddressDisplay: React.FC<IAddressDisplay> = ({ address }) => {
         <StyledCopyable
           // Keep the original case: Solana and Bitcoin addresses are case-sensitive.
           copyableContent={parts[2]}
-          info="Copy Address"
+          info="Copy address"
         >
           <StyledExternalLink
             href={getAddressExplorerUrl(reference?.id ?? '', parts[2])}

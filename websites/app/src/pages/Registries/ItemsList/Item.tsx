@@ -21,10 +21,13 @@ import {
   hoverShortTransitionTiming,
 } from 'styles/commonStyles'
 import { StyledButton } from 'components/Button'
+import { EnsureChain } from 'components/EnsureChain'
 import HourglassIcon from 'svgs/icons/hourglass.svg'
 import CalendarIcon from 'svgs/icons/calendar.svg'
 import { itemToStatusCode, STATUS_CODE } from 'utils/itemStatus'
 import { useMemo } from 'react'
+import { getChainName } from 'utils/chains'
+import { toIsoString } from './itemEvent'
 
 const Card = styled.div<{ seamlessBottom?: boolean }>`
   color: ${({ theme }) => theme.primaryText};
@@ -141,7 +144,7 @@ const VisualProofWrapper = styled(ItemImage)`
   ${hoverShortTransitionTiming}
   object-fit: cover;
   align-self: stretch;
-  max-width: 240px;
+  max-width: min(240px, 100%);
   max-height: 160px;
   margin-top: 8px;
   cursor: pointer;
@@ -177,6 +180,11 @@ const ActionButton = styled(StyledButton).attrs({ variant: 'primary', size: 'med
   ${hoverLongTransitionTiming}
   margin: 8px 0;
   line-height: 1.2;
+`
+
+/* Connect / "Switch to Gnosis" in place of Execute: spaced like the card's buttons. */
+const ExecuteChainGate = styled(EnsureChain)`
+  margin: 8px 0;
 `
 
 const LabelAndValue = styled.div`
@@ -246,25 +254,28 @@ interface StatusProps {
   disputed: boolean
   bounty: string
   requests?: Array<{ requestType?: string }>
+  /** The challenge period is over: the request can no longer be challenged, so no bounty. */
+  challengeClosed?: boolean
 }
 
-const Status = React.memo(({ status, disputed, bounty, requests }: StatusProps) => {
+const Status = React.memo(({ status, disputed, bounty, requests, challengeClosed = false }: StatusProps) => {
   const label = getItemDisplayStatus({ status, disputed, requests })
 
   const readableBounty =
     (status === 'ClearingRequested' || status === 'RegistrationRequested') &&
-    !disputed
+    !disputed &&
+    !challengeClosed
       ? Number(formatEther(bounty))
       : null
 
   return (
     <CardStatus status={label}>
       <Tooltip data-tooltip={statusDescriptionMap[label] || ''}>{label}</Tooltip>
-      {readableBounty && (
+      {readableBounty ? (
         <Tooltip data-tooltip={bountyDescriptionMap[status] || ''}>
-          <BountyText> ${readableBounty}</BountyText>
+          <BountyText>{readableBounty} xDAI</BountyText>
         </Tooltip>
-      )}
+      ) : null}
     </CardStatus>
   )
 })
@@ -275,6 +286,8 @@ interface ItemProps {
   showActionButtons?: boolean
   onActionButtonClick?: (actionType: string) => void
   onExecuteButtonClick?: () => void
+  /** The execute transaction is being prepared or sent: the button waits ("Executing..."). */
+  isExecuting?: boolean
   actionButtonCost?: string
   hideBottomTimers?: boolean
   seamlessBottom?: boolean
@@ -288,6 +301,7 @@ const Item = React.memo(
     showActionButtons = false,
     onActionButtonClick,
     onExecuteButtonClick,
+    isExecuting = false,
     actionButtonCost,
     hideBottomTimers = false,
     seamlessBottom = false,
@@ -316,6 +330,16 @@ const Item = React.memo(
 
     const isPendingExecution = statusCode === STATUS_CODE.PENDING_SUBMISSION || statusCode === STATUS_CODE.PENDING_REMOVAL
 
+    // The date the card's bottom line names: inclusion, removal or rejection, else submission.
+    const cardDate = item?.status === 'Registered'
+      ? Number((item.requests || []).find(req => req.requestType?.toLowerCase() === 'registrationrequested' && req.resolved)?.resolutionTime || 0)
+      : item?.status === 'Absent'
+        ? Number(item.requests?.[0]?.resolutionTime || 0)
+        : Number(item?.requests?.[0]?.submissionTime || 0)
+    const challengeDeadline = challengePeriodDuration && item.requests?.[0]?.submissionTime
+      ? Number(item.requests[0].submissionTime) + challengePeriodDuration
+      : null
+
     const getPropValue = (label: string) => getItemProp(item, label)
     const logoValue = getPropString(item, 'Logo')
     const logoUrl = toGatewayUrl(logoValue)
@@ -323,6 +347,8 @@ const Item = React.memo(
     const visualProofUrl = toGatewayUrl(visualProofValue)
     const opener = (url: string | null) =>
       url ? () => openAttachment(url) : undefined
+    const chainId = getPropValue('EVM Chain ID')
+    const repositoryUrl = getPropValue('Github Repository URL')
 
     return (
       <Card seamlessBottom={seamlessBottom}>
@@ -331,36 +357,42 @@ const Item = React.memo(
           disputed={item.disputed}
           bounty={item.requests?.[0]?.deposit || '0'}
           requests={item.requests}
+          challengeClosed={isPendingExecution}
         />
         <CardContent>
           <UpperCardContent>
             {item.registryAddress === registryMap['tags-queries'] && (
               <>
-                <LabelAndValue>
-                  <ChainIdLabel>
-                    Chain: {getPropValue('EVM Chain ID')}{' '}
-                  </ChainIdLabel>
-                  <AddressDisplay
-                    address={`eip155:${getPropValue('EVM Chain ID')}`}
-                  />
-                </LabelAndValue>
+                {/* Nothing in place of a value the item's data did not provide (no empty chip). */}
+                {chainId && (
+                  <LabelAndValue>
+                    <ChainIdLabel>
+                      Chain: {getChainName(chainId) ?? chainId}{' '}
+                    </ChainIdLabel>
+                    <AddressDisplay address={`eip155:${chainId}`} />
+                  </LabelAndValue>
+                )}
                 <div>
                   <>{getPropValue('Description')}</>
                 </div>
-                <b>
-                  <StyledWebsiteAnchor
-                    url={`${getPropValue('Github Repository URL').replace('.git', '')}/commit/${getPropValue('Commit hash')}`}
-                  >
-                    {getPropValue('Github Repository URL')}
-                  </StyledWebsiteAnchor>
-                </b>
+                {repositoryUrl && (
+                  <b>
+                    <StyledWebsiteAnchor
+                      url={`${repositoryUrl.replace('.git', '')}/commit/${getPropValue('Commit hash')}`}
+                    >
+                      {repositoryUrl}
+                    </StyledWebsiteAnchor>
+                  </b>
+                )}
               </>
             )}
             {item.registryAddress === registryMap['single-tags'] && (
               <>
-                <strong>
-                  <AddressDisplay address={getPropValue('Contract Address')} />
-                </strong>
+                {getPropValue('Contract Address') && (
+                  <strong>
+                    <AddressDisplay address={getPropValue('Contract Address')} />
+                  </strong>
+                )}
                 <div>{getPropValue('Project Name')}</div>
                 <div>{getPropValue('Public Name Tag')}</div>
                 <StyledWebsiteAnchor url={getPropValue('UI/Website Link')}>
@@ -370,7 +402,7 @@ const Item = React.memo(
             )}
             {item.registryAddress === registryMap['tokens'] && (
               <>
-                <AddressDisplay address={getPropValue('Address')} />
+                {getPropValue('Address') && <AddressDisplay address={getPropValue('Address')} />}
                 {logoValue.trim() && (
                   <TokenLogoWrapper>
                     <ItemImage
@@ -396,7 +428,7 @@ const Item = React.memo(
             )}
             {item.registryAddress === registryMap['cdn'] && (
               <>
-                <AddressDisplay address={getPropValue('Contract address')} />
+                {getPropValue('Contract address') && <AddressDisplay address={getPropValue('Contract address')} />}
                 <WrappedWebsiteContainer>
                   <StyledWebsiteAnchor url={getPropValue('Domain name')}>
                     {getPropValue('Domain name')}
@@ -419,12 +451,20 @@ const Item = React.memo(
           </UpperCardContent>
           <BottomCardContent>
             {showActionButtons && isPendingExecution && onExecuteButtonClick ? (
-              <ActionButton
-                onClick={onExecuteButtonClick}
-              >
-                {statusCode === STATUS_CODE.PENDING_SUBMISSION && 'Execute Submission'}
-                {statusCode === STATUS_CODE.PENDING_REMOVAL && 'Execute Removal'}
-              </ActionButton>
+              // Executing sends a transaction on Gnosis: without a wallet there, Connect or Switch instead.
+              <ExecuteChainGate>
+                <ActionButton
+                  type="button"
+                  onClick={onExecuteButtonClick}
+                  disabled={isExecuting}
+                >
+                  {isExecuting
+                    ? 'Executing...'
+                    : statusCode === STATUS_CODE.PENDING_SUBMISSION
+                      ? 'Execute Submission'
+                      : 'Execute Removal'}
+                </ActionButton>
+              </ExecuteChainGate>
             ) : showActionButtons && !item.disputed && item.status !== 'Absent' ? (
               <ActionButton
                 onClick={() => {
@@ -449,17 +489,29 @@ const Item = React.memo(
                 <TimersContainer>
                   <SubmittedLabel>
                     <CalendarIcon />
-                    {item?.status === 'Absent' ? 'Removed on: ' : item?.status === 'Registered' ? 'Included on: ' : 'Submitted on: '}
-                    {item?.status === 'Registered'
-                      ? formatTimestamp(Number((item.requests || []).find(req => req.requestType?.toLowerCase() === 'registrationrequested' && req.resolved)?.resolutionTime || 0), false)
-                      : item?.status === 'Absent'
-                        ? formatTimestamp(Number(item.requests?.[0]?.resolutionTime || 0), false)
-                        : formatTimestamp(Number(item?.requests?.[0]?.submissionTime || 0), false)}
+                    {item?.status === 'Absent'
+                      ? `${getItemDisplayStatus(item) === 'Rejected' ? 'Rejected' : 'Removed'} on: `
+                      : item?.status === 'Registered' ? 'Included on: ' : 'Submitted on: '}
+                    <time dateTime={toIsoString(cardDate)} title={formatTimestamp(cardDate, true)}>
+                      {formatTimestamp(cardDate, false)}
+                    </time>
                   </SubmittedLabel>
                   {(isCountdownLoading || formattedChallengeRemainingTime) && (
                     <SubmittedLabel>
                       <HourglassIcon />
-                      {item.status === 'ClearingRequested' ? 'Will be removed in' : 'Will be included in'}: {isCountdownLoading ? <Skeleton width={60} /> : formattedChallengeRemainingTime}
+                      {item.status === 'ClearingRequested' ? 'Will be removed in' : 'Will be included in'}:{' '}
+                      {isCountdownLoading ? (
+                        <Skeleton width={60} />
+                      ) : challengeDeadline ? (
+                        <time
+                          dateTime={toIsoString(challengeDeadline)}
+                          title={`Challenge period ends ${formatTimestamp(challengeDeadline, true)}`}
+                        >
+                          {formattedChallengeRemainingTime}
+                        </time>
+                      ) : (
+                        formattedChallengeRemainingTime
+                      )}
                     </SubmittedLabel>
                   )}
                 </TimersContainer>

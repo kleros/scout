@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import styled from 'styled-components'
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import styled, { css } from 'styled-components'
 import { Address } from 'viem'
-import { useSearchParams, Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAccount } from 'wagmi'
 import { StyledButton } from 'components/Button'
+import SafeLink from 'components/SafeLink'
 import { hoverLongTransitionTiming } from 'styles/commonStyles'
+import { landscapeStyle } from 'styles/landscapeStyle'
 import AttachmentIcon from 'assets/svgs/icons/attachment.svg'
 import ScoutBigLogo from 'assets/svgs/backgrounds/scout-big-logo.svg'
 import { formatTimestamp } from 'utils/formatTimestamp'
@@ -15,7 +17,7 @@ import {
   AddressOrName,
 } from 'components/ConnectWallet/AccountDisplay'
 import ArrowIcon from 'assets/svgs/icons/arrow.svg'
-import { useScrollTop } from 'hooks/useScrollTop'
+import { useAttachment } from 'hooks/useAttachment'
 import InlineEvidenceForm from './InlineEvidenceForm'
 import {
   useMarkEvidenceSeen,
@@ -79,22 +81,36 @@ const Evidence = styled.div`
   }
 `
 
+/* On phones the attachment link goes under the title, so a long title keeps the card's width. */
 const EvidenceHeader = styled.div`
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 16px;
+  gap: 8px 16px;
   margin-bottom: 16px;
   position: relative;
   z-index: 1;
+
+  ${landscapeStyle(
+    () => css`
+      flex-wrap: nowrap;
+    `
+  )}
 `
 
 const EvidenceTitle = styled.div`
   font-size: 16px;
   font-weight: 600;
   color: ${({ theme }) => theme.primaryText};
-  flex: 1;
+  flex: 1 1 100%;
   min-width: 0;
+
+  ${landscapeStyle(
+    () => css`
+      flex-basis: 0;
+    `
+  )}
 `
 
 const EvidenceNumber = styled.span`
@@ -127,6 +143,26 @@ const EvidenceDescription = styled.div`
   color: ${({ theme }) => theme.secondaryText};
   position: relative;
   z-index: 1;
+`
+
+const DescriptionLink = styled(SafeLink)`
+  color: ${({ theme }) => theme.secondaryBlue};
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+
+  &:hover {
+    color: ${({ theme }) => theme.primaryBlue};
+  }
+`
+
+const PartyRole = styled.span`
+  padding: 2px 8px;
+  border: 1px solid ${({ theme }) => theme.stroke};
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.primaryText};
 `
 
 const EvidenceMetadata = styled.div`
@@ -166,10 +202,24 @@ const NoEvidenceText = styled.div`
   z-index: 2;
 `
 
-const SubmitEvidenceButton = styled(StyledButton).attrs({
-  variant: 'primary',
-  size: 'medium',
-})`
+/* In place of the form when the item has no open request (Included, Removed or Rejected). */
+const NoOpenRequestNote = styled.p`
+  position: relative;
+  z-index: 1;
+  margin: 32px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  color: ${({ theme }) => theme.secondaryText};
+
+  ${landscapeStyle(
+    () => css`
+      margin-top: 48px;
+    `
+  )}
+`
+
+const SubmitEvidenceButton = styled(StyledButton).attrs({ variant: 'primary', size: 'medium' })`
   ${hoverLongTransitionTiming}
   margin: 0;
   max-width: 152px;
@@ -256,11 +306,60 @@ const PartyLink = styled(Link)`
   }
 `
 
+const URL_PATTERN = /https:\/\/[^\s<>"'`]+/g
+
+/** Drops what ends a sentence rather than a link: "see https://a.io/x." or "(https://a.io/x)". */
+const trimUrl = (url: string): string => {
+  let end = url.length
+  const count = (text: string, char: string) => text.split(char).length - 1
+  while (end > 0) {
+    const last = url[end - 1]
+    const kept = url.slice(0, end)
+    if ('.,;:!?\'"'.includes(last)) end--
+    else if (last === ')' && count(kept, '(') < count(kept, ')')) end--
+    else if (last === ']' && count(kept, '[') < count(kept, ']')) end--
+    else break
+  }
+  return url.slice(0, end)
+}
+
+/**
+ * Evidence text with its https links clickable. The full address is the link text, so the
+ * destination is always visible; SafeLink opens it in a new tab and refuses anything but https.
+ */
+const linkify = (text: string): React.ReactNode[] => {
+  const nodes: React.ReactNode[] = []
+  let last = 0
+  for (const match of text.matchAll(URL_PATTERN)) {
+    const url = trimUrl(match[0])
+    const start = match.index ?? 0
+    if (!url || url === 'https://') continue
+    if (start > last) nodes.push(text.slice(last, start))
+    nodes.push(
+      <DescriptionLink key={`${start}-${url}`} url={url}>
+        {url}
+      </DescriptionLink>,
+    )
+    last = start + url.length
+  }
+  if (last < text.length) nodes.push(text.slice(last))
+  return nodes
+}
+
+/** Where the reader was in the evidence list when they opened an attachment (per item, this tab only). */
+const scrollKey = (compositeItemId: string) => `evidenceScroll:${compositeItemId}`
+
 interface EvidenceTabProps {
   evidences: any[]
   registryAddress: Address
   itemID: string
   compositeItemId: string
+  /**
+   * The item's latest request is still open (pending or disputed). Evidence sent once it is resolved
+   * lands in that closed request's evidence group, which no juror reads (LightGeneralizedTCR
+   * submitEvidence accepts it anyway; a later dispute belongs to a new request), so no form then.
+   */
+  hasOpenRequest: boolean
 }
 
 const EvidenceTab: React.FC<EvidenceTabProps> = ({
@@ -268,9 +367,10 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
   registryAddress,
   itemID,
   compositeItemId,
+  hasOpenRequest,
 }) => {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const scrollTop = useScrollTop()
+  // The shared opener gives the viewer its own history entry: Back (or the viewer's Return) closes it.
+  const openAttachment = useAttachment()
   const formRef = useRef<HTMLDivElement>(null)
   const { address: viewer } = useAccount()
   const itemKey = compositeItemId.toLowerCase()
@@ -307,17 +407,50 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
     if (seenAtOpen !== undefined && latest > 0) markSeen(itemKey, latest)
   }, [seenAtOpen, markSeen, itemKey, latest])
 
+  // Back from an attachment: return to the evidence the reader was looking at, not the top.
+  useLayoutEffect(() => {
+    const key = scrollKey(compositeItemId)
+    const forget = () => {
+      try {
+        sessionStorage.removeItem(key)
+      } catch {
+        // Storage unavailable: nothing to forget.
+      }
+    }
+    let saved: { top?: number; at?: number } | null = null
+    try {
+      saved = JSON.parse(sessionStorage.getItem(key) || 'null')
+    } catch {
+      return
+    }
+    if (!saved) return
+    const top = Number(saved.top)
+    // Only a recent visit to an attachment counts, not one left hours ago.
+    if (!Number.isFinite(top) || Date.now() - Number(saved.at) > 30 * 60 * 1000) {
+      forget()
+      return
+    }
+    // The position is forgotten once used (not before: an effect can be cancelled and run again).
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({ top, behavior: 'auto' })
+      forget()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [compositeItemId])
+
   const handleScrollToForm = () => {
     formRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' })
   }
 
   return (
     <>
-      <EvidenceSectionHeader>
-        <SubmitEvidenceButton onClick={handleScrollToForm}>
-          Submit Evidence
-        </SubmitEvidenceButton>
-      </EvidenceSectionHeader>
+      {hasOpenRequest && (
+        <EvidenceSectionHeader>
+          <SubmitEvidenceButton type="button" onClick={handleScrollToForm}>
+            Submit Evidence
+          </SubmitEvidenceButton>
+        </EvidenceSectionHeader>
+      )}
 
       <EvidenceSection hasEvidence={evidences.length > 0}>
         <ScoutWatermark>
@@ -334,21 +467,22 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
                 </EvidenceTitle>
                 {toGatewayUrl(evidence?.fileURI) ? (
                   <AttachmentLink
+                    type="button"
                     onClick={() => {
                       const attachmentUrl = toGatewayUrl(evidence.fileURI)
                       if (!attachmentUrl) return
-                      setSearchParams(
-                        (prev) => {
-                          const next = new URLSearchParams(prev)
-                          next.set('attachment', attachmentUrl)
-                          return next
-                        },
-                        { replace: true },
-                      )
-                      scrollTop()
+                      try {
+                        sessionStorage.setItem(
+                          scrollKey(compositeItemId),
+                          JSON.stringify({ top: window.scrollY, at: Date.now() }),
+                        )
+                      } catch {
+                        // Storage unavailable: the reader comes back at the top, as before.
+                      }
+                      openAttachment(attachmentUrl)
                     }}
                   >
-                    <AttachmentIcon />
+                    <AttachmentIcon aria-hidden="true" />
                     View attached file
                   </AttachmentLink>
                 ) : (
@@ -359,7 +493,7 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
                 )}
               </EvidenceHeader>
               <EvidenceDescription>
-                {evidence?.description || ''}
+                {linkify(evidence?.description || '')}
               </EvidenceDescription>
               <EvidenceMetadata>
                 <EvidenceMetadataItem>
@@ -382,6 +516,7 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
                     />
                     <ArrowIcon />
                   </PartyLink>
+                  {evidence.partyRole ? <PartyRole>{evidence.partyRole}</PartyRole> : null}
                 </EvidenceMetadataItem>
               </EvidenceMetadata>
             </Evidence>
@@ -390,12 +525,16 @@ const EvidenceTab: React.FC<EvidenceTabProps> = ({
           <NoEvidenceText>No evidence submitted yet...</NoEvidenceText>
         )}
       </EvidenceSection>
-      <InlineEvidenceForm
-        ref={formRef}
-        registryAddress={registryAddress}
-        itemID={itemID}
-        compositeItemId={compositeItemId}
-      />
+      {hasOpenRequest ? (
+        <InlineEvidenceForm
+          ref={formRef}
+          registryAddress={registryAddress}
+          itemID={itemID}
+          compositeItemId={compositeItemId}
+        />
+      ) : (
+        <NoOpenRequestNote>Evidence can be added while a request is open. This item has no open request.</NoOpenRequestNote>
+      )}
     </>
   )
 }

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Roles } from '@kleros/kleros-app'
 import { useLocalStorage } from 'hooks/useLocalStorage'
@@ -17,8 +17,12 @@ import {
   StyledTextInput,
   FieldLabel,
 } from './index'
-import Tooltip from 'components/Tooltip'
-import { ChecksPanel, FieldChecks } from 'components/SubmissionChecks'
+import { ChecksPanel, FieldChecks, describeChecks } from 'components/SubmissionChecks'
+
+// Help shown next to the address label. The `columns` descriptions are uploaded with the entry,
+// so they are left as they are.
+const ADDRESS_HELP =
+  "The token's contract address. It is stored in CAIP-10 format with the chain you select."
 
 const columns = [
   {
@@ -62,7 +66,7 @@ const columns = [
 ]
 
 const DEFAULT_FORM = {
-  network: { value: 'eip155:1', label: 'Mainnet' } as NetworkOption,
+  network: { value: 'eip155:1', label: 'Ethereum Mainnet' } as NetworkOption,
   address: '',
   decimals: '',
   name: '',
@@ -88,6 +92,7 @@ const AddToken: React.FC = () => {
   const [website, setWebsite] = useState<string>(formData.website)
   const [imageError, setImageError] = useState<string | null>(null)
   const [searchParams] = useSearchParams()
+  const id = useId()
 
   useEffect(() => {
     const caip10 = searchParams.get('caip10Address')
@@ -134,7 +139,14 @@ const AddToken: React.FC = () => {
     else if (field === 'Website') setWebsite(value)
   }, [])
 
-  const { submit, isSubmitting, deposits } = useCurateSubmit({
+  const {
+    submit,
+    isSubmitting,
+    deposits,
+    depositsStatus,
+    retryDeposits,
+    retryingDeposits,
+  } = useCurateSubmit({
     registryKey: 'tokens',
     localStorageKey: 'addTokenForm',
     columns,
@@ -179,18 +191,24 @@ const AddToken: React.FC = () => {
         address={address}
         setAddress={setAddress}
         registry="tokens"
-        tooltip={columns[0].description}
+        tooltip={ADDRESS_HELP}
+        inputId={`${id}-address`}
+        described={describeChecks(`${id}-address-checks`, checks.results, 'Address')}
       />
       <FieldChecks
+        id={`${id}-address-checks`}
         results={checks.results}
         field="Address"
         onApplyFix={applyFix}
       />
-      <FieldLabel>
-        <Tooltip data-tooltip={columns[3].description}>Decimals</Tooltip>
+      <FieldLabel htmlFor={`${id}-decimals`} help={columns[3].description}>
+        Decimals
       </FieldLabel>
       <StyledTextInput
+        id={`${id}-decimals`}
+        {...describeChecks(`${id}-decimals-checks`, checks.results, 'Decimals')}
         placeholder="e.g. 18"
+        inputMode="numeric"
         value={decimals}
         onChange={(e) => {
           const value = e.target.value
@@ -198,32 +216,41 @@ const AddToken: React.FC = () => {
         }}
       />
       <FieldChecks
+        id={`${id}-decimals-checks`}
         results={checks.results}
         field="Decimals"
         onApplyFix={applyFix}
       />
-      <FieldLabel>
-        <Tooltip data-tooltip={columns[1].description}>Name</Tooltip>
+      <FieldLabel htmlFor={`${id}-name`} help={columns[1].description}>
+        Name
       </FieldLabel>
       <StyledTextInput
+        id={`${id}-name`}
+        {...describeChecks(`${id}-name-checks`, checks.results, 'Name')}
         placeholder="e.g. Pinakion"
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
       <FieldChecks
+        id={`${id}-name-checks`}
         results={checks.results}
         field="Name"
         onApplyFix={applyFix}
       />
-      <FieldLabel>
-        <Tooltip data-tooltip={columns[2].description}>Symbol</Tooltip>
+      <FieldLabel htmlFor={`${id}-symbol`} help={columns[2].description}>
+        Symbol
       </FieldLabel>
       <StyledTextInput
+        id={`${id}-symbol`}
+        {...describeChecks(`${id}-symbol-checks`, checks.results, 'Symbol')}
         placeholder="e.g. PNK"
+        autoCorrect="off"
+        spellCheck={false}
         value={symbol}
         onChange={(e) => setSymbol(e.target.value)}
       />
       <FieldChecks
+        id={`${id}-symbol-checks`}
         results={checks.results}
         field="Symbol"
         onApplyFix={applyFix}
@@ -233,20 +260,32 @@ const AddToken: React.FC = () => {
         onChange={setImage}
         registry="tokens"
         role={Roles.Logo}
-        tooltip={columns[4].description}
+        label="Logo"
+        buttonLabel="Upload logo"
+        hint="PNG, at least 128 × 128 px, max 1 MB."
         setImageError={setImageError}
+        errorId={imageError ? `${id}-image-error` : undefined}
       />
-      {imageError && <ErrorMessage>{imageError}</ErrorMessage>}
-      <FieldChecks results={checks.results} field="Logo" />
-      <FieldLabel>
-        <Tooltip data-tooltip={columns[5].description}>Website</Tooltip>
+      {imageError && (
+        <ErrorMessage id={`${id}-image-error`}>{imageError}</ErrorMessage>
+      )}
+      <FieldChecks id={`${id}-logo-checks`} results={checks.results} field="Logo" />
+      <FieldLabel htmlFor={`${id}-website`} help={columns[5].description}>
+        Website
       </FieldLabel>
       <StyledTextInput
+        id={`${id}-website`}
+        {...describeChecks(`${id}-website-checks`, checks.results, 'Website')}
         placeholder="e.g. https://kleros.io"
+        inputMode="url"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         value={website}
         onChange={(e) => setWebsite(e.target.value)}
       />
       <FieldChecks
+        id={`${id}-website-checks`}
         results={checks.results}
         field="Website"
         onApplyFix={applyFix}
@@ -259,6 +298,9 @@ const AddToken: React.FC = () => {
       />
       <SubmitFooter
         deposits={deposits}
+        depositsStatus={depositsStatus}
+        onRetryDeposits={retryDeposits}
+        retryingDeposits={retryingDeposits}
         disabled={submittingDisabled}
         isSubmitting={isSubmitting}
         onSubmit={handleSubmit}
