@@ -26,7 +26,7 @@ import { formatValue } from 'utils/formatValue'
 import { shortenAddress } from 'utils/shortenAddress'
 import ConnectWallet from 'components/ConnectWallet'
 import ErrorState from 'components/ErrorState'
-import { StyledButton } from 'components/Button'
+import { AddressFinder } from 'components/AddressFinder'
 import {
   AddressOrName,
   IdenticonOrAvatar,
@@ -323,32 +323,15 @@ const AttentionSlot = styled.div`
   margin-bottom: 36px;
 `
 
-const Lookup = styled.form`
-  display: flex;
-  gap: 8px;
-  max-width: 560px;
-  margin: 24px 0 0;
+const Lookup = styled.div`
+  margin-top: 24px;
+`
 
-  input {
-    flex: 1;
-    min-width: 0;
-    min-height: 46px;
-    padding: 10px 16px;
-    border: 1px solid var(--line-strong);
-    border-radius: 23px;
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
-    font-size: 16px;
-  }
+const Another = styled.div`
+  margin-bottom: 32px;
 
-  input::placeholder {
-    color: var(--faint);
-    opacity: 1;
-  }
-
-  button {
-    min-height: 46px;
+  @media (max-width: 700px) {
+    margin-bottom: 24px;
   }
 `
 
@@ -696,29 +679,6 @@ const Profile: React.FC = () => {
       </>
     ) : null
 
-  const [lookup, setLookup] = useState('')
-  const lookUp = (event: React.FormEvent) => {
-    event.preventDefault()
-    const value = lookup.trim()
-    if (value) navigate(`/profile/pending?address=${encodeURIComponent(value)}`)
-  }
-  const lookupForm = (
-    <Lookup onSubmit={lookUp} role="search">
-      <input
-        aria-label="Address or ENS name"
-        placeholder="0x… or name.eth"
-        autoCapitalize="none"
-        autoCorrect="off"
-        spellCheck={false}
-        value={lookup}
-        onChange={(event) => setLookup(event.target.value)}
-      />
-      <StyledButton type="submit" disabled={!lookup.trim()}>
-        Open
-      </StyledButton>
-    </Lookup>
-  )
-
   const activeReport = [pendingReport, resolvedReport, disputesReport][
     currentTab
   ]
@@ -763,7 +723,9 @@ const Profile: React.FC = () => {
       <>
         <Title>No such profile</Title>
         <Problem>{body}</Problem>
-        {lookupForm}
+        <Lookup>
+          <AddressFinder />
+        </Lookup>
         {isConnected && connectedAddress ? (
           <Own>
             <Link
@@ -784,6 +746,9 @@ const Profile: React.FC = () => {
         renderInvalidAddress(invalidParam)
       ) : !shouldShowConnectWallet ? (
         <>
+          <Another>
+            <AddressFinder compact />
+          </Another>
           <Head>
             <Who>
               {address ? (
@@ -1042,7 +1007,9 @@ const Profile: React.FC = () => {
             What an address submitted, challenged and earned on Scout. Open
             anybody’s, or connect to see yours.
           </PageLead>
-          {lookupForm}
+          <Lookup>
+            <AddressFinder />
+          </Lookup>
           <Own>
             <ConnectWallet />
           </Own>
