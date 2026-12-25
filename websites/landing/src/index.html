@@ -1,25 +1,182 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Manrope:wght@200..800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#08020E" />
+    <meta name="theme-color" content="#07070d" />
+    <meta name="color-scheme" content="dark" />
     <meta
       name="description"
-      content="Kleros Curate is a decentralized solution for safely curating lists and items within lists"
+      content="Kleros Scout: verified names for smart contracts, shown in block explorers and wallets. Anyone can add an entry with a deposit, and anyone can challenge a wrong one."
     />
     <meta
       name="keywords"
-      content="dispute resolution, decentralized arbitration, Kleros, blockchain court"
+      content="Kleros Scout, Kleros Curate, smart contract insights, address tags, token list, contract domain names, MetaMask Snap"
     />
-    <link rel="shortcut icon" type="image/svg+xml" href="./favicon.ico" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Kleros Scout" />
+    <meta property="og:title" content="Kleros Scout" />
+    <meta
+      property="og:description"
+      content="Kleros Scout: verified names for smart contracts, shown in block explorers and wallets. Anyone can add an entry with a deposit, and anyone can challenge a wrong one."
+    />
+    <meta property="og:image" content="https://scout.kleros.io/share-card.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Kleros Scout: an Etherscan contract page with a name tag submitted by Kleros Curate, and a MetaMask transaction popup with Kleros Scout contract insights"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Kleros Scout" />
+    <meta
+      name="twitter:description"
+      content="Kleros Scout: verified names for smart contracts, shown in block explorers and wallets. Anyone can add an entry with a deposit, and anyone can challenge a wrong one."
+    />
+    <meta name="twitter:image" content="https://scout.kleros.io/share-card.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Kleros Scout: an Etherscan contract page with a name tag submitted by Kleros Curate, and a MetaMask transaction popup with Kleros Scout contract insights"
+    />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <title>Kleros Scout</title>
+    <style>
+      /* The page's light: two pools and a slanted band of Scout's violet and
+         blue behind the top of the page, gone before the content gets dense.
+         They drift by a hand's width in most of a minute, on the compositor
+         alone, and stand still under reduced motion. A fine black grain keeps
+         the fall of the light from showing as bands. Written here so that the
+         first paint already has it; the app and the landing page draw the same. */
+      body {
+        position: relative;
+        background-color: #07070d;
+        --aurora-a: #5030ff;
+        --aurora-b: #4a6bff;
+        --aurora-c: #8a3dff;
+      }
+      #app {
+        position: relative;
+        z-index: 1;
+      }
+      #sky {
+        position: absolute;
+        top: 0;
+        right: 0;
+        left: 0;
+        z-index: 0;
+        height: 760px;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      /* A phone's words start right under the bar, where the light is strongest. */
+      @media (max-width: 720px) {
+        #sky {
+          opacity: 0.74;
+        }
+      }
+      #sky::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        -webkit-mask-image: linear-gradient(#000 45%, transparent);
+        mask-image: linear-gradient(#000 45%, transparent);
+      }
+      #sky i {
+        position: absolute;
+        animation: sky-left 48s ease-in-out infinite alternate;
+      }
+      #sky i:nth-child(1) {
+        top: -52vmax;
+        left: -30vmax;
+        width: 80vmax;
+        height: 80vmax;
+        background: radial-gradient(
+          closest-side,
+          color-mix(in srgb, var(--aurora-b) 27%, transparent),
+          color-mix(in srgb, var(--aurora-a) 13%, transparent) 48%,
+          color-mix(in srgb, var(--aurora-a) 4%, transparent) 68%,
+          transparent 84%
+        );
+      }
+      #sky i:nth-child(2) {
+        top: -46vmax;
+        right: -28vmax;
+        width: 70vmax;
+        height: 70vmax;
+        background: radial-gradient(
+          closest-side,
+          color-mix(in srgb, var(--aurora-c) 30%, transparent),
+          color-mix(in srgb, var(--aurora-a) 11%, transparent) 50%,
+          color-mix(in srgb, var(--aurora-a) 4%, transparent) 68%,
+          transparent 84%
+        );
+        animation-name: sky-right;
+        animation-duration: 56s;
+      }
+      #sky i:nth-child(3) {
+        top: -240px;
+        left: -20vw;
+        width: 140vw;
+        height: 440px;
+        background: linear-gradient(
+          90deg,
+          transparent 6%,
+          color-mix(in srgb, var(--aurora-a) 32%, transparent) 28%,
+          color-mix(in srgb, var(--aurora-b) 40%, transparent) 48%,
+          color-mix(in srgb, var(--aurora-c) 24%, transparent) 74%,
+          transparent 94%
+        );
+        -webkit-mask-image: radial-gradient(
+          closest-side,
+          #000,
+          rgba(0, 0, 0, 0.5) 55%,
+          transparent
+        );
+        mask-image: radial-gradient(
+          closest-side,
+          #000,
+          rgba(0, 0, 0, 0.5) 55%,
+          transparent
+        );
+        transform: rotate(-12deg);
+        animation-name: sky-band;
+        animation-duration: 40s;
+      }
+      @keyframes sky-left {
+        to {
+          transform: translate3d(6vmax, 2vmax, 0) scale(1.08);
+        }
+      }
+      @keyframes sky-right {
+        to {
+          transform: translate3d(-5vmax, 3vmax, 0) scale(1.06);
+        }
+      }
+      @keyframes sky-band {
+        from {
+          transform: rotate(-12deg);
+        }
+        to {
+          transform: translate3d(5vw, 26px, 0) rotate(-8deg) scale(1.05);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #sky i {
+          animation: none;
+        }
+      }
+    </style>
   </head>
-  <body style="background-color: #08020E;">
+  <body>
+    <div id="sky" aria-hidden="true"><i></i><i></i><i></i></div>
     <div id="app"></div>
     <script type="module" src="index.tsx"></script>
   </body>

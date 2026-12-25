@@ -1,16 +1,27 @@
-import { css, DefaultTheme, FlattenInterpolation, ThemeProps } from "styled-components";
+import {
+  css,
+  DefaultTheme,
+  FlattenInterpolation,
+  ThemeProps,
+} from 'styled-components'
 
-export const MAX_WIDTH_LANDSCAPE = "1400px";
+export const MAX_WIDTH_LANDSCAPE = '1344px'
 
-export const BREAKPOINT_LANDSCAPE = 900;
+export const BREAKPOINT_LANDSCAPE = 900
 
-// Below 1234px the absolutely-centered desktop nav gets squeezed under 50% of HeaderContainer,
-// which makes flex children shrink and text wraps inside multi-word links (My Profile, etc.).
-// At/above 1234px the desktop header renders; below it, the hamburger header takes over.
-export const BREAKPOINT_HEADER_DESKTOP = 1234;
+// From here up the navigation pill fits between the logo and the wallet; below, a menu button takes over.
+export const BREAKPOINT_HEADER_DESKTOP = 1140
 
-export const landscapeStyle = (styleFn: () => FlattenInterpolation<ThemeProps<DefaultTheme>>) => css`
+/**
+ * `right` offset that lines a header panel (Help, Settings) up with the right edge of the header's content,
+ * which is centred, capped at MAX_WIDTH_LANDSCAPE and never closer to the window than --page-padding.
+ */
+export const headerPanelRight = `max(var(--page-padding), calc((100vw - ${MAX_WIDTH_LANDSCAPE}) / 2))`
+
+export const landscapeStyle = (
+  styleFn: () => FlattenInterpolation<ThemeProps<DefaultTheme>>,
+) => css`
   @media (min-width: ${BREAKPOINT_LANDSCAPE}px) {
     ${() => styleFn()}
   }
-`;
+`

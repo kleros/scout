@@ -38,6 +38,6 @@ it('shows a duplicate note above what is pending, and no passed checks', async (
   )
   assert.equal(rows[0].querySelector('[aria-hidden]')?.textContent, 'i')
   assert.doesNotMatch(container.textContent ?? '', /address|passed|✓/i)
-  assert.match(container.textContent ?? '', /a helper, not a guarantee/)
+  assert.match(container.textContent ?? '', /a helper, not a guarantee/i)
   await act(async () => root.unmount())
 })

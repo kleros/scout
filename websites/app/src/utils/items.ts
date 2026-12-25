@@ -29,8 +29,10 @@ interface RegistryConfig {
   address: string
   /** Short display name used in chips, sublabels, back-button text. */
   displayName: string
-  /** Long-form label used in the top-nav dropdown. */
-  navLabel: string
+  /** One entry of the list, in a sentence: "Submit a token". */
+  noun: string
+  /** What the list is for, in one line. */
+  description: string
 }
 
 const registries: readonly RegistryConfig[] = [
@@ -38,25 +40,29 @@ const registries: readonly RegistryConfig[] = [
     key: 'tokens',
     address: '0xee1502e29795ef6c2d60f8d7120596abe3bad990',
     displayName: 'Tokens',
-    navLabel: 'Tokens',
+    noun: 'token',
+    description: 'Tokens with their contract, name, symbol and logo, checked against the policy.',
   },
   {
     key: 'cdn',
     address: '0x957a53a994860be4750810131d9c876b2f52d6e1',
-    displayName: 'CDN',
-    navLabel: 'Contract Domain Name',
+    displayName: 'Domains',
+    noun: 'domain',
+    description: 'Which contracts a website really uses, so a hacked front end stands out.',
   },
   {
     key: 'single-tags',
     address: '0x66260c69d03837016d88c9877e61e08ef74c59f2',
-    displayName: 'Single Tags',
-    navLabel: 'Address Tags - Single Tags',
+    displayName: 'Address tags',
+    noun: 'tag',
+    description: 'Readable names for contracts: the project behind an address, and what it does.',
   },
   {
     key: 'tags-queries',
     address: '0xae6aaed5434244be3699c56e7ebc828194f26dc3',
-    displayName: 'Tag Queries',
-    navLabel: 'Address Tags - Query Tags',
+    displayName: 'Tag queries',
+    noun: 'query',
+    description: 'Open-source modules that name thousands of contracts of a project at once.',
   },
 ]
 
@@ -73,6 +79,14 @@ export const registryDisplayNames: Record<string, string> = Object.fromEntries(
   registries.map((r) => [r.key, r.displayName]),
 )
 
+/** One entry of a list, in a sentence: "token", "domain", "tag", "query". */
+export const registryNouns: Record<string, string> = Object.fromEntries(
+  registries.map((r) => [r.key, r.noun]),
+)
+
+/** The four lists, in the order they are shown everywhere. */
+export const registryList: readonly RegistryConfig[] = registries
+
 /** Converts a composite subgraph ID (itemID@registryAddress) into a clean URL path.
  *  Also accepts a bare itemID + separate registryAddress for cases where `id` isn't available. */
 export const buildItemPath = (compositeId: string, registryAddr?: string) => {
@@ -87,21 +101,21 @@ export const buildItemPath = (compositeId: string, registryAddr?: string) => {
 
 /** Navigation menu options for registry selection */
 export const registryNavOptions = registries.map((r) => ({
-  label: r.navLabel,
+  label: r.displayName,
   value: r.key,
 }))
 
 /** Maps subgraph status values to human-readable display strings */
 export const readableStatusMap: Record<string, string> = {
-  Registered: 'Included',
+  Registered: 'Registered',
   Absent: 'Removed',
-  RegistrationRequested: 'Registration Requested',
-  ClearingRequested: 'Removal Requested',
+  RegistrationRequested: 'Submitted',
+  ClearingRequested: 'Removal requested',
 }
 
 export const challengedStatusMap: Record<string, string> = {
-  RegistrationRequested: 'Challenged Submission',
-  ClearingRequested: 'Challenged Removal',
+  RegistrationRequested: 'Challenged',
+  ClearingRequested: 'Removal challenged',
 }
 
 /** Returns the display status string for an item */
@@ -122,13 +136,13 @@ export const getItemDisplayStatus = (item: { status: string; disputed: boolean; 
 
 /** Tooltip descriptions for each display status */
 export const statusDescriptionMap: Record<string, string> = {
-  'Included': 'The item is in the registry and considered valid under the list policy.',
-  'Registration Requested': 'Pending registration. Can be challenged if it breaks the policy.',
-  'Removal Requested': 'Pending removal. Can be challenged if it complies with the policy and still belongs to the registry.',
-  'Removed': 'The item was previously registered but has been successfully removed from the registry.',
-  'Rejected': 'The submission was challenged and rejected. It never made it into the registry.',
-  'Challenged Submission': 'This request has been challenged. It is waiting for evidence and an arbitrator\'s final decision.',
-  'Challenged Removal': 'This removal request has been challenged. It is waiting for evidence and an arbitrator\'s final decision.',
+  'Registered': 'In the list, and considered valid under its policy.',
+  'Submitted': 'Waiting to be registered. It can be challenged if it breaks the policy.',
+  'Removal requested': 'Someone asked to remove it. The request can be challenged if the entry follows the policy.',
+  'Removed': 'It was registered, and has since been removed.',
+  'Rejected': 'It was challenged and never made it into the list.',
+  'Challenged': 'Challenged: Kleros jurors decide whether it is registered.',
+  'Removal challenged': 'The removal was challenged: Kleros jurors decide whether the entry stays.',
 }
 
 /** Tooltip descriptions for the bounty/reward amount next to status */
@@ -188,6 +202,26 @@ export const getItemDisplayName = (item: { props?: Array<{ label: string; value:
   if (registryKey === 'single-tags') return getPropValue(item, 'Project Name') || getPropValue(item, 'Public Name Tag') || 'Unnamed'
   if (registryKey === 'tags-queries') return getPropValue(item, 'Description') || 'Unnamed'
   return 'Unnamed'
+}
+
+/**
+ * A name that tells the items of one list apart, for the link that opens each one (several Single
+ * Tags share a project name, so the tag is added; a token's name follows its symbol).
+ */
+export const getItemLinkLabel = (item: { props?: Array<{ label: string; value: string }>; itemID?: string }, registryKey: string): string => {
+  if (registryKey === 'tokens') {
+    const symbol = getPropValue(item, 'Symbol')
+    const name = getPropValue(item, 'Name')
+    if (symbol && name && symbol !== name) return `${symbol} (${name})`
+    return symbol || name || 'Unnamed'
+  }
+  if (registryKey === 'single-tags') {
+    const project = getPropValue(item, 'Project Name')
+    const tag = getPropValue(item, 'Public Name Tag')
+    if (project && tag) return `${project}: ${tag}`
+    return project || tag || 'Unnamed'
+  }
+  return getItemDisplayName(item, registryKey)
 }
 
 /** Extracts the chain ID from an item's key fields.

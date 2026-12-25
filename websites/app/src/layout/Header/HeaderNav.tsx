@@ -1,196 +1,171 @@
-import React, { useState, useRef, useEffect } from "react";
-import styled from "styled-components";
-import { NavLink, Link, useLocation } from "react-router-dom";
-import { useAccount } from "wagmi";
-import ArrowDown from "svgs/icons/arrow-down.svg";
-import { registryNavOptions } from "utils/items";
-import { AttentionBadge } from "components/Attention";
+import React from 'react'
+import styled from 'styled-components'
+import { Link, useLocation } from 'react-router-dom'
+import { useAccount } from 'wagmi'
 
-const Container = styled.div`
+import SearchIcon from 'svgs/icons/search.svg'
+import { AttentionBadge } from 'components/Attention'
+import { useSearch } from 'components/Search'
+import { lamp } from 'styles/light'
+import { registryList } from 'utils/items'
+
+/** "Profile" is the current page: the profile without an address (not connected), or the connected wallet's own. */
+export const isOwnProfilePage = (
+  pathname: string,
+  search: string,
+  connectedAddress?: string,
+) => {
+  if (!pathname.startsWith('/profile')) return false
+  const userAddressParam = new URLSearchParams(search).get('address')
+  return connectedAddress
+    ? userAddressParam === connectedAddress.toLowerCase()
+    : !userAddressParam
+}
+
+export interface NavEntry {
+  to: string
+  label: string
+  isCurrent: boolean
+  /** Shows how many cases wait for the connected wallet. */
+  hasBadge?: boolean
+}
+
+/** The site's destinations: the four lists, then the pages about you and about Scout. */
+export const useNavEntries = (): { lists: NavEntry[]; pages: NavEntry[] } => {
+  const { address } = useAccount()
+  const { pathname, search } = useLocation()
+  const section = pathname.split('/')[1]
+  return {
+    lists: registryList.map(({ key, displayName }) => ({
+      to: `/${key}`,
+      label: displayName,
+      isCurrent: section === key,
+    })),
+    pages: [
+      {
+        to: `/profile/pending${address ? `?address=${address.toLowerCase()}` : ''}`,
+        label: 'Profile',
+        isCurrent: isOwnProfilePage(pathname, search, address),
+        hasBadge: true,
+      },
+      { to: '/rewards', label: 'Rewards', isCurrent: section === 'rewards' },
+      { to: '/guide', label: 'Guide', isCurrent: section === 'guide' },
+    ],
+  }
+}
+
+const Pill = styled.nav`
   display: flex;
   align-items: center;
-  gap: 4px;
-`;
+  gap: 2px;
+  height: 42px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.035);
+`
 
-const StyledNavLink = styled(NavLink)`
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  font-size: 16px;
-  color: ${({ theme }) => theme.white}BA;
-  padding: 8px 16px;
-  border-radius: 7px;
-  transition: color 0.2s;
-
-  &:hover {
-    color: ${({ theme }) => theme.white};
-  }
-
-  &.active {
-    color: ${({ theme }) => theme.white};
-    font-weight: 600;
-  }
-`;
-
-const StyledLink = styled(Link)<{ $isActive: boolean }>`
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  font-size: 16px;
-  color: ${({ $isActive, theme }) => ($isActive ? theme.white : `${theme.white}BA`)};
-  font-weight: ${({ $isActive }) => ($isActive ? "600" : "normal")};
-  padding: 8px 16px;
-  border-radius: 7px;
-  transition: color 0.2s;
-
-  &:hover {
-    color: ${({ theme }) => theme.white};
-  }
-`;
-
-const DropdownContainer = styled.div`
+const NavLink = styled(Link)`
   position: relative;
-`;
-
-const StyledToggle = styled.div<{ isActive: boolean }>`
-  cursor: pointer;
   display: flex;
   align-items: center;
-  text-decoration: none;
-  font-size: 16px;
-  color: ${({ isActive, theme }) => (isActive ? theme.white : `${theme.white}BA`)};
-  font-weight: ${({ isActive }) => (isActive ? "600" : "normal")};
-  padding: 8px 16px;
-  border-radius: 7px;
-  transition: color 0.2s;
-
-  &:hover {
-    color: ${({ theme }) => theme.white};
-  }
-`;
-
-const StyledArrowDown = styled(ArrowDown)<{ open: boolean }>`
-  margin-left: 4px;
-  width: 20px;
-  height: 12px;
-  transition: transform 0.2s;
-  transform: rotate(${({ open }) => (open ? "180deg" : "0deg")});
-  fill: currentColor;
-`;
-
-const DropdownMenu = styled.div`
-  display: flex;
-  flex-direction: column;
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
-  background: ${({ theme }) => theme.lightBackground};
-  border-radius: 12px;
-  min-width: 260px;
-  padding: 8px 0;
-  box-shadow: ${({ theme }) => theme.shadowTooltip};
-  z-index: 1000;
-`;
-
-const DropdownItem = styled(NavLink)<{ isActive: boolean }>`
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  font-size: 16px;
-  color: ${({ isActive, theme }) => (isActive ? theme.primaryText : `${theme.primaryText}BA`)};
-  font-weight: ${({ isActive }) => (isActive ? "600" : "normal")};
-  width: 100%;
-  padding: 16px 24px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
   white-space: nowrap;
-  border-radius: 7px;
+  transition:
+    background 0.18s var(--ease),
+    color 0.18s var(--ease);
 
   &:hover {
-    color: ${({ theme }) => theme.primaryText};
+    color: var(--text);
   }
-`;
+
+  &[aria-current='page'] {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text);
+  }
+
+  &[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    right: 22%;
+    bottom: 0;
+    left: 22%;
+    height: 2px;
+    border-radius: 2px;
+    ${lamp}
+  }
+`
+
+const SearchButton = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    fill: currentColor;
+  }
+
+  svg [fill]:not([fill='none']) {
+    fill: currentColor;
+  }
+
+  svg [stroke] {
+    stroke: currentColor;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+  }
+`
+
+const Divider = styled.span`
+  width: 1px;
+  height: 16px;
+  margin: 0 6px;
+  background: var(--line-strong);
+`
 
 const HeaderNav: React.FC = () => {
-  const [registriesOpen, setRegistriesOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const { address: connectedAddress } = useAccount();
-  const location = useLocation();
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setRegistriesOpen(false);
-      }
-    };
-    if (registriesOpen) document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [registriesOpen]);
-
-  const handleDropdownItemClick = () => {
-    setRegistriesOpen(false);
-  };
-
-  const registryNames = ['tokens', 'cdn', 'single-tags', 'tags-queries'];
-  const pathSegment = location.pathname.split('/')[1];
-  const isRegistryActive = registryNames.includes(pathSegment);
-  const currentRegistryName = isRegistryActive ? pathSegment : undefined;
-
-  const getRegistryPath = (value: string) => `/${value}`;
-
-  // Check if My Profile should be active
-  const isProfilePage = location.pathname.startsWith("/profile");
-  const searchParams = new URLSearchParams(location.search);
-  const userAddressParam = searchParams.get("address");
-  const isMyProfile = isProfilePage && (
-    !connectedAddress && !userAddressParam || // Not connected and no param (showing connect prompt)
-    (connectedAddress && userAddressParam === connectedAddress.toLowerCase()) // Viewing own profile
-  );
-
+  const { lists, pages } = useNavEntries()
+  const openSearch = useSearch()
+  const link = ({ to, label, isCurrent, hasBadge }: NavEntry) => (
+    <NavLink key={label} to={to} aria-current={isCurrent ? 'page' : undefined}>
+      {label}
+      {hasBadge ? <AttentionBadge /> : null}
+    </NavLink>
+  )
   return (
-    <Container>
-      <StyledNavLink to="/home">Home</StyledNavLink>
-
-      <DropdownContainer ref={dropdownRef}>
-        <StyledToggle
-          isActive={isRegistryActive}
-          onClick={() => setRegistriesOpen(!registriesOpen)}
-        >
-          Registries
-          <StyledArrowDown open={registriesOpen} />
-        </StyledToggle>
-        {registriesOpen && (
-          <DropdownMenu>
-            {registryNavOptions.map(({ label, value }) => (
-              <DropdownItem
-                key={value}
-                isActive={currentRegistryName === value}
-                to={getRegistryPath(value)}
-                onClick={handleDropdownItemClick}
-              >
-                {label}
-              </DropdownItem>
-            ))}
-          </DropdownMenu>
-        )}
-      </DropdownContainer>
-
-      <StyledLink
-        to={`/profile/pending${
-          connectedAddress ? `?address=${connectedAddress.toLowerCase()}` : ""
-        }`}
-        $isActive={isMyProfile}
+    <Pill aria-label="Main">
+      <SearchButton
+        type="button"
+        aria-label="Search"
+        aria-haspopup="dialog"
+        title="Search (press /)"
+        onClick={() => openSearch()}
       >
-        My Profile
-        <AttentionBadge />
-      </StyledLink>
+        <SearchIcon aria-hidden="true" focusable="false" />
+      </SearchButton>
+      {lists.map(link)}
+      <Divider aria-hidden="true" />
+      {pages.map(link)}
+    </Pill>
+  )
+}
 
-      <StyledNavLink to="/rewards">Active Rewards</StyledNavLink>
-
-      <StyledNavLink to="/guide">Guide & Skills</StyledNavLink>
-    </Container>
-  );
-};
-
-export default HeaderNav;
+export default HeaderNav

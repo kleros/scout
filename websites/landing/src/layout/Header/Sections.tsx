@@ -1,125 +1,80 @@
 import React from 'react'
-import styled, { css } from 'styled-components'
-import { responsiveSize } from 'styles/responsiveSize'
-import { landscapeStyle } from 'styles/landscapeStyle'
-import { useLocation, useNavigate } from 'react-router-dom'
+import styled from 'styled-components'
+import { NavLink } from 'react-router-dom'
+import { lamp } from 'styles/light'
 
-const Container = styled.div`
+const Pill = styled.nav`
   display: flex;
-  flex-direction: row;
-  gap: ${responsiveSize(32, 120)};
-  position: relative;
-  margin-top: 8px;
   align-items: center;
+  gap: 2px;
+  height: 42px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.035);
 
-  ${landscapeStyle(
-    () => css`
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      margin-top: 0;
-    `
-  )}
+  @media (max-width: 760px) {
+    width: 100%;
+  }
 `
 
-const NavbarDecoration = styled.div`
-  height: 4px;
-  background-color: #7186FF;
-  position: absolute;
-  bottom: 0;
-  transition: width 0.3s ease, left 0.3s ease;
-`
-
-const StyledItem = styled.div<{
-  isSelected: boolean
-  width?: number
-  left?: number
-}>`
-  text-decoration-color: ${({ isSelected }) =>
-    isSelected ? '#7186FF' : 'inherit'};
-  color: ${({ isSelected }) => (isSelected ? '#7186FF' : 'inherit')};
-  font-weight: ${({ isSelected }) => (isSelected ? 600 : 400)};
-  font-family: 'Manrope', sans-serif;
-  cursor: pointer;
+// NavLink marks the current page with aria-current="page".
+const StyledNavLink = styled(NavLink)`
   position: relative;
-  transition: color 0.2s ease, opacity 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background 0.18s var(--ease),
+    color 0.18s var(--ease);
 
   &:hover {
-    color: ${({ isSelected }) => (isSelected ? '#7186FF' : 'rgba(113, 134, 255, 0.8)')};
-    opacity: ${({ isSelected }) => (isSelected ? 1 : 0.9)};
+    color: var(--text);
   }
 
-  &::after {
-    display: flex;
-    content: ${({ isSelected }) => (isSelected ? '""' : 'none')};
+  &[aria-current='page'] {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text);
+  }
+
+  &[aria-current='page']::after {
+    content: '';
     position: absolute;
-    left: -15%;
-    bottom: -13px;
-    height: 4px;
-    background-color: #7186FF;
-    border-radius: 4px 4px 0px 0px;
-    width: 132%;
+    right: 22%;
+    bottom: 0;
+    left: 22%;
+    height: 2px;
+    border-radius: 2px;
+    ${lamp}
   }
 
-  ${landscapeStyle(
-    () => css`
-      &::after {
-        bottom: -18px;
-      }
-    `
-  )}
+  @media (max-width: 760px) {
+    flex: 1;
+    padding: 0 8px;
+  }
 `
-
-interface IItem {
-  name: string
-  isSelected: boolean
-  onClick: () => void
-}
-
-const Item: React.FC<IItem> = ({ name, isSelected, onClick }) => (
-  <StyledItem onClick={onClick} isSelected={isSelected}>
-    {name}
-  </StyledItem>
-)
 
 const ITEMS = [
   { name: 'Home', path: '/' },
-  { name: 'For Users', path: '/for-users' },
-  { name: 'For Builders', path: '/for-builders' },
+  { name: 'For users', path: '/for-users' },
+  { name: 'For builders', path: '/for-builders' },
 ]
 
-const Sections: React.FC = () => {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const currentPath = location.pathname
-
-  const decorationStyle = () => {
-    const activeItem = ITEMS.find((item) => currentPath.includes(item.path))
-    if (!activeItem) return { width: 0, left: 0 }
-
-    const element = document.querySelector(`[data-path="${activeItem.path}"]`)
-    return element
-      ? { width: element.clientWidth, left: element.offsetLeft }
-      : { width: 0, left: 0 }
-  }
-
-  return (
-    <>
-      <Container>
-        {ITEMS.map(({ name, path }) => (
-          <Item
-            key={name}
-            name={name}
-            isSelected={
-              currentPath === path || (currentPath === '/' && path === '/')
-            }
-            onClick={() => navigate(path)}
-          />
-        ))}
-      </Container>
-      <NavbarDecoration style={decorationStyle()} />
-    </>
-  )
-}
+const Sections: React.FC = () => (
+  <Pill aria-label="Main">
+    {ITEMS.map(({ name, path }) => (
+      <StyledNavLink key={path} to={path} end={path === '/'}>
+        {name}
+      </StyledNavLink>
+    ))}
+  </Pill>
+)
 
 export default Sections

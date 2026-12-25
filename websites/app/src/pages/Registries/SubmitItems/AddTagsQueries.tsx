@@ -1,16 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { useLocalStorage } from 'hooks/useLocalStorage'
 import { useSubmissionChecks } from 'hooks/useSubmissionChecks'
 import { useCurateSubmit } from 'hooks/useCurateSubmit'
-import FormHeader from './FormHeader'
+import SubmitForm from './SubmitForm'
 import SubmitFooter from './SubmitFooter'
 import {
-  AddContainer,
+  StyledTextArea,
   StyledTextInput,
   FieldLabel,
+  singleLineTextAreaProps,
 } from './index'
-import Tooltip from 'components/Tooltip'
-import { ChecksPanel, FieldChecks } from 'components/SubmissionChecks'
+import { ChecksPanel, FieldChecks, describeChecks } from 'components/SubmissionChecks'
 
 const columns = [
   {
@@ -56,6 +56,7 @@ const AddTagsQueries: React.FC = () => {
   const [commitHash, setCommitHash] = useState<string>(formData.commitHash)
   const [evmChainId, setEvmChainId] = useState<string>(formData.evmChainId)
   const [description, setDescription] = useState<string>(formData.description)
+  const id = useId()
 
   useEffect(() => {
     setFormData({ githubRepository, commitHash, evmChainId, description })
@@ -78,7 +79,14 @@ const AddTagsQueries: React.FC = () => {
     else if (field === 'EVM Chain ID') setEvmChainId(value)
   }, [])
 
-  const { submit, isSubmitting, deposits } = useCurateSubmit({
+  const {
+    submit,
+    isSubmitting,
+    deposits,
+    depositsStatus,
+    retryDeposits,
+    retryingDeposits,
+  } = useCurateSubmit({
     registryKey: 'tags-queries',
     localStorageKey: 'addTagsQueriesForm',
     columns,
@@ -102,59 +110,86 @@ const AddTagsQueries: React.FC = () => {
   const handleSubmit = () => submit(values)
 
   return (
-    <AddContainer>
-      <FormHeader title="Submit Address Tags Query" />
-      <FieldLabel>
-        <Tooltip data-tooltip={columns[0].description}>Github Repository</Tooltip>
-      </FieldLabel>
-      <StyledTextInput
-        placeholder="e.g. https://github.com/kleros/scout-snap.git"
-        value={githubRepository}
-        onChange={(e) => setGithubRepository(e.target.value)}
-      />
-      <FieldChecks results={checks.results} field="Github Repository URL" onApplyFix={applyFix} />
-      <FieldLabel>
-        <Tooltip data-tooltip={columns[1].description}>Commit Hash</Tooltip>
-      </FieldLabel>
-      <StyledTextInput
-        placeholder="e.g. c8baafd"
-        value={commitHash}
-        onChange={(e) => setCommitHash(e.target.value)}
-      />
-      <FieldChecks results={checks.results} field="Commit hash" onApplyFix={applyFix} />
-      <FieldLabel>
-        <Tooltip data-tooltip={columns[2].description}>EVM Chain ID</Tooltip>
-      </FieldLabel>
-      <StyledTextInput
-        placeholder="e.g. 1 (for Ethereum Mainnet)"
-        value={evmChainId}
-        onChange={(e) => setEvmChainId(e.target.value)}
-      />
-      <FieldChecks results={checks.results} field="EVM Chain ID" onApplyFix={applyFix} />
-      <FieldLabel>
-        <Tooltip data-tooltip={columns[3].description}>Description</Tooltip>
-      </FieldLabel>
-      <StyledTextInput
-        placeholder="e.g. An item for retrieving SushiSwap v3 tags on..."
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-      />
-      <FieldChecks results={checks.results} field="Description" onApplyFix={applyFix} />
-      <ChecksPanel
+    <SubmitForm
+      title="Submit a tag query"
+      lead="Code that returns the tags of many contracts at once, for one network."
+      preview={{ title: description, empty: 'What the query returns', chainId: evmChainId.trim() }}
+      checks={
+        <ChecksPanel
         results={checks.results}
         checking={checks.checking}
         onRetry={checks.retry}
         onApplyFix={applyFix}
       />
-      <SubmitFooter
+      }
+      footer={
+        <SubmitFooter
         deposits={deposits}
+        depositsStatus={depositsStatus}
+        onRetryDeposits={retryDeposits}
+        retryingDeposits={retryingDeposits}
         disabled={submittingDisabled}
         isSubmitting={isSubmitting}
         onSubmit={handleSubmit}
         registryName="tags-queries"
-        submitLabel="Submit Query"
+        submitLabel="Submit"
       />
-    </AddContainer>
+      }
+    >
+      <FieldLabel htmlFor={`${id}-repository`} help={columns[0].description}>
+        GitHub repository
+      </FieldLabel>
+      <StyledTextInput
+        id={`${id}-repository`}
+        {...describeChecks(`${id}-repository-checks`, checks.results, 'Github Repository URL')}
+        placeholder="e.g. https://github.com/kleros/scout-snap.git"
+        inputMode="url"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        value={githubRepository}
+        onChange={(e) => setGithubRepository(e.target.value)}
+      />
+      <FieldChecks id={`${id}-repository-checks`} results={checks.results} field="Github Repository URL" onApplyFix={applyFix} />
+      <FieldLabel htmlFor={`${id}-commit`} help={columns[1].description}>
+        Commit hash
+      </FieldLabel>
+      <StyledTextInput
+        id={`${id}-commit`}
+        {...describeChecks(`${id}-commit-checks`, checks.results, 'Commit hash')}
+        placeholder="e.g. c8baafd"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        value={commitHash}
+        onChange={(e) => setCommitHash(e.target.value)}
+      />
+      <FieldChecks id={`${id}-commit-checks`} results={checks.results} field="Commit hash" onApplyFix={applyFix} />
+      <FieldLabel htmlFor={`${id}-chain`} help={columns[2].description}>
+        Chain ID
+      </FieldLabel>
+      <StyledTextInput
+        id={`${id}-chain`}
+        {...describeChecks(`${id}-chain-checks`, checks.results, 'EVM Chain ID')}
+        placeholder="e.g. 1 (for Ethereum Mainnet)"
+        inputMode="numeric"
+        value={evmChainId}
+        onChange={(e) => setEvmChainId(e.target.value)}
+      />
+      <FieldChecks id={`${id}-chain-checks`} results={checks.results} field="EVM Chain ID" onApplyFix={applyFix} />
+      <FieldLabel htmlFor={`${id}-description`} help={columns[3].description}>
+        Description
+      </FieldLabel>
+      <StyledTextArea
+        id={`${id}-description`}
+        {...describeChecks(`${id}-description-checks`, checks.results, 'Description')}
+        rows={3}
+        placeholder="e.g. An item for retrieving SushiSwap v3 tags on..."
+        value={description}
+        {...singleLineTextAreaProps(setDescription)}
+      />
+      <FieldChecks id={`${id}-description-checks`} results={checks.results} field="Description" onApplyFix={applyFix} />
+    </SubmitForm>
   )
 }
 

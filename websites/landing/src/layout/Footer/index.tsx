@@ -1,83 +1,79 @@
 import React from 'react'
-import styled, { css } from 'styled-components'
-import { landscapeStyle, MAX_WIDTH_LANDSCAPE } from 'styles/landscapeStyle'
+import styled from 'styled-components'
+import { Link } from 'react-router-dom'
 import SecuredByKlerosLogo from 'svgs/footer/secured-by-kleros.svg'
-import Links from './Links'
+import { links } from 'consts/links'
+import { external } from 'components/Page'
 
-const FullWidthWrapper = styled.div`
-  background-color: #08020e;
+const Container = styled.footer`
   width: 100%;
   margin-top: auto;
-`;
-
-const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 32px 16px;
-  gap: 32px;
-  width: 100%;
-  max-width: ${MAX_WIDTH_LANDSCAPE};
-  margin: 0 auto;
-  box-sizing: border-box;
-
-  ${landscapeStyle(
-    () => css`
-      flex-direction: row;
-      align-items: flex-start;
-      justify-content: space-between;
-      padding: 48px 48px;
-      gap: 48px;
-    `
-  )}
+  border-top: 1px solid var(--line);
 `
 
-const LogoSection = styled.div`
-  flex-shrink: 0;
+const Inner = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+  max-width: var(--page-width);
+  min-height: 80px;
+  margin: 0 auto;
+  padding: 20px var(--page-padding);
+`
 
-  a {
-    display: block;
-    min-height: 24px;
+const KlerosLink = styled.a`
+  display: inline-flex;
+  padding: 6px 0;
+
+  svg {
+    width: auto;
+    height: 24px;
+  }
+
+  path {
+    fill: var(--muted);
+    transition: fill 0.18s var(--ease);
+  }
+
+  &:hover path {
+    fill: var(--text);
   }
 `
 
-const LinksSection = styled.div`
-  width: 100%;
-  max-width: 100%;
+const Links = styled.nav`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  font-size: 14px;
 
-  ${landscapeStyle(
-    () => css`
-      width: auto;
-      max-width: 70%;
-    `
-  )}
+  a {
+    padding: 8px 0;
+    color: var(--muted);
+  }
+
+  a:hover {
+    color: var(--text);
+  }
 `
-
-const StyledSecuredByKlerosLogo = styled(SecuredByKlerosLogo)`
-  flex-shrink: 0;
-`
-
-const SecuredByKleros: React.FC = () => (
-  <a
-    href="https://kleros.io"
-    target="_blank"
-    rel="noreferrer"
-  >
-    <StyledSecuredByKlerosLogo />
-  </a>
-)
 
 const Footer: React.FC = () => (
-  <FullWidthWrapper>
-    <Container>
-      <LogoSection>
-        <SecuredByKleros />
-      </LogoSection>
-      <LinksSection>
-        <Links />
-      </LinksSection>
-    </Container>
-  </FullWidthWrapper>
+  <Container>
+    <Inner>
+      <KlerosLink href="https://kleros.io" aria-label="Secured by Kleros" {...external}>
+        <SecuredByKlerosLogo aria-hidden="true" focusable="false" />
+      </KlerosLink>
+      <Links aria-label="Footer">
+        {links.map(({ name, link }) => (
+          <a key={name} href={link} {...external}>
+            {name}
+          </a>
+        ))}
+        <Link to="/terms-of-service">Terms of service</Link>
+      </Links>
+    </Inner>
+  </Container>
 )
 
 export default Footer

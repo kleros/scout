@@ -1,50 +1,72 @@
 import styled, { css } from 'styled-components'
-import { responsiveSize } from 'styles/responsiveSize'
-import { landscapeStyle } from 'styles/landscapeStyle'
+import { Link } from 'react-router-dom'
+import { edgeTransition, litButton, litButtonHover } from 'styles/light'
 
-export const Button = styled.button`
-  display: flex;
-  color: #000000;
-  background: #FFFFFF;
+const base = css`
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Manrope', sans-serif;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 19px;
-  padding: 12px ${responsiveSize(16, 24)};
-  border: none;
+  gap: 10px;
+  min-height: 48px;
+  padding: 11px 22px;
   border-radius: 9999px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    background 0.18s var(--ease),
+    border-color 0.18s var(--ease),
+    ${edgeTransition};
 
-  &:hover {
-    background: #D4D4D4;
-  }
-
-  &:active {
-    outline: none;
-    border: none;
-    background: #B8B8B8;
-  }
-
-  &:disabled {
-    background: rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 0.25);
-    cursor: not-allowed;
+  svg {
+    flex: none;
   }
 `
 
-export const ButtonAnchor = styled.a`
-  font-family: 'Manrope', sans-serif;
-  text-decoration: none;
-  color: #000;
+const primary = css`
+  border: 1px solid transparent;
+  color: #ffffff;
+  ${litButton}
 
-  ${landscapeStyle(
-    () => css`
-      display: flex;
-      position: relative;
-      padding-right: 64px;
-    `
-  )}
+  &:hover {
+    ${litButtonHover}
+  }
+`
+
+const secondary = css`
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+
+  &:hover {
+    border-color: rgba(255, 255, 255, 0.28);
+    background: var(--raised);
+  }
+`
+
+interface Props {
+  $secondary?: boolean
+}
+
+const styles = css<Props>`
+  ${base}
+  ${({ $secondary }) => ($secondary ? secondary : primary)}
+`
+
+export const Button = styled.button<Props>`
+  ${styles}
+`
+
+/** A link that looks like Button: one element, so one tab stop and one name for screen readers. */
+export const ButtonLink = styled.a<Props>`
+  ${styles}
+`
+
+/** The same, for a page of this site (client-side navigation). */
+export const ButtonRouterLink = styled(Link)<Props>`
+  ${styles}
 `

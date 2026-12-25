@@ -1,3 +1,4 @@
+import React from 'react';
 import EthereumIcon from 'svgs/chains/ethereum.svg';
 import SolanaIcon from 'svgs/chains/solana.svg';
 import BaseIcon from 'svgs/chains/base.svg';
@@ -67,4 +68,13 @@ const chainIconMap: Record<string, React.ComponentType<any>> = {
   '5042': ArcIcon,
 };
 
-export const getChainIcon = (chainId: string) => chainIconMap[chainId] || null;
+/* The marks are square, on their brand's colour: every page shows them round. */
+const round = (Icon: React.FC<React.SVGProps<SVGSVGElement>>): React.FC<React.SVGProps<SVGSVGElement>> => {
+  const Round: React.FC<React.SVGProps<SVGSVGElement>> = (props) =>
+    React.createElement(Icon, { ...props, style: { borderRadius: '50%', ...props.style } })
+  return Round
+}
+
+const roundIcons = Object.fromEntries(Object.entries(chainIconMap).map(([id, Icon]) => [id, round(Icon)]))
+
+export const getChainIcon = (chainId: string) => roundIcons[chainId] || null;

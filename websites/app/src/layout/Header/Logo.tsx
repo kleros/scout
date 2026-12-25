@@ -1,38 +1,43 @@
-import React from "react";
-import styled from "styled-components";
+import React from 'react'
+import styled from 'styled-components'
+import { Link } from 'react-router-dom'
 
-import { hoverShortTransitionTiming } from "styles/commonStyles";
+import ScoutMark from 'svgs/header/scout-mark.svg'
+import ScoutWordmark from 'svgs/header/scout-wordmark.svg'
 
-import { Link } from "react-router-dom";
-
-import KlerosScoutLogo from "svgs/header/kleros-scout.svg";
-
-const Container = styled.div`
+/*
+ * The winged horse exactly as Kleros draws it, and the name beside it in drawn capitals, spaced like
+ * the KLEROS wordmark's: a third of the drawing's height.
+ */
+const LogoLink = styled(Link)`
   display: flex;
-  flex-direction: row;
   align-items: center;
-  gap: 16px;
-`;
-
-const StyledKlerosScoutLogo = styled(KlerosScoutLogo)`
-  ${hoverShortTransitionTiming}
-  max-height: 40px;
-  width: auto;
+  flex: none;
+  gap: 12px;
+  color: var(--text);
+  transition: opacity 0.18s var(--ease);
 
   &:hover {
-    path {
-      fill: ${({ theme }) => theme.white}BF;
-    }
+    opacity: 0.8;
   }
-`;
+
+  svg {
+    display: block;
+    flex: none;
+    width: auto;
+    height: 36px;
+  }
+
+  svg[data-word] {
+    height: 14px;
+  }
+`
 
 const Logo: React.FC = () => (
-  <Container>
-    {" "}
-    <Link to={"/"}>
-      <StyledKlerosScoutLogo />
-    </Link>
-  </Container>
-);
+  <LogoLink to="/home" aria-label="Kleros Scout, home">
+    <ScoutMark aria-hidden="true" focusable="false" />
+    <ScoutWordmark aria-hidden="true" focusable="false" data-word="" />
+  </LogoLink>
+)
 
-export default Logo;
+export default Logo

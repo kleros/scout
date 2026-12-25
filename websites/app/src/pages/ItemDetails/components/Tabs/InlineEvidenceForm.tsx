@@ -1,10 +1,11 @@
-import React, { forwardRef, useEffect, useState } from 'react'
+import React, { forwardRef, useEffect, useId, useState } from 'react'
 import styled, { css } from 'styled-components'
 import { useQueryClient } from '@tanstack/react-query'
 import { Address } from 'viem'
 import { Roles, useAtlasProvider } from '@kleros/kleros-app'
 
-import { landscapeStyle } from 'styles/landscapeStyle'
+import { baseButtonStyles, secondaryButtonStyles } from 'components/Button'
+import { Panel } from 'components/Page'
 
 import { EnsureChain } from 'components/EnsureChain'
 import EnsureAuth from 'components/EnsureAuth'
@@ -15,8 +16,8 @@ import { useCurateInteractions } from 'hooks/contracts/useCurateInteractions'
 import { useLocalStorage } from 'hooks/useLocalStorage'
 import { queryKeys } from 'hooks/queries/consts'
 
-import { errorToast, infoToast } from 'utils/wrapWithToast'
-import { parseWagmiError } from 'utils/parseWagmiError'
+import { errorToast, progressToast } from 'utils/wrapWithToast'
+import { isUserRejection, parseWagmiError } from 'utils/parseWagmiError'
 import { JSON_UPLOAD_ROLE } from 'utils/atlasRoles'
 import { assertIpfsFileAvailable } from 'utils/ipfs'
 import {
@@ -24,70 +25,63 @@ import {
   validateFileAgainstRestriction,
 } from 'utils/atlasUploadRestrictions'
 
-const Container = styled.div`
-  position: relative;
-  padding: 24px;
-  border-radius: 12px;
-  font-family: "Manrope", sans-serif;
-  background: ${({ theme }) => theme.backgroundThree};
-  border: 1px solid ${({ theme }) => theme.stroke};
-  box-shadow: ${({ theme }) => theme.cardShadow};
+const Container = styled(Panel).attrs({ as: 'div' })`
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  z-index: 1;
-  // Section break from the evidence list above. Inter-evidence gap is ~36px,
-  // so the form needs a visibly larger gap to read as a separate write zone
-  // (Gestalt proximity). 32/48px on top of the last card's 20px tail margin
-  // lands at ~52/68px total — comfortably above the inter-card spacing.
-  margin-top: 32px;
+  gap: 8px;
+  padding: 18px 20px 20px;
   /* Offset for the sticky page header so scrollIntoView doesn't hide our top edge. */
   scroll-margin-top: 80px;
 
-  ${landscapeStyle(
-    () => css`
-      margin-top: 48px;
-    `
-  )}
+  @media (max-width: 700px) {
+    padding: 16px;
+  }
 `
 
-const Heading = styled.div`
-  font-size: 16px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.primaryText};
+const Heading = styled.h3`
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
 `
 
 const FieldLabel = styled.label`
+  margin-top: 10px;
+  color: var(--text);
   font-size: 14px;
-  color: ${({ theme }) => theme.primaryText};
+  line-height: 20px;
+`
+
+const fieldStyles = css`
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid ${({ theme }) => theme.borderSubtle};
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  resize: vertical;
+  transition: border-color 0.18s var(--ease);
+
+  &:hover {
+    border-color: ${({ theme }) => theme.borderHover};
+  }
 `
 
 const TextArea = styled.textarea`
-  width: 100%;
-  padding: 12px;
-  border: 1px solid ${({ theme }) => theme.stroke};
-  outline: none;
-  overflow: auto;
-  border-radius: 8px;
-  background: ${({ theme }) => theme.modalInputBackground};
-  color: ${({ theme }) => theme.primaryText};
-  font-family: "Manrope", sans-serif;
-  font-size: 16px;
-  resize: vertical;
-  transition: all 0.2s ease;
-  box-sizing: border-box;
+  ${fieldStyles}
+`
 
-  &:hover {
-    background: ${({ theme }) => theme.backgroundFour};
-  }
+/* The title is one line: an input, styled like the description field. */
+const TitleInput = styled.input`
+  ${fieldStyles}
+`
 
-  &:focus {
-    background: ${({ theme }) => theme.backgroundFour};
-  }
-
-  &::placeholder {
-    color: ${({ theme }) => theme.secondaryText};
-  }
+const MissingStep = styled.p`
+  margin: 0;
+  color: var(--faint);
+  font-size: 13px;
 `
 
 const FileUploadContainer = styled.div`
@@ -97,32 +91,23 @@ const FileUploadContainer = styled.div`
 `
 
 const FileUploadButton = styled.label`
-  cursor: pointer;
-  width: fit-content;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  background: ${({ theme }) => theme.modalInputBackground};
-  color: ${({ theme }) => theme.primaryText};
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 400;
-  transition: all 0.2s ease;
+  ${baseButtonStyles}
+  ${secondaryButtonStyles}
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 8px 14px;
+  font-size: 13px;
+  line-height: 18px;
 
-  &:hover {
-    background: ${({ theme }) => theme.backgroundFour};
-    border-color: ${({ theme }) => theme.secondaryBlue}80;
+  /* The file input inside is visually hidden: show its keyboard focus on the button. */
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   svg {
-    width: 16px;
-    height: 16px;
-
-    path {
-      fill: ${({ theme }) => theme.primaryText};
-    }
+    width: 13px;
+    height: 13px;
   }
 `
 
@@ -137,16 +122,14 @@ const FilePreview = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  background: ${({ theme }) => theme.backgroundFour};
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 8px;
-  font-size: 13px;
-  color: ${({ theme }) => theme.secondaryText};
-  width: fit-content;
+  color: var(--text);
+  font-size: 14px;
+  overflow-wrap: anywhere;
 `
 
 const RemoveFileButton = styled.button`
+  min-width: 24px;
+  min-height: 24px;
   background: none;
   border: none;
   color: ${({ theme }) => theme.error};
@@ -162,7 +145,7 @@ const RemoveFileButton = styled.button`
 
 const ButtonWrapper = styled.div`
   align-self: flex-start;
-  margin-top: 4px;
+  margin-top: 12px;
 `
 
 interface InlineEvidenceFormProps {
@@ -190,6 +173,7 @@ const InlineEvidenceForm = forwardRef<HTMLDivElement, InlineEvidenceFormProps>((
   const [attachedFileBase64, setAttachedFileBase64] = useState<string | null>(formData.attachedFileBase64)
   const [attachedFileName, setAttachedFileName] = useState<string | null>(formData.attachedFileName)
   const [isLocalLoading, setIsLocalLoading] = useState(false)
+  const idPrefix = useId()
 
   const { submitEvidence, isLoading: isContractLoading } = useCurateInteractions()
   const { uploadFile, roleRestrictions } = useAtlasProvider()
@@ -243,19 +227,24 @@ const InlineEvidenceForm = forwardRef<HTMLDivElement, InlineEvidenceFormProps>((
   })() : null
 
   const handleSubmit = async () => {
+    if (isLoading) return
     setIsLocalLoading(true)
+    // One toast follows the uploads and then the transaction.
+    const toastId = progressToast.start(
+      attachedFile ? 'Uploading your file to IPFS...' : 'Uploading your evidence to IPFS...',
+    )
     try {
       let fileURI: string | null = null
       let fileTypeExtension: string | null = null
 
       if (attachedFile) {
-        infoToast('Uploading file to IPFS...')
         const uploadedPath = await uploadFile(attachedFile, Roles.Evidence)
         if (!uploadedPath) throw new Error('Failed to upload attachment to IPFS.')
         await assertIpfsFileAvailable(uploadedPath, 'attachment')
         fileURI = uploadedPath
         const extension = attachedFile.name.split('.').pop()
         fileTypeExtension = extension ? `.${extension}` : null
+        progressToast.step(toastId, 'Uploading your evidence to IPFS...')
       }
 
       const evidenceObject: {
@@ -270,7 +259,6 @@ const InlineEvidenceForm = forwardRef<HTMLDivElement, InlineEvidenceFormProps>((
       if (fileURI) evidenceObject.fileURI = fileURI
       if (fileTypeExtension) evidenceObject.fileTypeExtension = fileTypeExtension
 
-      infoToast('Uploading evidence to IPFS...')
       const evidenceFile = new File(
         [JSON.stringify(evidenceObject)],
         'evidence.json',
@@ -278,10 +266,10 @@ const InlineEvidenceForm = forwardRef<HTMLDivElement, InlineEvidenceFormProps>((
       )
       const ipfsPath = await uploadFile(evidenceFile, JSON_UPLOAD_ROLE)
       if (!ipfsPath) throw new Error('Failed to upload evidence to IPFS.')
-      infoToast('Verifying evidence is retrievable from IPFS...')
+      progressToast.step(toastId, 'Checking that your evidence can be read back from IPFS...')
       await assertIpfsFileAvailable(ipfsPath, 'evidence')
 
-      const result = await submitEvidence(registryAddress, itemID, ipfsPath)
+      const result = await submitEvidence(registryAddress, itemID, ipfsPath, { toastId })
 
       if (result?.status) {
         setTitle('')
@@ -293,37 +281,53 @@ const InlineEvidenceForm = forwardRef<HTMLDivElement, InlineEvidenceFormProps>((
       }
     } catch (error) {
       console.error('Error submitting evidence:', error)
-      errorToast(parseWagmiError(error) || 'Failed to submit evidence')
+      // Declining a request in the wallet is a choice: close the toast quietly.
+      if (isUserRejection(error)) progressToast.dismiss(toastId)
+      else progressToast.fail(toastId, parseWagmiError(error) || 'Failed to submit evidence')
     } finally {
       setIsLocalLoading(false)
     }
   }
 
-  const submitDisabled = !title.trim() || !description.trim()
+  const missingTitle = !title.trim()
+  const missingDescription = !description.trim()
+  const submitDisabled = missingTitle || missingDescription
+  const missingStep =
+    missingTitle && missingDescription
+      ? 'Add a title and a description to submit.'
+      : missingTitle
+        ? 'Add a title to submit.'
+        : missingDescription
+          ? 'Add a description to submit.'
+          : null
 
   return (
     <Container ref={ref}>
-      <Heading>Add Your Evidence</Heading>
-      <FieldLabel>Title</FieldLabel>
-      <TextArea
-        rows={1}
+      <Heading>Add evidence</Heading>
+      <FieldLabel htmlFor={`${idPrefix}-title`}>Title</FieldLabel>
+      <TitleInput
+        id={`${idPrefix}-title`}
+        type="text"
+        required
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         disabled={isLoading}
       />
-      <FieldLabel>Description</FieldLabel>
+      <FieldLabel htmlFor={`${idPrefix}-description`}>What should the jurors know?</FieldLabel>
       <TextArea
-        rows={3}
+        id={`${idPrefix}-description`}
+        rows={4}
+        required
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         disabled={isLoading}
       />
       <FileUploadContainer>
-        <FieldLabel>Attach file (Optional)</FieldLabel>
+        <FieldLabel as="span">A file, if it helps</FieldLabel>
         {!attachedFile ? (
           <FileUploadButton>
-            <UploadIcon />
-            Choose File
+            <UploadIcon aria-hidden="true" />
+            Choose a file
             <HiddenFileInput
               type="file"
               onChange={handleFileChange}
@@ -334,7 +338,12 @@ const InlineEvidenceForm = forwardRef<HTMLDivElement, InlineEvidenceFormProps>((
         ) : (
           <FilePreview>
             <span>{attachedFile.name}</span>
-            <RemoveFileButton onClick={handleRemoveFile} disabled={isLoading}>
+            <RemoveFileButton
+              type="button"
+              aria-label={`Remove ${attachedFile.name}`}
+              onClick={handleRemoveFile}
+              disabled={isLoading}
+            >
               ×
             </RemoveFileButton>
           </FilePreview>
@@ -347,13 +356,15 @@ const InlineEvidenceForm = forwardRef<HTMLDivElement, InlineEvidenceFormProps>((
               isLoading={isLoading}
               loadingText="Processing..."
               disabled={submitDisabled}
+              aria-describedby={missingStep ? `${idPrefix}-missing` : undefined}
               onClick={handleSubmit}
             >
-              Submit
+              Submit evidence
             </TransactionButton>
           </EnsureAuth>
         </EnsureChain>
       </ButtonWrapper>
+      {missingStep && !isLoading && <MissingStep id={`${idPrefix}-missing`}>{missingStep}</MissingStep>}
     </Container>
   )
 })

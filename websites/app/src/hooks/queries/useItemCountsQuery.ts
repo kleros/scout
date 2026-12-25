@@ -84,15 +84,15 @@ const FETCH_ITEM_COUNTS_QUERY = gql`
 `
 
 /**
- * The deposits are read from the Gnosis RPC. When it cannot be reached, the read waits for it
- * indefinitely. After this long the deposits are reported as unavailable (undefined, as a failed
- * read already is), or as the last ones read for that registry.
+ * The deposits are read from Gnosis, trying one public endpoint after another (utils/gnosisRpc.ts).
+ * After this long, enough for every one of them to stall, the deposit is reported as unavailable
+ * (undefined) and the form offers "Try again".
  */
-const DEPOSITS_TIMEOUT_MS = 15_000
+const DEPOSITS_TIMEOUT_MS = 22_000
 
 /** Reads still waiting for an answer, by registry: a refetch joins them instead of starting more. */
 const pendingDeposits = new Map<string, Promise<DepositParams | undefined>>()
-/** The last deposits read for each registry, kept when a later read fails. */
+/** The last deposits read for each registry, kept when a later read fails (as a pending one would be). */
 const lastDeposits = new Map<string, DepositParams>()
 
 const readDeposits = async (

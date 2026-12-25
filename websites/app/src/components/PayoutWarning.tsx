@@ -8,14 +8,14 @@ const Box = styled.div`
   flex-direction: column;
   gap: 6px;
   padding: 14px 16px;
-  border: 1px solid ${({ theme }) => theme.error};
-  border-radius: 12px;
-  background: ${({ theme }) => theme.subtleBackground};
+  border-left: 2px solid ${({ theme }) => theme.error};
+  background: var(--raised);
   color: ${({ theme }) => theme.primaryText};
   font-size: 14px;
   line-height: 1.5;
 
   strong {
+    font-weight: 500;
     color: ${({ theme }) => theme.error};
   }
 `

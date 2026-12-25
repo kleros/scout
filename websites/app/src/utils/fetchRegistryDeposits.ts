@@ -1,5 +1,6 @@
-import { AbiCoder, Contract, JsonRpcProvider } from 'ethers'
-import { SUBGRAPH_KLEROS_DISPLAY_GNOSIS_ENDPOINT, GNOSIS_RPC_URL } from 'consts'
+import { AbiCoder, Contract } from 'ethers'
+import { SUBGRAPH_KLEROS_DISPLAY_GNOSIS_ENDPOINT } from 'consts'
+import { readGnosis } from 'utils/gnosisRpc'
 
 export interface DepositParams {
   submissionBaseDeposit: bigint
@@ -134,17 +135,9 @@ export const fetchRegistryDeposits = async (
   if (!registry) return undefined
 
   try {
-    // staticNetwork: the chain is known, so ethers skips network detection, which otherwise
-    // retries every second for ever (for every provider created here) when the RPC is unreachable.
-    // The call made and the values read are unchanged.
-    const provider = new JsonRpcProvider(GNOSIS_RPC_URL, 100, { staticNetwork: true })
-
-    const lgtcrViewContract = new Contract(
-      LGTCRViewAddress,
-      LGTCRViewABI,
-      provider
+    const viewInfo = await readGnosis((provider) =>
+      new Contract(LGTCRViewAddress, LGTCRViewABI, provider).fetchArbitrable(registry)
     )
-    const viewInfo = await lgtcrViewContract.fetchArbitrable(registry)
 
     // Decode arbitratorExtraData to get subcourt ID and juror count
     let subcourtID = 0

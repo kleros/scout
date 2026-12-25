@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { Contract, JsonRpcProvider } from 'ethers'
+import { Contract } from 'ethers'
 import { useEffect, useState } from 'react'
-import { GNOSIS_RPC_URL } from 'consts/index'
+import { readGnosis } from 'utils/gnosisRpc'
 
 interface RegistryParameters {
   sharedStakeMultiplier: bigint
@@ -177,21 +177,10 @@ export function useRegistryParameters(registryAddress: string) {
   const query = useQuery({
     queryKey: ['registryParameters', registryAddress],
     queryFn: async (): Promise<RegistryParameters> => {
-      // staticNetwork: the chain is known, so ethers skips network detection, which otherwise
-      // retries every second for ever when the RPC is unreachable. The call and values are unchanged.
-      const provider = new JsonRpcProvider(GNOSIS_RPC_URL, 100, { staticNetwork: true })
-      const lgtcrViewContract = new Contract(LGTCRViewAddress, LGTCRViewABI, provider)
-
       try {
-        // Add timeout to prevent indefinite hanging (15 seconds)
-        const timeoutPromise = new Promise<never>((_, reject) => {
-          setTimeout(() => reject(new Error('Registry parameters fetch timed out after 15 seconds')), 15000)
-        })
-
-        const viewInfo = await Promise.race([
-          lgtcrViewContract.fetchArbitrable(registryAddress),
-          timeoutPromise
-        ])
+        const viewInfo = await readGnosis((provider) =>
+          new Contract(LGTCRViewAddress, LGTCRViewABI, provider).fetchArbitrable(registryAddress)
+        )
 
         const params: RegistryParameters = {
           sharedStakeMultiplier: viewInfo.sharedStakeMultiplier,

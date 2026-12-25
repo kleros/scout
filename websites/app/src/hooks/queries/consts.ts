@@ -1,10 +1,10 @@
 /*
  * Every read below goes to an indexer whose limit (250 requests a minute) is shared by every visitor
  * of Scout and Curate, so pages ask again only as often as what they show can change. A tab that is
- * hidden asks nothing (react-query pauses intervals), and the user's own confirmed transaction
- * triggers a burst of reads (components/RefreshAfterTransactions).
+ * hidden asks nothing (react-query pauses intervals), a tab the user comes back to asks at once, and
+ * the user's own confirmed transaction triggers a burst of reads (components/RefreshAfterTransactions).
  */
-export const REFETCH_INTERVAL = 5000; // 5 seconds
+export const REFETCH_INTERVAL = 5000; // 5 seconds (legacy; prefer the specific intervals below)
 export const STALE_TIME = 10000; // 10 seconds
 
 /** Registry counts, metadata and deposits: they change with new entries or governance, not by the second. */

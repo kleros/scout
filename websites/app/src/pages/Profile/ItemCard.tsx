@@ -1,186 +1,104 @@
 import React, { useMemo } from 'react'
-import styled, { useTheme } from 'styled-components'
-import Skeleton from 'react-loading-skeleton'
-import 'react-loading-skeleton/dist/skeleton.css'
-import AddressDisplay from 'components/AddressDisplay'
-import SubmittedByLink from 'components/SubmittedByLink'
-import { revRegistryMap, registryDisplayNames, buildItemPath, getPropValue, getItemAddress, getItemDisplayStatus } from 'utils/items'
-import useHumanizedCountdown, {
-  useChallengeRemainingTime,
-  useChallengePeriodDuration,
-} from 'hooks/countdown'
+import { EntryStatus, TimeLeft } from 'components/Entry'
+import { Placeholder } from 'components/Page'
+import { EvidenceCount } from 'components/Attention/CaseStatus'
+import { useCurateRewards } from 'hooks/useCurateRewards'
+import useRegistryParameters from 'hooks/useRegistryParameters'
 import { formatTimestamp } from 'utils/formatTimestamp'
 import { formatValue } from 'utils/formatValue'
-import HourglassIcon from 'svgs/icons/hourglass.svg'
-import useRegistryParameters from 'hooks/useRegistryParameters'
-import { useCurateRewards } from 'hooks/useCurateRewards'
+import { formatXdai } from 'utils/formatXdai'
+import { buildItemPath } from 'utils/items'
 import { getItemRewardTotal } from 'utils/rewardedItems'
-import { CaseStatusLine, EvidenceCount } from 'components/Attention/CaseStatus'
-import {
-  Card, Header, Bullet, Title, Registry, StatusLabel, Divider, Body,
-  MetaLine, InfoRow, LabelValue, StyledChainLabel, StyledChainContainer, ViewLink,
-  ActionsGroup, RewardedBadge,
-} from './profileCardStyles'
+import ProfileRow from './ProfileRow'
 
-const HeaderLeft = styled.div`
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
-`
+const PENDING_STATUSES = ['RegistrationRequested', 'ClearingRequested']
 
-const HeaderRight = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: ${({ theme }) => theme.secondaryText};
-  font-size: 14px;
-  white-space: nowrap;
-`
-
-const ItemCard = ({ item, fromProfile = 'pending' }: { item: any; fromProfile?: string }) => {
-  const theme = useTheme()
-
-  const statusColors: Record<string, string> = {
-    Included: theme.statusIncluded,
-    Removed: theme.statusAbsent,
-    Rejected: theme.statusRejected,
-    'Registration Requested': theme.statusRegistrationRequested,
-    'Removal Requested': theme.statusClearingRequested,
-    Challenged: theme.statusChallenged,
-  }
-
-  const registryKey = revRegistryMap[item.registryAddress] ?? 'Unknown'
-  const registryName = registryDisplayNames[registryKey] ?? registryKey
+/** One entry this address submitted or asked to remove: when, for how much, and what became of it. */
+const ItemCard = ({
+  item,
+  fromProfile = 'pending',
+}: {
+  item: any
+  fromProfile?: string
+}) => {
   const { data: registryParams } = useRegistryParameters(item.registryAddress)
+  const request = item.requests?.[0]
+  const submitted =
+    request?.submissionTime != null ? Number(request.submissionTime) : null
+  const decided = request?.resolutionTime
+    ? Number(request.resolutionTime)
+    : null
 
-  const displayName =
-    getPropValue(item, 'Name') ||
-    getPropValue(item, 'Domain name') ||
-    getPropValue(item, 'Public Name Tag') ||
-    getPropValue(item, 'Description') ||
-    item.itemID
-
-  const statusText = getItemDisplayStatus(item)
-
-  const bulletColor = statusColors[statusText] ?? theme.statusGray
-
-  const submittedOn =
-    item.requests?.[0]?.submissionTime != null
-      ? formatTimestamp(Number(item.requests[0].submissionTime))
-      : '-'
-
-  const deposit = useMemo(() => {
-    if (item.requests?.[0]?.deposit == null) return '-'
-    const baseDeposit = BigInt(item.requests[0].deposit)
-    const arbitrationCost = registryParams?.arbitrationCost ?? 0n
-    const total = baseDeposit + arbitrationCost
-    return formatValue(total, 2)
-  }, [item.requests, registryParams?.arbitrationCost])
-
-  const requester = item.requests?.[0]?.requester ?? ''
-
-  const { data: rewardsData } = useCurateRewards(requester)
-  const rewardTotalWei = useMemo(
+  const { data: rewardsData } = useCurateRewards(request?.requester ?? '')
+  const reward = useMemo(
     () => getItemRewardTotal(item, rewardsData?.rewardedEntries),
     [item, rewardsData?.rewardedEntries],
   )
 
-  const chainId = getPropValue(item, 'EVM Chain ID')
-  const itemAddr = getItemAddress(item, registryKey)
-
-  const challengePeriodDuration = useChallengePeriodDuration(
-    item.registryAddress,
-  )
-  const endsAtSeconds = useChallengeRemainingTime(
-    item.requests?.[0]?.submissionTime,
-    item.disputed,
-    challengePeriodDuration,
-  )
-  const endsIn = useHumanizedCountdown(endsAtSeconds, 2)
-  const isCountdownLoading = challengePeriodDuration === null && item.status !== 'Registered' && !item.disputed
-  const showEndsIn = useMemo(
-    () => (isCountdownLoading || Boolean(endsIn)) && item.status !== 'Registered' && !item.disputed,
-    [isCountdownLoading, endsIn, item.status, item.disputed],
-  )
-
-  const itemPath = buildItemPath(item.id)
+  // A request that is not challenged goes through when its challenge period ends. The period comes
+  // with the registry parameters (one cached read per registry, not one per row).
+  const waiting =
+    PENDING_STATUSES.includes(item.status) &&
+    !item.disputed &&
+    submitted !== null
+  const period = registryParams?.challengePeriodDuration
+  const deposit =
+    request?.deposit != null && registryParams
+      ? formatXdai(BigInt(request.deposit) + registryParams.arbitrationCost)
+      : null
 
   return (
-    <Card>
-      <Header>
-        <HeaderLeft>
-          <Title>{displayName}</Title>
-          <Registry>({registryName})</Registry>
-          <Bullet color={bulletColor} />
-          <StatusLabel>{statusText}</StatusLabel>
-        </HeaderLeft>
-        {showEndsIn && (
-          <HeaderRight>
-            <HourglassIcon />
-            {item.status === 'ClearingRequested' ? 'Will be removed in' : 'Will be included in'}: {isCountdownLoading ? <Skeleton width={60} /> : endsIn}
-          </HeaderRight>
-        )}
-      </Header>
-
-      <Divider />
-
-      <Body>
-        {fromProfile === 'pending' ? <CaseStatusLine itemId={item.id} /> : null}
-        <MetaLine>
-          <InfoRow>
-            <LabelValue>
-              <span>Submitted on:</span>
-              <span>{submittedOn}</span>
-            </LabelValue>
-
-            {requester && (
-              <LabelValue>
-                <span>by</span>
-                <SubmittedByLink address={requester} />
-              </LabelValue>
-            )}
-
-            <LabelValue>
-              <span>Deposit:</span>
-              <span>{deposit} xDAI</span>
-            </LabelValue>
-
-            {chainId && (
-              <StyledChainContainer>
-                <StyledChainLabel>Chain:</StyledChainLabel>
-                <AddressDisplay address={`eip155:${chainId}`} />
-              </StyledChainContainer>
-            )}
-
-            {itemAddr && (
-              <StyledChainContainer>
-                <StyledChainLabel>Chain:</StyledChainLabel>
-                <AddressDisplay address={itemAddr} />
-              </StyledChainContainer>
-            )}
-          </InfoRow>
-
-          <ActionsGroup>
-            <EvidenceCount
-              itemId={item.id}
-              itemPath={itemPath}
-              evidences={item.requests?.[0]?.evidenceGroup?.evidences}
-              active={fromProfile === 'pending'}
-            />
-            {rewardTotalWei > 0n && (
-              <RewardedBadge
-                title={`This submission earned ${formatValue(rewardTotalWei, 0)} ${rewardsData?.tokenSymbol ?? 'PNK'} in curation rewards`}
-              >
-                Rewarded
-              </RewardedBadge>
-            )}
-            <ViewLink to={itemPath} state={{ fromApp: true, from: 'profile', profileTab: fromProfile }}>View</ViewLink>
-          </ActionsGroup>
-        </MetaLine>
-      </Body>
-    </Card>
+    <ProfileRow
+      item={item}
+      tab={fromProfile}
+      live={fromProfile === 'pending'}
+      notes={[
+        submitted !== null ? (
+          <time
+            dateTime={new Date(submitted * 1000).toISOString()}
+            title={formatTimestamp(submitted, true)}
+          >
+            {request?.requestType === 'ClearingRequested'
+              ? 'Removal asked'
+              : 'Submitted'}{' '}
+            {formatTimestamp(submitted)}
+          </time>
+        ) : null,
+        deposit ? `${deposit} deposit` : null,
+        request?.evidenceGroup?.evidences?.length ? (
+          <EvidenceCount
+            itemId={item.id}
+            itemPath={buildItemPath(item.id)}
+            evidences={request.evidenceGroup.evidences}
+            active={fromProfile === 'pending'}
+          />
+        ) : null,
+        reward > 0n
+          ? `Earned ${formatValue(reward, 0)} ${rewardsData?.tokenSymbol ?? 'PNK'}`
+          : null,
+      ]}
+    >
+      <EntryStatus item={item} />
+      {waiting ? (
+        period === undefined ? (
+          <Placeholder $width="84px" $height={11} />
+        ) : (
+          <small>
+            <TimeLeft until={submitted + Number(period)} />{' '}
+            {item.status === 'ClearingRequested' ? 'to go' : 'left'}
+          </small>
+        )
+      ) : decided ? (
+        <small>
+          <time
+            dateTime={new Date(decided * 1000).toISOString()}
+            title={formatTimestamp(decided, true)}
+          >
+            {formatTimestamp(decided)}
+          </time>
+        </small>
+      ) : null}
+    </ProfileRow>
   )
 }
 

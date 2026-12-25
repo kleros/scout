@@ -1,36 +1,51 @@
-import React, { Dispatch, SetStateAction, useEffect, useState } from 'react'
+import React, {
+  Dispatch,
+  SetStateAction,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
 import styled from 'styled-components'
 import { Roles, useAtlasProvider } from '@kleros/kleros-app'
 import {
+  formatMb,
   getRoleRestriction,
   validateFileAgainstRestriction,
 } from 'utils/atlasUploadRestrictions'
+import { baseButtonStyles, secondaryButtonStyles } from 'components/Button'
 import UploadIcon from 'svgs/icons/upload.svg'
 import { FieldLabel } from './index'
-import Tooltip from 'components/Tooltip'
+
+const Row = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+
+  img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: 96px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    object-fit: contain;
+  }
+`
 
 const StyledLabel = styled.label`
-  cursor: pointer;
-  width: fit-content;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  background: ${({ theme }) => theme.modalInputBackground};
-  color: ${({ theme }) => theme.primaryText};
-  border: 1px solid ${({ theme }) => theme.stroke};
-  border-radius: 12px;
-  position: relative;
-  font-size: 16px;
-  font-weight: 400;
-  transition: all 0.2s ease;
+  ${baseButtonStyles}
+  ${secondaryButtonStyles}
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 14px;
+  line-height: 20px;
 
-  &:hover {
-    background: ${({ theme }) => theme.backgroundFour};
-  }
-
-  &:active {
-    background: ${({ theme }) => theme.backgroundFour};
+  /* The file input itself is invisible: show the keyboard focus ring on the button around it. */
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 `
 
@@ -42,13 +57,18 @@ const StyledInput = styled.input`
 `
 
 const StyledUploadIcon = styled(UploadIcon)`
-  width: 16px;
-  height: 16px;
-
-  path {
-    fill: ${({ theme }) => theme.primaryText};
-  }
+  width: 13px;
+  height: 13px;
 `
+
+const Hint = styled.p`
+  margin: -4px 0 2px;
+  color: var(--faint);
+  font-size: 13px;
+  line-height: 18px;
+`
+
+type Restriction = ReturnType<typeof getRoleRestriction>
 
 const ImageUpload: React.FC<{
   value: File | null
@@ -56,13 +76,40 @@ const ImageUpload: React.FC<{
   setImageError: Dispatch<SetStateAction<string | null>>
   registry: string
   role: Roles
+  /** What the field is, e.g. "Logo". */
+  label: string
+  /** The button text, e.g. "Upload logo". */
+  buttonLabel: string
+  /** The requirements, always visible under the label. */
+  hint?: string
+  /** Append the upload service's size limit for this kind of file to the hint ("Max 5 MB."). */
+  withSizeLimit?: boolean
   tooltip?: string
-}> = ({ value, onChange, setImageError, registry, role, tooltip }) => {
+  /** Id of the message that explains what is wrong with the file, when there is one. */
+  errorId?: string
+}> = ({
+  value,
+  onChange,
+  setImageError,
+  registry,
+  role,
+  label,
+  buttonLabel,
+  hint,
+  withSizeLimit = false,
+  tooltip,
+  errorId,
+}) => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [previewFailed, setPreviewFailed] = useState(false)
   const { roleRestrictions } = useAtlasProvider()
   const restriction = getRoleRestriction(role, roleRestrictions)
+  const hintId = `${useId()}-hint`
+  /** The file (and the rules it was checked against) whose result is already shown. */
+  const checked = useRef<{ file: File; restriction: Restriction } | null>(null)
 
   useEffect(() => {
+    setPreviewFailed(false)
     if (!value) {
       setPreviewUrl(null)
       return
@@ -74,37 +121,82 @@ const ImageUpload: React.FC<{
 
   // Registry rules (PNG format, size, dimensions) are evaluated by the
   // pre-submission checks; here we only enforce what Atlas accepts for upload.
-  const validateImage = async (image: File): Promise<string | null> =>
-    validateFileAgainstRestriction(image, restriction)
+  const validateImage = async (
+    image: File,
+    rules: Restriction,
+  ): Promise<string | null> => validateFileAgainstRestriction(image, rules)
+
+  // A file restored from an earlier visit (or checked before the upload rules had loaded) is
+  // checked again, so a file that breaks the rules keeps blocking Submit after a reload.
+  useEffect(() => {
+    if (!value) {
+      checked.current = null
+      setImageError(null)
+      return
+    }
+    if (
+      checked.current?.file === value &&
+      checked.current.restriction === restriction
+    )
+      return
+    let cancelled = false
+    validateImage(value, restriction).then((error) => {
+      if (cancelled) return
+      checked.current = { file: value, restriction }
+      setImageError(error)
+    })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, restriction])
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = e.target.files?.[0]
     if (!picked) return
-    onChange(picked)
-    const error = await validateImage(picked)
+    // Check first, so the file and its result appear together.
+    const error = await validateImage(picked, restriction)
+    checked.current = { file: picked, restriction }
     setImageError(error)
+    onChange(picked)
   }
+
+  const fullHint =
+    withSizeLimit && restriction
+      ? `${hint ?? ''} Max ${formatMb(restriction.maxSize)} MB.`.trim()
+      : hint
+  const describedBy = [fullHint ? hintId : null, errorId]
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <>
-      <FieldLabel>
-        {tooltip ? <Tooltip data-tooltip={tooltip}>Image</Tooltip> : 'Image'}
-      </FieldLabel>
-      <StyledLabel>
-        Upload Image <StyledUploadIcon />
-        <StyledInput
-          type="file"
-          onChange={handleFileChange}
-          accept={
-            registry === 'tokens'
-              ? '.png'
-              : (restriction?.allowedMimeTypes.join(',') ?? 'image/*')
-          }
-        />
-      </StyledLabel>
-      {previewUrl && (
-        <img width={200} height={200} src={previewUrl} alt="preview" />
-      )}
+      <FieldLabel help={tooltip}>{label}</FieldLabel>
+      {fullHint ? <Hint id={hintId}>{fullHint}</Hint> : null}
+      <Row>
+        <StyledLabel>
+          <StyledUploadIcon aria-hidden="true" />
+          {value ? 'Choose another' : buttonLabel}
+          <StyledInput
+            type="file"
+            onChange={handleFileChange}
+            aria-describedby={describedBy || undefined}
+            aria-invalid={errorId ? true : undefined}
+            accept={
+              registry === 'tokens'
+                ? '.png'
+                : (restriction?.allowedMimeTypes.join(',') ?? 'image/*')
+            }
+          />
+        </StyledLabel>
+        {previewUrl && !previewFailed && (
+          <img
+            src={previewUrl}
+            alt={`Selected ${label.toLowerCase()}`}
+            onError={() => setPreviewFailed(true)}
+          />
+        )}
+      </Row>
     </>
   )
 }

@@ -24,3 +24,18 @@ export interface ItemCounts {
   'cdn': FocusedRegistry
   'tokens': FocusedRegistry
 }
+
+
+type Counts = Pick<
+  FocusedRegistry,
+  | 'numberOfRegistrationRequested'
+  | 'numberOfClearingRequested'
+  | 'numberOfChallengedRegistrations'
+  | 'numberOfChallengedClearing'
+>
+
+/** Requests anyone can still challenge. */
+export const openCount = (list: Counts): number => list.numberOfRegistrationRequested + list.numberOfClearingRequested
+
+/** Requests the jurors are deciding. */
+export const courtCount = (list: Counts): number => list.numberOfChallengedRegistrations + list.numberOfChallengedClearing

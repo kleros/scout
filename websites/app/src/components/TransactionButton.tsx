@@ -1,62 +1,6 @@
 import React from 'react'
 import styled from 'styled-components'
-
-const StyledTransactionButton = styled.button<{
-  $variant?: 'primary' | 'secondary'
-  $size?: 'small' | 'medium' | 'large'
-}>`
-  background: ${({ theme, $variant }) =>
-    $variant === 'secondary' ? 'transparent' : theme.buttonWhite};
-  color: ${({ theme, $variant }) =>
-    $variant === 'secondary' ? theme.primaryText : theme.black};
-  border: ${({ theme, $variant }) =>
-    $variant === 'secondary' ? `1px solid ${theme.stroke}` : 'none'};
-  padding: ${({ $size }) => {
-    switch ($size) {
-      case 'small': return '8px 16px'
-      case 'large': return '16px 32px'
-      default: return '12px 24px'
-    }
-  }};
-  font-family: "Manrope", sans-serif;
-  font-size: ${({ $size }) => {
-    switch ($size) {
-      case 'small': return '14px'
-      case 'large': return '16px'
-      default: return '15px'
-    }
-  }};
-  font-weight: 600;
-  border-radius: 9999px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  min-width: 100px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-
-  &:hover:not(:disabled) {
-    background: ${({ theme, $variant }) =>
-      $variant === 'secondary' ? theme.subtleBackground : theme.buttonWhiteHover};
-    transform: translateY(-1px);
-  }
-
-  &:active:not(:disabled) {
-    background: ${({ theme, $variant }) =>
-      $variant === 'secondary' ? theme.selectedBackground : theme.buttonWhiteActive};
-    transform: translateY(0);
-  }
-
-  &:disabled {
-    background: ${({ theme }) => theme.buttonDisabled};
-    color: ${({ theme }) => theme.buttonDisabledText};
-    border: 1px solid ${({ theme }) => theme.buttonDisabled};
-    cursor: not-allowed;
-    transform: none;
-    opacity: 0.6;
-  }
-`
+import { StyledButton } from 'components/Button'
 
 const LoadingSpinner = styled.span`
   display: inline-block;
@@ -89,7 +33,7 @@ interface TransactionButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
  * - Automatic disabled state when loading
  * - Loading spinner and customizable loading text
  * - Consistent styling across the application
- * - Two variants: primary (white) and secondary (outlined)
+ * - Two variants: primary (solid) and secondary (outlined)
  * - Three sizes: small, medium, large
  *
  * @example
@@ -114,15 +58,15 @@ export const TransactionButton: React.FC<TransactionButtonProps> = ({
   ...props
 }) => {
   return (
-    <StyledTransactionButton
-      $variant={variant}
-      $size={size}
+    <StyledButton
+      variant={variant}
+      size={size}
       disabled={disabled || isLoading}
       {...props}
     >
       {isLoading && <LoadingSpinner />}
       {isLoading ? loadingText : children}
-    </StyledTransactionButton>
+    </StyledButton>
   )
 }
 

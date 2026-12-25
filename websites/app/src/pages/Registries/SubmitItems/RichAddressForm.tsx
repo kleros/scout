@@ -1,67 +1,27 @@
 import React, { SetStateAction, Dispatch } from 'react'
-import styled, { css, useTheme } from 'styled-components'
-import { landscapeStyle } from 'styles/landscapeStyle'
+import styled, { useTheme } from 'styled-components'
 import Select, { components } from 'react-select'
-import { chains } from 'utils/chains'
+import { chains, getChainName } from 'utils/chains'
 import { getChainIcon } from 'utils/chainIcons'
-import { StyledWholeField, FieldLabel } from './index'
-import Tooltip from 'components/Tooltip'
+import { StyledWholeField, FieldLabel, textFieldStyles } from './index'
 
 const StyledAddressDiv = styled.div`
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  margin-top: 12px;
-  position: relative;
-  z-index: 10;
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 8px;
+
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 `
 
 const StyledNetworkSelect = styled(Select)`
-  font-weight: 400;
-  min-width: 200px;
-  max-width: 300px;
-  position: relative;
-  z-index: 100;
-
-  /* Ensure the dropdown menu appears above everything */
-  .select__menu {
-    z-index: 9999 !important;
-  }
+  min-width: 0;
 `
 
+// No local `outline: none`: the app-wide :focus-visible ring shows when the field has focus.
 export const StyledAddressInput = styled.input`
-  display: flex;
-  width: 100%;
-  background: ${({ theme }) => theme.modalInputBackground};
-  padding: 12px 16px;
-  outline: none;
-  border: 1px solid ${({ theme }) => theme.stroke};
-  color: ${({ theme }) => theme.primaryText};
-  border-radius: 0 12px 12px 12px;
-  font-size: 16px;
-  font-weight: 400;
-  transition: all 0.2s ease;
-
-  &:hover {
-    background: ${({ theme }) => theme.backgroundFour};
-  }
-
-  &:focus {
-    background: ${({ theme }) => theme.backgroundFour};
-  }
-
-  ::placeholder {
-    font-size: 16px;
-    font-weight: 400;
-    color: ${({ theme }) => theme.secondaryText};
-  }
-
-  ${landscapeStyle(
-    () => css`
-      width: 95%;
-      padding-left: 20px;
-    `
-  )}
+  ${textFieldStyles}
 `
 
 const OptionIconWrapper = styled.div`
@@ -81,7 +41,7 @@ const networkOptions = chains
   .filter((chain) => !chain.deprecated)
   .map((chain) => ({
     value: `${chain.namespace}:${chain.id}`,
-    label: chain.name,
+    label: getChainName(chain.id) ?? chain.name,
     chainId: chain.id,
   }));
 
@@ -129,8 +89,8 @@ const getCustomSelectStyles = (theme: any) => ({
   menu: (provided: any) => ({
     ...provided,
     zIndex: 9999,
-    backgroundColor: theme.modalInputBackground,
-    border: `1px solid ${theme.stroke}`,
+    backgroundColor: 'var(--popover)',
+    border: '1px solid var(--line-strong)',
     borderRadius: '12px',
     marginTop: '4px',
     overflow: 'hidden',
@@ -152,7 +112,7 @@ const getCustomSelectStyles = (theme: any) => ({
       : state.isFocused
       ? theme.backgroundFour
       : 'transparent',
-    color: theme.secondaryText,
+    color: 'var(--text)',
     padding: '10px 12px',
     cursor: 'pointer',
     borderRadius: '8px',
@@ -163,29 +123,37 @@ const getCustomSelectStyles = (theme: any) => ({
   }),
   control: (provided: any, state: any) => ({
     ...provided,
-    backgroundColor: state.isFocused ? theme.backgroundFour : theme.modalInputBackground,
-    border: `1px solid ${theme.stroke}`,
-    borderBottom: 'none',
-    borderRadius: '12px 12px 0 0',
+    backgroundColor: 'var(--bg)',
+    border: `1px solid ${theme.borderSubtle}`,
+    borderRadius: '12px',
+    // The search input inside has no outline of its own: ring the control while it has focus,
+    // like the app-wide focus ring on the other fields.
     boxShadow: 'none',
+    outline: state.isFocused ? `2px solid ${theme.klerosUIComponentsPrimaryBlue}` : 'none',
+    outlineOffset: '2px',
     minHeight: '48px',
     height: '48px',
     cursor: 'pointer',
     transition: 'all 0.2s ease',
     '&:hover': {
-      backgroundColor: theme.backgroundFour,
+      borderColor: theme.borderHover,
     },
   }),
   singleValue: (provided: any) => ({
     ...provided,
-    color: theme.secondaryText,
+    color: 'var(--text)',
     margin: 0,
     padding: 0,
   }),
+  // What is typed to search the chains (react-select's default is a dark grey).
+  input: (provided: any) => ({
+    ...provided,
+    color: theme.primaryText,
+  }),
   valueContainer: (provided: any) => ({
     ...provided,
-    padding: '0 16px',
-    height: '48px',
+    padding: '0 14px',
+    height: '46px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'flex-start',
@@ -208,31 +176,46 @@ const RichAddressForm: React.FC<{
   registry: string
   domain?: string // checks for dupe richAddress - domain pairs, in domains.
   tooltip?: string
+  /** Id for the address input, so its label (and error message) can point at it. */
+  inputId: string
+  /** Attributes that point the input at what the checks say about it (`describeChecks`). */
+  described?: { 'aria-describedby'?: string; 'aria-invalid'?: boolean }
 }> = (p) => {
   const theme = useTheme()
+  // Always show the chain under the name the list uses ("Ethereum Mainnet"), whichever label a
+  // saved draft or a ?caip10Address= link carried. Only `value` is submitted.
+  const selected =
+    networkOptions.find((option) => option.value === p.networkOption.value) ??
+    p.networkOption
 
   return (
     <StyledWholeField>
-      <FieldLabel>
-        {p.tooltip ? <Tooltip data-tooltip={p.tooltip}>Address</Tooltip> : 'Address'}
+      <FieldLabel htmlFor={p.inputId} help={p.tooltip}>
+        Address
       </FieldLabel>
       <StyledAddressDiv>
         <StyledNetworkSelect
           onChange={p.setNetwork}
-          value={p.networkOption}
+          value={selected}
           options={networkOptions}
           menuPortalTarget={document.body}
           styles={getCustomSelectStyles(theme)}
           classNamePrefix="select"
+          aria-label="Network"
           components={{
             Option: CustomOption,
             SingleValue: CustomSingleValue,
           }}
         />
         <StyledAddressInput
+          id={p.inputId}
           onChange={(e) => p.setAddress(e.target.value)}
           value={p.address}
-          placeholder="e.g. 0x93ed3fbe..."
+          placeholder="0x…"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          {...p.described}
         />
       </StyledAddressDiv>
     </StyledWholeField>

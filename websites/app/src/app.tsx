@@ -12,6 +12,8 @@ import { FilterProvider } from "context/FilterContext";
 import ErrorFallback from "./components/ErrorFallback";
 import Registries from './pages/Registries/';
 import ItemDetails from './pages/ItemDetails/';
+import NotFound from './pages/NotFound';
+import { SearchProvider } from "./components/Search";
 import RefreshAfterTransactions from './components/RefreshAfterTransactions';
 import { buildItemPath, registryMap } from 'utils/items';
 
@@ -22,26 +24,27 @@ const Guide = lazy(() => import('pages/Guide'));
 const TermsOfService = lazy(() => import('pages/TermsOfService'));
 const SubmitPage = lazy(() => import('pages/SubmitPage'));
 const TxResult = lazy(() => import('pages/TxResult'));
+const AddressPage = lazy(() => import('pages/Address'));
 
-/** What the app renders for an address it does not know (the catch-all route below). */
-const PageNotFound: React.FC = () => <h1>Page not found</h1>;
-
-const isKnownRegistry = (name: string) => Object.prototype.hasOwnProperty.call(registryMap, name);
+const ADDRESS_SEGMENT = /^0x[0-9a-fA-F]{40}$/;
 
 /**
- * Renders the registry list only for a known registry slug; anything else gets the "Page not found" of
- * unknown paths instead of crashing the whole app. (The submit and item routes already handle an unknown
- * slug without crashing: "Unknown registry" and the item loader, so they are left as they are.)
+ * Renders the page only for a known registry slug (and, where `allowAddress` is set, a raw
+ * registry address, which item links fall back to). Anything else is a "Page not found",
+ * instead of a crash or an endless spinner.
  */
-const KnownRegistry: React.FC<{ children: React.ReactElement }> = ({ children }) => {
+const KnownRegistry: React.FC<{ children: React.ReactElement; allowAddress?: boolean }> = ({
+  children,
+  allowAddress = false,
+}) => {
   const { registryName = '' } = useParams<{ registryName: string }>();
-  return isKnownRegistry(registryName) ? children : <PageNotFound />;
+  const known =
+    Object.prototype.hasOwnProperty.call(registryMap, registryName) ||
+    (allowAddress && ADDRESS_SEGMENT.test(registryName));
+  return known ? children : <NotFound />;
 };
 
-/**
- * Old links (from before the routes were renamed) land on the page that replaced them. An old link that
- * names nothing known is left to the item page, which is what main showed for these two-segment paths.
- */
+/** Old links (from before the routes were renamed) land on the page that replaced them. */
 const RedirectKeepingQuery: React.FC<{ to: string }> = ({ to }) => {
   const { search } = useLocation();
   return <Navigate to={`${to}${search}`} replace />;
@@ -50,16 +53,16 @@ const RedirectKeepingQuery: React.FC<{ to: string }> = ({ to }) => {
 const LegacyRegistryRedirect: React.FC = () => {
   const { registryName = '' } = useParams<{ registryName: string }>();
   const { search } = useLocation();
-  return isKnownRegistry(registryName) ? (
+  return Object.prototype.hasOwnProperty.call(registryMap, registryName) ? (
     <Navigate to={`/${registryName}${search}`} replace />
   ) : (
-    <ItemDetails />
+    <NotFound />
   );
 };
 
 const LegacyItemRedirect: React.FC = () => {
   const { itemId = '' } = useParams<{ itemId: string }>();
-  return itemId.includes('@') ? <Navigate to={buildItemPath(itemId)} replace /> : <ItemDetails />;
+  return itemId.includes('@') ? <Navigate to={buildItemPath(itemId)} replace /> : <NotFound />;
 };
 
 const queryClient = new QueryClient({
@@ -83,6 +86,7 @@ const App: React.FC = () => {
             <RefreshAfterTransactions />
             <AtlasProvider>
               <FilterProvider>
+              <SearchProvider>
                 <Routes>
                   <Route path="/" element={<Layout />}>
                     <Route index element={<Navigate to="home" replace />} />
@@ -91,6 +95,7 @@ const App: React.FC = () => {
                     <Route path="rewards" element={<Rewards />} />
                     <Route path="guide" element={<Guide />} />
                     <Route path="terms-of-service" element={<TermsOfService />} />
+                    <Route path="address/:address" element={<AddressPage />} />
                     <Route path="tx/:txHash" element={<TxResult />} />
                     <Route path="activity" element={<RedirectKeepingQuery to="/profile/pending" />} />
                     <Route path="activity/ongoing" element={<RedirectKeepingQuery to="/profile/pending" />} />
@@ -99,11 +104,12 @@ const App: React.FC = () => {
                     <Route path="registry/:registryName" element={<LegacyRegistryRedirect />} />
                     <Route path="item/:itemId" element={<LegacyItemRedirect />} />
                     <Route path=":registryName" element={<KnownRegistry><Registries /></KnownRegistry>} />
-                    <Route path=":registryName/submit" element={<SubmitPage />} />
-                    <Route path=":registryName/:itemID" element={<ItemDetails />} />
-                    <Route path="*" element={<PageNotFound />} />
+                    <Route path=":registryName/submit" element={<KnownRegistry><SubmitPage /></KnownRegistry>} />
+                    <Route path=":registryName/:itemID" element={<KnownRegistry allowAddress><ItemDetails /></KnownRegistry>} />
+                    <Route path="*" element={<NotFound />} />
                   </Route>
                 </Routes>
+              </SearchProvider>
               </FilterProvider>
             </AtlasProvider>
           </QueryClientProvider>

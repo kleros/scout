@@ -1,97 +1,72 @@
 import React from 'react'
-import styled, { css } from 'styled-components'
-import { landscapeStyle } from 'styles/landscapeStyle'
+import styled from 'styled-components'
 import etherscan from 'pngs/projects-using-scout/etherscan.png'
-import blockscout from 'pngs/projects-using-scout/blockscout.png'
-import otterscan from 'pngs/projects-using-scout/otterscan.png'
-import ledger from 'pngs/projects-using-scout/ledger.png'
 import metamask from 'pngs/projects-using-scout/metamask.png'
+import ledger from 'pngs/projects-using-scout/ledger.png'
+import blockscout from 'pngs/projects-using-scout/blockscout.png'
+import routescan from 'pngs/projects-using-scout/routescan.png'
+import otterscan from 'pngs/projects-using-scout/otterscan.png'
+import openscan from 'pngs/projects-using-scout/openscan.png'
 
-const Container = styled.div`
+const Container = styled.section`
   display: flex;
-  flex-direction: column;
   flex-wrap: wrap;
-  gap: 36px;
   align-items: center;
-  justify-content: center;
-  width: 84vw;
+  justify-content: space-between;
+  gap: 20px 40px;
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 
-  ${landscapeStyle(
-    () => css`
-      width: auto;
-      flex-direction: row;
-    `
-  )}
+  p {
+    color: var(--muted);
+  }
 `
 
-const Logo = styled.img<{ $smaller?: boolean; $bigger?: boolean }>`
-  height: ${({ $smaller, $bigger }) => ($smaller ? '20px' : $bigger ? '30px' : '24px')};
-  width: auto;
-  object-fit: contain;
-  opacity: 0.8;
-  transition: opacity 0.2s ease;
+const Logos = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 36px;
 
-  &:hover {
-    opacity: 1;
+  img {
+    width: auto;
+    opacity: 0.78;
   }
 
-  ${landscapeStyle(
-    () => css`
-      height: ${({ $smaller, $bigger }) => ($smaller ? '24px' : $bigger ? '34px' : '28px')};
-    `
-  )}
+  /* Its logo is a mark without a name. */
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #c6c7cf;
+    font-size: 17px;
+    font-weight: 500;
+  }
 `
 
-const StyledText = styled.p`
-  font-family: 'Manrope', sans-serif;
-  color: #fff;
-  margin: 0;
-  font-size: 16px;
-`
-
-const LogosContainer = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 24px 48px;
-  flex-wrap: wrap;
-  justify-content: center;
-  flex-shrink: 1;
-
-  ${landscapeStyle(
-    () => css`
-      gap: 72px;
-      flex-wrap: nowrap;
-      flex-shrink: 0;
-    `
-  )}
-`
-
-const logos = [
-  { src: etherscan, alt: 'Etherscan' },
-  { src: blockscout, alt: 'Blockscout', smaller: true },
-  { src: otterscan, alt: 'Otterscan' },
-  { src: metamask, alt: 'MetaMask', bigger: true },
-  { src: ledger, alt: 'Ledger' },
+const LOGOS: Array<[name: string, src: string, height: number]> = [
+  ['Etherscan', etherscan, 24],
+  ['MetaMask', metamask, 32],
+  ['Ledger', ledger, 24],
+  ['Blockscout', blockscout, 19],
+  ['Routescan', routescan, 21],
+  ['Otterscan', otterscan, 26],
 ]
 
-const ProjectsUsingScout = () => {
-  return (
-    <Container>
-      <StyledText>USED BY</StyledText>
-      <LogosContainer>
-        {logos.map((logo) => (
-          <Logo
-            key={logo.alt}
-            src={logo.src}
-            alt={logo.alt}
-            $smaller={logo.smaller}
-            $bigger={logo.bigger}
-          />
-        ))}
-      </LogosContainer>
-      <StyledText>& MANY MORE</StyledText>
-    </Container>
-  )
-}
+const ProjectsUsingScout = () => (
+  <Container aria-label="Where Scout's names appear">
+    <p>Scout’s names show up in</p>
+    <Logos>
+      {LOGOS.map(([name, src, height]) => (
+        <img key={name} src={src} alt={name} style={{ height }} />
+      ))}
+      <span>
+        <img src={openscan} alt="" style={{ height: 24 }} />
+        Openscan
+      </span>
+    </Logos>
+  </Container>
+)
 
 export default ProjectsUsingScout
